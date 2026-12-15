@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, LinearGradient as SvgLinear, Polygon, RadialGradient, Stop } from 'react-native-svg';
@@ -10,6 +10,7 @@ import { C, F } from '@/theme';
 import { useT } from '@/i18n';
 import { useLetter, useMe, useTickets } from '@/lib/queries';
 import { useUI } from '@/store/ui';
+import { useFrame } from '@/lib/frame';
 
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const letterNo = (id: string) => {
@@ -40,7 +41,7 @@ export default function Verdict() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const say = useUI((s) => s.say);
   const q = useLetter(id);
   const me = useMe();

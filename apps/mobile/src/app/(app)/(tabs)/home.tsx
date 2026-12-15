@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Door } from '@/components/Door';
@@ -12,6 +12,7 @@ import { useT } from '@/i18n';
 import { clock, fmt, greeting, mln, todayKicker } from '@/lib/format';
 import { useDoors, useLetters, useMe, useTickets, unopened } from '@/lib/queries';
 import { useUI } from '@/store/ui';
+import { useFrame } from '@/lib/frame';
 
 const DOOR_H = 210;
 const PAD = 22;
@@ -31,7 +32,7 @@ function useCountdown(iso: string | null | undefined) {
 export default function Home() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const { homeMode: mode, homeIdx, setHome } = useUI();
   const prem = mode === 'premium';
   const theme = prem ? AMBER : GREEN;

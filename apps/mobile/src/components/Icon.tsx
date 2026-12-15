@@ -1,7 +1,7 @@
 import {
   ArrowLeft, ArrowRight, ArrowUp, BadgePercent, Banknote, Bell, Bookmark, CalendarPlus, Check, ChefHat,
   ChevronDown, ChevronRight, CircleHelp, Coffee, Copy, CreditCard, DoorOpen, EyeOff, FileText, Fingerprint,
-  FlaskConical, Hand, Hourglass, Info, Laptop, LayoutGrid, LogOut, Mail, MapPin, MessageCircle, Music,
+  FlaskConical, Hand, Hourglass, Image, Info, Laptop, LayoutGrid, LogOut, Mail, MapPin, MessageCircle, Music,
   Paperclip, Pencil, Phone, Plane, PlaneTakeoff, Plus, Scale, Search, Settings, Share, ShieldCheck,
   SlidersHorizontal, Smartphone, Ticket, TicketCheck, TicketPercent, Trash2, User, Users, Utensils, Wallet,
   Wheat, X, Zap, Send, type LucideIcon,
@@ -15,7 +15,7 @@ const MAP: Record<string, LucideIcon> = {
   'chef-hat': ChefHat, 'chevron-down': ChevronDown, 'chevron-right': ChevronRight, 'circle-help': CircleHelp,
   coffee: Coffee, copy: Copy, 'credit-card': CreditCard, 'door-open': DoorOpen, 'eye-off': EyeOff,
   'file-text': FileText, fingerprint: Fingerprint, 'flask-conical': FlaskConical, hand: Hand,
-  hourglass: Hourglass, info: Info, laptop: Laptop, 'layout-grid': LayoutGrid, 'log-out': LogOut, mail: Mail,
+  hourglass: Hourglass, image: Image, info: Info, laptop: Laptop, 'layout-grid': LayoutGrid, 'log-out': LogOut, mail: Mail,
   'map-pin': MapPin, 'message-circle': MessageCircle, music: Music, paperclip: Paperclip, pencil: Pencil,
   phone: Phone, plane: Plane, 'plane-takeoff': PlaneTakeoff, plus: Plus, scale: Scale, search: Search,
   settings: Settings, share: Share, 'shield-check': ShieldCheck, 'sliders-horizontal': SlidersHorizontal,

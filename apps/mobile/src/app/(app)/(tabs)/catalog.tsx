@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
@@ -10,6 +10,7 @@ import { fmt, mln } from '@/lib/format';
 import { useDoors } from '@/lib/queries';
 import type { Door } from '@/lib/types';
 import { useUI } from '@/store/ui';
+import { useFrame } from '@/lib/frame';
 
 const PAD = 22;
 const COL_GAP = 14;
@@ -36,7 +37,7 @@ function interleave(list: Door[]) {
 export default function Catalog() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const { cat, setCat } = useUI();
   const doors = useDoors();
 

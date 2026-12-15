@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Door } from '@/components/Door';
@@ -7,6 +7,7 @@ import { LightCone, Linear } from '@/components/Gradients';
 import { C, F } from '@/theme';
 import { useT } from '@/i18n';
 import { usePrefs, useSession } from '@/store/session';
+import { useFrame } from '@/lib/frame';
 
 /** design is a fixed 812px-tall composition; vertical offsets scale with the screen */
 const DH = 812;
@@ -15,7 +16,7 @@ const DH = 812;
 export default function Splash() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { height: H } = useWindowDimensions();
+  const { height: H } = useFrame();
   const k = H / DH;
   const [opened, setOpened] = useState(false);
   const gone = useRef(false);

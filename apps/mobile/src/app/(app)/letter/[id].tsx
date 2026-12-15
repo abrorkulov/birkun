@@ -1,4 +1,4 @@
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -10,6 +10,7 @@ import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { K, useAct, useDoor } from '@/lib/queries';
 import { useUI } from '@/store/ui';
+import { useFrame } from '@/lib/frame';
 
 const MAX = 600;
 const MIN = 40;
@@ -21,7 +22,7 @@ export default function LetterScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { height: H } = useWindowDimensions();
+  const { height: H } = useFrame();
   const door = useDoor(id);
   const body = useUI((s) => s.draftLetter[id] ?? '');
   const dateIdx = useUI((s) => s.draftDate[id] ?? 0);

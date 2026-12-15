@@ -37,6 +37,9 @@ app.route('/v1', v1);
 app.notFound((c) => c.json({ error: 'Topilmadi' }, 404));
 app.onError((err, c) => {
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
+  // A malformed id in the path (e.g. /letters/abc) makes Postgres reject the uuid cast: that is a 404, not a 500.
+  const pg = (err as { code?: string; cause?: { code?: string } });
+  if (pg.code === '22P02' || pg.cause?.code === '22P02') return c.json({ error: 'Topilmadi' }, 404);
   console.error(err);
   return c.json({ error: 'Server xatosi. Birozdan keyin urinib koʻring' }, 500);
 });

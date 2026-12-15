@@ -144,7 +144,7 @@ function ResultRow({ d }: { d: Door }) {
         width: 72, height: 98, borderTopLeftRadius: r1, borderTopRightRadius: r1, borderBottomLeftRadius: prem ? 0 : 3, borderBottomRightRadius: prem ? 0 : 3,
         overflow: 'hidden', backgroundColor: C.wood, boxShadow: `inset 0 0 0 1px ${prem ? 'rgba(228,182,115,.45)' : 'rgba(108,192,147,.5)'}`,
       }}>
-        <PhotoSlot uri={d.imageUrl} label={d.photoLabel} radius={prem ? 32 : 1} inset={4} />
+        <PhotoSlot uri={d.imageUrl} label={d.photoLabel} radius={prem ? 32 : 1} inset={4} small bg={prem ? '#2a221b' : '#1f241f'} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
         <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: 9, letterSpacing: 1.62, color: pc }}>

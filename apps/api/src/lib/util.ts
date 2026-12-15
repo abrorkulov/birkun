@@ -15,8 +15,9 @@ export function stamp(d = new Date()) {
 
 export function normalizePhone(raw: string) {
   const d = String(raw || '').replace(/\D/g, '');
-  const full = d.startsWith('998') ? d : '998' + d;
-  if (full.length !== 12) throw new HTTPException(400, { message: 'Telefon raqami notoʻgʻri' });
+  // 9 digits = local number (it may itself start with 998, e.g. 99 812 34 56)
+  const full = d.length === 9 ? '998' + d : d;
+  if (full.length !== 12 || !full.startsWith('998')) throw new HTTPException(400, { message: 'Telefon raqami notoʻgʻri' });
   return '+' + full;
 }
 

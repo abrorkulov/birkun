@@ -78,12 +78,17 @@ disputes.post('/', async (c) => {
     if (!r) bad('Smena topilmadi', 404);
     title = r.door.title; amount = r.b.wage;
   }
-  const id = 'N-' + String(Math.floor(1000 + Math.random() * 9000));
-  const [row] = await d.insert(schema.disputes).values({
-    id, userId: u.id, orderKind: b.orderKind, orderId: b.orderId, title, kind: b.kind, amount, text: b.text,
-    log: [{ at: stamp(), t: 'Soʻrov yuborildi' }],
-  }).returning();
-  return c.json(row, 201);
+  // Short human-friendly ids (N-0412); on a collision retry, widening to 6 digits after a few tries.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const digits = attempt < 4 ? 4 : 6;
+    const id = 'N-' + String(Math.floor(10 ** (digits - 1) + Math.random() * 9 * 10 ** (digits - 1)));
+    const rows = await d.insert(schema.disputes).values({
+      id, userId: u.id, orderKind: b.orderKind, orderId: b.orderId, title, kind: b.kind, amount, text: b.text,
+      log: [{ at: stamp(), t: 'Soʻrov yuborildi' }],
+    }).onConflictDoNothing({ target: schema.disputes.id }).returning();
+    if (rows.length) return c.json(rows[0], 201);
+  }
+  bad('Soʻrovni saqlab boʻlmadi, qayta urinib koʻring', 409);
 });
 
 disputes.post('/:id/cancel', async (c) => {

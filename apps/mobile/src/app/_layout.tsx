@@ -11,14 +11,15 @@ import { C } from '@/theme';
 import { queryClient } from '@/lib/queries';
 import { useSession } from '@/store/session';
 import { Toast } from '@/components/ui';
+import { AppFrame } from '@/lib/frame';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// Web: <input>/<textarea> are position:static, so absolutely positioned gradient backgrounds
+// Web: <input>/<textarea>/<svg> icons are position:static, so absolutely positioned gradient backgrounds
 // (Linear/PaperBg) painted before them would cover the typed text. Lift them into the stacking order.
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const st = document.createElement('style');
-  st.textContent = 'input,textarea{position:relative;outline:none}';
+  st.textContent = 'input,textarea{position:relative;outline:none} svg{position:relative}';
   document.head.appendChild(st);
 }
 
@@ -34,12 +35,14 @@ export default function RootLayout() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bg }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#050403' }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="light" />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }} />
-          <Toast />
+          <AppFrame>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }} />
+            <Toast />
+          </AppFrame>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

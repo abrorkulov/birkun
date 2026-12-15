@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
@@ -12,6 +12,7 @@ import { useT } from '@/i18n';
 import { cap, hm } from '@/lib/format';
 import { isDecided, useLetters } from '@/lib/queries';
 import type { Letter } from '@/lib/types';
+import { useFrame } from '@/lib/frame';
 
 const MON = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
@@ -31,7 +32,7 @@ function MailStamp({ text, color }: { text: string; color: string }) {
 export default function Mail() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const letters = useLetters();
   const [tab, setTab] = useState(0);
   const cardW = W - 36;

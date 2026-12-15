@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radial } from '@/components/Gradients';
@@ -10,6 +10,7 @@ import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
+import { useFrame } from '@/lib/frame';
 
 /** "904120412" → "90 412 04 12" */
 const fmtPhone = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
@@ -30,11 +31,11 @@ const label = { fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.62, color:
 export default function Reg() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const say = useUI((s) => s.say);
   const draft = usePrefs();
   const [name, setName] = useState(draft.regName);
-  const [phone, setPhone] = useState(draft.regPhone);
+  const [phone, setPhone] = useState(() => digitsOf(draft.regPhone));
   const [invite, setInvite] = useState(draft.regInvite);
   const [showInvite, setShowInvite] = useState(!!draft.regInvite);
   const [busy, setBusy] = useState(false);

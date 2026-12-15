@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -12,6 +12,7 @@ import { tap } from '@/components/ui';
 import { AMBER, C, F, GREEN, T } from '@/theme';
 import { useT } from '@/i18n';
 import { usePrefs } from '@/store/session';
+import { useFrame } from '@/lib/frame';
 
 /** Slides — copy from dc_script.js `onbs`. */
 const SLIDES = [
@@ -125,7 +126,7 @@ function Dot({ on }: { on: boolean }) {
 export default function Onboarding() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { height: H } = useWindowDimensions();
+  const { height: H } = useFrame();
   const setSeenIntro = usePrefs((s) => s.setSeenIntro);
   const [i, setI] = useState(0);
   const s = SLIDES[i];

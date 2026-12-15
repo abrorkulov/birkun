@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radial } from '@/components/Gradients';
@@ -8,6 +8,7 @@ import { C, F } from '@/theme';
 import { useT } from '@/i18n';
 import { hm } from '@/lib/format';
 import { isDecided, useLetter } from '@/lib/queries';
+import { useFrame } from '@/lib/frame';
 
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
@@ -26,7 +27,7 @@ export default function Sealed() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const q = useLetter(id);
   const L = q.data;
 

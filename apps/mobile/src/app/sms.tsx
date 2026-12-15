@@ -21,7 +21,8 @@ export default function Sms() {
   const t = useT();
   const ins = useSafeAreaInsets();
   const say = useUI((s) => s.say);
-  const { regName, regPhone, regInvite, setReg } = usePrefs();
+  const { regName, regPhone: rawPhone, regInvite, setReg } = usePrefs();
+  const regPhone = rawPhone.replace(/\D/g, '').slice(-9);
   const [code, setCode] = useState<string[]>([]);
   const [left, setLeft] = useState(RESEND);
   const busy = useRef(false);

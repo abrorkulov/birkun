@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Door } from '@/components/Door';
@@ -8,6 +8,7 @@ import { Btn, tap } from '@/components/ui';
 import { C, F, T } from '@/theme';
 import { LANGS, useT } from '@/i18n';
 import { usePrefs } from '@/store/session';
+import { useFrame } from '@/lib/frame';
 
 const SIDE = 32;
 const GAP = 14;
@@ -17,7 +18,7 @@ const DOOR_H = 220;
 export default function Lang() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const lang = usePrefs((s) => s.lang);
   const setLang = usePrefs((s) => s.setLang);
   const doorW = (W - SIDE * 2 - GAP * 2) / 3;

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -15,6 +15,7 @@ import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { hm } from '@/lib/format';
 import { K, useAct, useLetter, useMe } from '@/lib/queries';
+import { useFrame } from '@/lib/frame';
 
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const letterNo = (id: string) => {
@@ -31,7 +32,7 @@ export default function Reply() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W } = useFrame();
   const q = useLetter(id);
   const me = useMe();
   const open = useAct(api.letters.open, [K.letters, K.letter(id)]);

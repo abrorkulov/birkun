@@ -166,7 +166,8 @@ function Form({ u }: { u: User }) {
         </View>
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 22, right: 22, bottom: 36 + ins.bottom / 2 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 28, paddingBottom: 36 + ins.bottom / 2 }}>
+        <Linear stops={[['rgba(15,11,9,0)', 0], [C.bg, 0.35], [C.bg, 1]]} />
         <Btn label={t('SAQLASH')} onPress={onSave} loading={save.isPending} textStyle={{ letterSpacing: 2.4 }} />
       </View>
     </KeyboardAvoidingView>

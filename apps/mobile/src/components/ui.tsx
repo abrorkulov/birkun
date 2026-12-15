@@ -139,17 +139,26 @@ export function Radio({ on, color = C.amber }: { on: boolean; color?: string }) 
 }
 
 /** Photo frame with placeholder caption; shows `uri` when the door has an image. */
-export function PhotoSlot({ uri, label, radius = 0, inset = 5, style }: {
-  uri?: string | null; label: string; radius?: number; inset?: number; style?: StyleProp<ViewStyle>;
+export function PhotoSlot({ uri, label, radius = 0, inset = 5, small, bg = '#2a221b', style }: {
+  uri?: string | null; label: string; radius?: number; inset?: number;
+  /** thumbnails (≤ 80px wide): smaller icon and caption so the label fits */
+  small?: boolean;
+  /** placeholder fill — greenish for job days */
+  bg?: string;
+  style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[StyleSheet.absoluteFill, { margin: inset, borderTopLeftRadius: radius, borderTopRightRadius: radius, overflow: 'hidden', backgroundColor: '#2b2119' }, style]}>
+    <View style={[StyleSheet.absoluteFill, { margin: inset, borderTopLeftRadius: radius, borderTopRightRadius: radius, overflow: 'hidden', backgroundColor: bg }, style]}>
       {uri ? (
         <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 6 }}>
-          <Icon name="file-text" size={16} color="rgba(241,231,216,.35)" />
-          <Text numberOfLines={2} style={{ fontFamily: F.sans, fontSize: 11, color: 'rgba(241,231,216,.45)', textAlign: 'center' }}>{label}</Text>
+        <View style={{
+          flex: 1, alignItems: 'center', justifyContent: 'center', padding: small ? 4 : 10, gap: small ? 5 : 8,
+          borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(241,231,216,.22)',
+          borderTopLeftRadius: radius, borderTopRightRadius: radius,
+        }}>
+          <Icon name="image" size={small ? 16 : 22} color="rgba(241,231,216,.55)" />
+          <Text numberOfLines={small ? 3 : 2} style={{ fontFamily: F.sansBold, fontSize: small ? 10 : 13, lineHeight: small ? 12 : 16, color: 'rgba(241,231,216,.72)', textAlign: 'center' }}>{label}</Text>
         </View>
       )}
     </View>
@@ -166,7 +175,7 @@ export function Status({ loading, error, onRetry, style }: {
   return (
     <View style={[{ padding: 32, alignItems: 'center', gap: 14 }, style]}>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 18, color: C.muted, textAlign: 'center' }}>
-        {error instanceof Error ? error.message : t('Xatolik yuz berdi')}
+        {t(error instanceof Error ? error.message : 'Xatolik yuz berdi')}
       </Text>
       {onRetry && <Btn kind="ghost" label={t('Qayta urinish')} onPress={onRetry} height={44} />}
     </View>

@@ -54,6 +54,8 @@ me.patch('/', async (c) => {
       if (!card) delete b[k];
     }
   }
+  // Nothing to change (e.g. `{}`): drizzle's .set({}) throws "No values to set" → 500.
+  if (!Object.keys(b).length) return c.json(await publicUser(u));
   const [nu] = await db().update(schema.users).set(b).where(eq(schema.users.id, u.id)).returning();
   return c.json(await publicUser(nu));
 });

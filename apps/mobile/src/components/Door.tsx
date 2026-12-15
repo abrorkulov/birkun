@@ -44,7 +44,7 @@ export function Door({
   const ri = { borderTopLeftRadius: Math.max(0, radius - inset), borderTopRightRadius: Math.max(0, radius - inset) };
 
   const body = (
-    <View style={[{ width, height }, style]}>
+    <View style={[{ width, height }, r, style]}>
       {/* glow halo */}
       <Animated.View
         pointerEvents="none"

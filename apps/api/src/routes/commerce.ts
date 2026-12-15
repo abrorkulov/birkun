@@ -157,13 +157,22 @@ bookings.post('/', async (c) => {
     .where(and(eq(schema.doors.id, doorId), gt(schema.doors.free, 0))).returning({ free: schema.doors.free });
   if (!taken.length) bad('Boʻsh oʻrin qolmadi', 409);
   const w = wageOf(door.amount, 0);
-  const [booking] = await d.insert(schema.bookings).values({
-    userId: u.id, doorId, wage: w.wage, bonus: 0, fee: w.fee, payoutCardId: u.payoutCardId,
-  }).returning();
-  const [ticket] = await d.insert(schema.tickets).values({
-    userId: u.id, kind: 'job', doorId, bookingId: booking.id, dateLabel: door.dateLabel, time: door.startTime, serial: serialNo(),
-  }).returning();
-  return c.json({ booking, ticket }, 201);
+  // neon-http has no interactive transactions: if anything below fails, give the seat back.
+  let bookingId: string | undefined;
+  try {
+    const [booking] = await d.insert(schema.bookings).values({
+      userId: u.id, doorId, wage: w.wage, bonus: 0, fee: w.fee, payoutCardId: u.payoutCardId,
+    }).returning();
+    bookingId = booking.id;
+    const [ticket] = await d.insert(schema.tickets).values({
+      userId: u.id, kind: 'job', doorId, bookingId: booking.id, dateLabel: door.dateLabel, time: door.startTime, serial: serialNo(),
+    }).returning();
+    return c.json({ booking, ticket }, 201);
+  } catch (e) {
+    if (bookingId) await d.update(schema.bookings).set({ status: 'cancelled' }).where(eq(schema.bookings.id, bookingId)).catch(() => {});
+    await d.update(schema.doors).set({ free: sql`${schema.doors.free} + 1` }).where(eq(schema.doors.id, doorId)).catch(() => {});
+    throw e;
+  }
 });
 
 bookings.get('/:id', async (c) => {
