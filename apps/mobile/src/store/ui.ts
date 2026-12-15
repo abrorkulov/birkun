@@ -1,0 +1,59 @@
+import { create } from 'zustand';
+
+/**
+ * Ephemeral UI state shared across screens (not persisted):
+ * toast, home mode, catalog/filter selections, letter draft.
+ */
+type UI = {
+  toast: string;
+  say: (t: string) => void;
+
+  homeMode: 'premium' | 'job';
+  homeIdx: number;
+  setHome: (p: Partial<Pick<UI, 'homeMode' | 'homeIdx'>>) => void;
+
+  cat: number; // catalog chip: 0 all, 1 premium, 2 job, 3 Osmon, 4 Oshxona, 5 Sahna
+  setCat: (c: number) => void;
+
+  // search + filters
+  query: string;
+  ftype: number; // 0 both, 1 premium, 2 job
+  fdate: number;
+  fcity: number;
+  fsort: number; // 0 comp, 1 new, 2 pay
+  setFilters: (p: Partial<Pick<UI, 'query' | 'ftype' | 'fdate' | 'fcity' | 'fsort'>>) => void;
+  clearFilters: () => void;
+
+  // premium flow draft: door → date → letter
+  draftDate: Record<string, number>;
+  draftLetter: Record<string, string>;
+  setDraftDate: (doorId: string, i: number) => void;
+  setDraftLetter: (doorId: string, text: string) => void;
+};
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+export const useUI = create<UI>()((set) => ({
+  toast: '',
+  say: (toast) => {
+    clearTimeout(toastTimer);
+    set({ toast });
+    toastTimer = setTimeout(() => set({ toast: '' }), 2000);
+  },
+  homeMode: 'premium',
+  homeIdx: 0,
+  setHome: (p) => set(p),
+  cat: 0,
+  setCat: (cat) => set({ cat }),
+  query: '',
+  ftype: 0,
+  fdate: -1,
+  fcity: 0,
+  fsort: 0,
+  setFilters: (p) => set(p),
+  clearFilters: () => set({ ftype: 0, fdate: -1, fcity: 0, fsort: 0 }),
+  draftDate: {},
+  draftLetter: {},
+  setDraftDate: (id, i) => set((s) => ({ draftDate: { ...s.draftDate, [id]: i } })),
+  setDraftLetter: (id, text) => set((s) => ({ draftLetter: { ...s.draftLetter, [id]: text } })),
+}));

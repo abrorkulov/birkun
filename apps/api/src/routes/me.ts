@@ -1,0 +1,67 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { and, eq, gt, sql } from 'drizzle-orm';
+import { db, schema } from '../db/client.js';
+import { requireUser, type Env, type User } from '../lib/auth.js';
+import { body } from '../lib/validate.js';
+
+/** User as the app sees it, with promo and unread chat counter. */
+export async function publicUser(u: User) {
+  const d = db();
+  const [promo] = await d.select({ code: schema.promos.code, type: schema.promos.type, value: schema.promos.value })
+    .from(schema.userPromos).innerJoin(schema.promos, eq(schema.promos.code, schema.userPromos.code))
+    .where(eq(schema.userPromos.userId, u.id));
+  const [{ unread }] = await d.select({ unread: sql<number>`count(*)::int` }).from(schema.chatMessages)
+    .where(and(
+      eq(schema.chatMessages.userId, u.id), eq(schema.chatMessages.from, 'admin'),
+      gt(schema.chatMessages.createdAt, u.chatSeenAt ?? new Date(0)),
+    ));
+  return {
+    id: u.id, phone: u.phone, name: u.name, surname: u.surname, city: u.city,
+    profession: u.profession, dream: u.dream, about: u.about, lang: u.lang,
+    notif: u.notif, priv: u.priv, mainCardId: u.mainCardId, payoutCardId: u.payoutCardId,
+    inviteCode: u.inviteCode, onboarded: u.onboarded, createdAt: u.createdAt,
+    promo: promo ?? null, unreadChat: unread,
+  };
+}
+
+export const me = new Hono<Env>();
+me.use('*', requireUser);
+
+me.get('/', async (c) => c.json(await publicUser(c.get('user'))));
+
+me.patch('/', async (c) => {
+  const b = await body(c, z.object({
+    name: z.string().trim().min(1).max(60),
+    surname: z.string().trim().max(60),
+    city: z.string().trim().max(40),
+    profession: z.string().trim().max(120),
+    dream: z.string().trim().max(200),
+    about: z.string().trim().max(300),
+    lang: z.number().int().min(0).max(2),
+    notif: z.object({ reply: z.boolean(), shift: z.boolean(), fresh: z.boolean(), sms: z.boolean() }),
+    priv: z.object({ hide: z.boolean(), show: z.boolean(), face: z.boolean() }),
+    mainCardId: z.string().uuid().nullable(),
+    payoutCardId: z.string().uuid().nullable(),
+    onboarded: z.boolean(),
+  }).partial());
+  const u = c.get('user');
+  for (const k of ['mainCardId', 'payoutCardId'] as const) {
+    const id = b[k];
+    if (id) {
+      const [card] = await db().select().from(schema.cards)
+        .where(and(eq(schema.cards.id, id), eq(schema.cards.userId, u.id)));
+      if (!card) delete b[k];
+    }
+  }
+  const [nu] = await db().update(schema.users).set(b).where(eq(schema.users.id, u.id)).returning();
+  return c.json(await publicUser(nu));
+});
+
+me.delete('/', async (c) => {
+  const u = c.get('user');
+  await db().update(schema.users)
+    .set({ deletedAt: new Date(), phone: `${u.phone}#deleted-${Date.now()}`, name: '', surname: '', profession: '', about: '', dream: '' })
+    .where(eq(schema.users.id, u.id));
+  return c.json({ ok: true });
+});

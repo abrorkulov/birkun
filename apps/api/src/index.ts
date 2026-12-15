@@ -1,0 +1,44 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { logger } from 'hono/logger';
+import { HTTPException } from 'hono/http-exception';
+import { auth } from './routes/auth.js';
+import { me } from './routes/me.js';
+import { doors } from './routes/doors.js';
+import { letters } from './routes/letters.js';
+import { cards, promos, payments, bookings, tickets, orders } from './routes/commerce.js';
+import { chat, disputes } from './routes/support.js';
+import { admin } from './routes/admin.js';
+
+const app = new Hono();
+
+app.use('*', logger());
+app.use('*', cors({ origin: '*', allowHeaders: ['Content-Type', 'Authorization', 'x-admin-key'] }));
+
+app.get('/', (c) => c.json({ name: 'BirKun API', version: '0.1.0', ok: true }));
+app.get('/health', (c) => c.json({ ok: true }));
+
+const v1 = new Hono();
+v1.route('/auth', auth);
+v1.route('/me', me);
+v1.route('/doors', doors);
+v1.route('/letters', letters);
+v1.route('/cards', cards);
+v1.route('/promos', promos);
+v1.route('/payments', payments);
+v1.route('/bookings', bookings);
+v1.route('/tickets', tickets);
+v1.route('/orders', orders);
+v1.route('/chat', chat);
+v1.route('/disputes', disputes);
+v1.route('/admin', admin);
+app.route('/v1', v1);
+
+app.notFound((c) => c.json({ error: 'Topilmadi' }, 404));
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
+  console.error(err);
+  return c.json({ error: 'Server xatosi. Birozdan keyin urinib koʻring' }, 500);
+});
+
+export default app;

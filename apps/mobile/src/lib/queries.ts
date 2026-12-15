@@ -1,0 +1,62 @@
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from '@/store/session';
+import { useUI } from '@/store/ui';
+import { api, ApiError, type DoorQuery } from './api';
+import type { Letter } from './types';
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: (n, e) => !(e instanceof ApiError && e.status < 500 && e.status > 0) && n < 2 },
+  },
+});
+
+/** Query keys in one place so mutations can invalidate precisely. */
+export const K = {
+  me: ['me'] as const,
+  doors: (q: DoorQuery = {}) => ['doors', q] as const,
+  door: (id: string) => ['door', id] as const,
+  letters: ['letters'] as const,
+  letter: (id: string) => ['letter', id] as const,
+  cards: ['cards'] as const,
+  tickets: ['tickets'] as const,
+  ticket: (id: string) => ['ticket', id] as const,
+  booking: (id: string) => ['booking', id] as const,
+  orders: ['orders'] as const,
+  chat: ['chat'] as const,
+  disputes: ['disputes'] as const,
+  dispute: (id: string) => ['dispute', id] as const,
+  quote: (letterId: string) => ['quote', letterId] as const,
+};
+
+const authed = () => !!useSession.getState().token;
+
+export const useMe = () => useQuery({ queryKey: K.me, queryFn: api.me.get, enabled: authed() });
+export const useDoors = (q: DoorQuery = {}) => useQuery({ queryKey: K.doors(q), queryFn: () => api.doors.list(q) });
+export const useDoor = (id: string) => useQuery({ queryKey: K.door(id), queryFn: () => api.doors.get(id), enabled: !!id });
+export const useLetters = () => useQuery({ queryKey: K.letters, queryFn: api.letters.list, enabled: authed() });
+export const useLetter = (id: string) => useQuery({ queryKey: K.letter(id), queryFn: () => api.letters.get(id), enabled: !!id });
+export const useCards = () => useQuery({ queryKey: K.cards, queryFn: api.cards.list, enabled: authed() });
+export const useTickets = () => useQuery({ queryKey: K.tickets, queryFn: api.tickets.list, enabled: authed() });
+export const useTicket = (id: string) => useQuery({ queryKey: K.ticket(id), queryFn: () => api.tickets.get(id), enabled: !!id });
+export const useBooking = (id: string) => useQuery({ queryKey: K.booking(id), queryFn: () => api.bookings.get(id), enabled: !!id });
+export const useOrders = () => useQuery({ queryKey: K.orders, queryFn: api.orders.list, enabled: authed() });
+export const useChat = () => useQuery({ queryKey: K.chat, queryFn: api.chat.list, enabled: authed(), refetchInterval: 5000 });
+export const useDisputes = () => useQuery({ queryKey: K.disputes, queryFn: api.disputes.list, enabled: authed() });
+export const useDispute = (id: string) => useQuery({ queryKey: K.dispute(id), queryFn: () => api.disputes.get(id), enabled: !!id });
+export const useQuote = (letterId: string) => useQuery({ queryKey: K.quote(letterId), queryFn: () => api.payments.quote(letterId), enabled: !!letterId });
+
+/** Mutation helper: shows API error text as a toast; invalidates given keys on success. */
+export function useAct<A, R>(fn: (a: A) => Promise<R>, invalidate: readonly (readonly unknown[])[] = []) {
+  const qc = useQueryClient();
+  const say = useUI((s) => s.say);
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => invalidate.forEach((k) => qc.invalidateQueries({ queryKey: k })),
+    onError: (e) => say(e instanceof Error ? e.message : 'Xatolik'),
+  });
+}
+
+/** Letter helpers shared by Home, Mail, Verdict. */
+export const isDecided = (l: Letter) => l.status === 'accepted' || l.status === 'rejected';
+/** The newest verdict envelope not opened yet (drives "YANGI · OCHILMAGAN" on Home & tab badge). */
+export const unopened = (ls: Letter[] = []) => ls.find((l) => isDecided(l) && !l.openedAt) ?? null;
