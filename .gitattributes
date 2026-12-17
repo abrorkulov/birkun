@@ -1,0 +1,14 @@
+# Language stats on GitHub: the design prototype (a 4 MB HTML bundle) is reference material,
+# not project code — without this the repo shows up as "HTML" instead of TypeScript.
+design-ref/** linguist-documentation
+design-ref/** linguist-vendored
+*.html linguist-detectable=false
+
+# Lockfiles are generated
+**/package-lock.json linguist-generated
+
+# Normalise line endings
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary

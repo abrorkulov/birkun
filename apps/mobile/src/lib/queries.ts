@@ -1,4 +1,5 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
 import { api, ApiError, type DoorQuery } from './api';
@@ -49,10 +50,11 @@ export const useQuote = (letterId: string) => useQuery({ queryKey: K.quote(lette
 export function useAct<A, R>(fn: (a: A) => Promise<R>, invalidate: readonly (readonly unknown[])[] = []) {
   const qc = useQueryClient();
   const say = useUI((s) => s.say);
+  const t = useT();
   return useMutation({
     mutationFn: fn,
     onSuccess: () => invalidate.forEach((k) => qc.invalidateQueries({ queryKey: k })),
-    onError: (e) => say(e instanceof Error ? e.message : 'Xatolik'),
+    onError: (e) => say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi')),
   });
 }
 
