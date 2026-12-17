@@ -4,9 +4,24 @@ import { create } from 'zustand';
  * Ephemeral UI state shared across screens (not persisted):
  * toast, home mode, catalog/filter selections, letter draft.
  */
+export type Ask = {
+  title: string;
+  body?: string;
+  ok: string;
+  cancel?: string;
+  /** red confirm button for destructive actions */
+  danger?: boolean;
+  onOk: () => void;
+};
+
 type UI = {
   toast: string;
   say: (t: string) => void;
+
+  /** Global confirmation sheet (works the same on iOS, Android and web — Alert.alert is a no-op on web). */
+  ask: Ask | null;
+  confirm: (a: Ask) => void;
+  closeAsk: () => void;
 
   homeMode: 'premium' | 'job';
   homeIdx: number;
@@ -40,6 +55,9 @@ export const useUI = create<UI>()((set) => ({
     set({ toast });
     toastTimer = setTimeout(() => set({ toast: '' }), 2000);
   },
+  ask: null,
+  confirm: (ask) => set({ ask }),
+  closeAsk: () => set({ ask: null }),
   homeMode: 'premium',
   homeIdx: 0,
   setHome: (p) => set(p),

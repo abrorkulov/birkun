@@ -8,11 +8,12 @@ import auth from './auth';
 import catalog from './catalog';
 import premium from './premium';
 import profile from './profile';
+import social from './social';
 
 type D = Record<string, string>;
 export type Pack = { ru: D; en: D };
 
-const packs: Pack[] = [common, home, auth, catalog, premium, profile];
+const packs: Pack[] = [common, home, auth, catalog, premium, profile, social];
 
 export const dict: Pack = {
   ru: Object.assign({}, ...packs.map((p) => p.ru)),

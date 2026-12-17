@@ -67,6 +67,10 @@ export type User = {
   createdAt: string;
   promo: { code: string; type: 'chegirma' | 'taklif'; value: number } | null;
   unreadChat: number;
+  /** data: URL of the profile photo, or null */
+  avatar: string | null;
+  unreadNotif: number;
+  savedCount: number;
 };
 
 export type LetterStatus = 'sent' | 'reading' | 'accepted' | 'rejected';
@@ -130,7 +134,7 @@ export type Order = {
   createdAt: string;
 };
 
-export type ChatMessage = { id: string; userId: string; from: 'user' | 'admin' | 'system'; text: string; createdAt: string };
+export type ChatMessage = { id: string; userId: string; from: 'user' | 'admin' | 'system'; text: string; image?: string | null; createdAt: string };
 
 export type DisputeStatus = 'yangi' | 'korib' | 'qaytarildi' | 'qisman' | 'kochirildi' | 'tolandi' | 'rad' | 'bekor';
 export type Dispute = {
@@ -142,6 +146,22 @@ export type Dispute = {
   amount: number;
   text: string;
   status: DisputeStatus;
-  log: { at: string; t: string }[];
+  log: { at: string; t: string; iso?: string }[];
+  attachment?: string | null;
   createdAt: string;
+};
+
+export type SavedDoor = Door & { savedAt: string };
+
+/** Derived feed item (apps/api/src/routes/social.ts). `key` + `params` are translated in the app. */
+export type Notification = {
+  id: string;
+  kind: 'letter' | 'verdict' | 'ticket' | 'chat' | 'dispute' | 'door' | 'shift';
+  key: string;
+  params: Record<string, string | number>;
+  body?: string;
+  at: string;
+  link: string | null;
+  tone: 'amber' | 'green' | 'red' | 'neutral';
+  unread: boolean;
 };

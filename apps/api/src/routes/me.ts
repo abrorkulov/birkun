@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { requireUser, type Env, type User } from '../lib/auth.js';
-import { body } from '../lib/validate.js';
+import { body, imageDataUrl } from '../lib/validate.js';
+import { notificationsFor } from './social.js';
 
 /** User as the app sees it, with promo and unread chat counter. */
 export async function publicUser(u: User) {
@@ -16,12 +17,15 @@ export async function publicUser(u: User) {
       eq(schema.chatMessages.userId, u.id), eq(schema.chatMessages.from, 'admin'),
       gt(schema.chatMessages.createdAt, u.chatSeenAt ?? new Date(0)),
     ));
+  const [{ saved }] = await d.select({ saved: sql<number>`count(*)::int` }).from(schema.savedDoors)
+    .where(eq(schema.savedDoors.userId, u.id));
+  const unreadNotif = (await notificationsFor(u)).filter((n) => n.unread).length;
   return {
-    id: u.id, phone: u.phone, name: u.name, surname: u.surname, city: u.city,
+    id: u.id, phone: u.phone, name: u.name, surname: u.surname, city: u.city, avatar: u.avatar ?? null,
     profession: u.profession, dream: u.dream, about: u.about, lang: u.lang,
     notif: u.notif, priv: u.priv, mainCardId: u.mainCardId, payoutCardId: u.payoutCardId,
     inviteCode: u.inviteCode, onboarded: u.onboarded, createdAt: u.createdAt,
-    promo: promo ?? null, unreadChat: unread,
+    promo: promo ?? null, unreadChat: unread, unreadNotif, savedCount: saved,
   };
 }
 
@@ -44,6 +48,7 @@ me.patch('/', async (c) => {
     mainCardId: z.string().uuid().nullable(),
     payoutCardId: z.string().uuid().nullable(),
     onboarded: z.boolean(),
+    avatar: imageDataUrl.nullable(),
   }).partial());
   const u = c.get('user');
   for (const k of ['mainCardId', 'payoutCardId'] as const) {
@@ -63,7 +68,7 @@ me.patch('/', async (c) => {
 me.delete('/', async (c) => {
   const u = c.get('user');
   await db().update(schema.users)
-    .set({ deletedAt: new Date(), phone: `${u.phone}#deleted-${Date.now()}`, name: '', surname: '', profession: '', about: '', dream: '' })
+    .set({ deletedAt: new Date(), phone: `${u.phone}#deleted-${Date.now()}`, name: '', surname: '', profession: '', about: '', dream: '', avatar: null })
     .where(eq(schema.users.id, u.id));
   return c.json({ ok: true });
 });

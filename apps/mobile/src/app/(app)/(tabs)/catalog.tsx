@@ -110,7 +110,7 @@ function DoorCard({ d, width }: { d: Door; width: number }) {
         borderTopLeftRadius: e.r1, borderTopRightRadius: e.r1, borderBottomLeftRadius: prem ? 0 : 3, borderBottomRightRadius: prem ? 0 : 3,
         boxShadow: `inset 0 0 0 1px ${e.frame}`,
       }}>
-        <PhotoSlot uri={d.imageUrl} label={d.photoLabel} radius={e.r2} inset={5} />
+        <PhotoSlot uri={d.imageUrl} label={d.photoLabel} radius={e.r2} inset={5} door={d} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 10, bottom: 10, paddingVertical: 3, paddingHorizontal: 7, backgroundColor: e.bbg }}>
           <Text numberOfLines={1} style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 0.9, color: e.bc }}>{t(e.badge)}</Text>
         </View>

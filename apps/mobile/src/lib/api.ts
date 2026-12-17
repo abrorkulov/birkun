@@ -1,6 +1,6 @@
 import { useSession } from '@/store/session';
 import type {
-  Booking, Card, ChatMessage, Dispute, Door, Letter, Order, Quote, Ticket, User,
+  Booking, Card, ChatMessage, Dispute, Door, Letter, Notification, Order, Quote, SavedDoor, Ticket, User,
 } from './types';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8787').replace(/\/$/, '');
@@ -35,6 +35,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 const get = <T>(p: string) => req<T>('GET', p);
 const post = <T>(p: string, b: unknown = {}) => req<T>('POST', p, b);
 const patch = <T>(p: string, b: unknown) => req<T>('PATCH', p, b);
+const put = <T>(p: string, b: unknown = {}) => req<T>('PUT', p, b);
 const del = <T>(p: string) => req<T>('DELETE', p);
 
 export type DoorQuery = { type?: 'premium' | 'job'; tag?: string; q?: string; sort?: 'comp' | 'new' | 'pay' };
@@ -51,7 +52,7 @@ export const api = {
   },
   me: {
     get: () => get<User>('/me'),
-    update: (b: Partial<Omit<User, 'id' | 'phone' | 'promo' | 'unreadChat' | 'createdAt' | 'inviteCode'>>) => patch<User>('/me', b),
+    update: (b: Partial<Omit<User, 'id' | 'phone' | 'promo' | 'unreadChat' | 'unreadNotif' | 'savedCount' | 'createdAt' | 'inviteCode'>>) => patch<User>('/me', b),
     remove: () => del<{ ok: true }>('/me'),
   },
   doors: {
@@ -89,13 +90,23 @@ export const api = {
   orders: { list: () => get<Order[]>('/orders') },
   chat: {
     list: () => get<ChatMessage[]>('/chat'),
-    send: (text: string) => post<ChatMessage>('/chat', { text }),
+    send: (text: string, image?: string) => post<ChatMessage>('/chat', image ? { text, image } : { text }),
     seen: () => post<{ ok: true }>('/chat/seen'),
   },
   disputes: {
     list: () => get<Dispute[]>('/disputes'),
     get: (id: string) => get<Dispute>(`/disputes/${id}`),
-    create: (b: { orderKind: 'payment' | 'booking'; orderId: string; kind: string; text: string }) => post<Dispute>('/disputes', b),
+    create: (b: { orderKind: 'payment' | 'booking'; orderId: string; kind: string; text: string; attachment?: string }) => post<Dispute>('/disputes', b),
     cancel: (id: string) => post<Dispute>(`/disputes/${id}/cancel`),
+  },
+  saved: {
+    list: () => get<SavedDoor[]>('/saved'),
+    ids: () => get<string[]>('/saved/ids'),
+    add: (doorId: string) => put<{ ok: true; saved: true }>(`/saved/${doorId}`),
+    remove: (doorId: string) => del<{ ok: true; saved: false }>(`/saved/${doorId}`),
+  },
+  notifications: {
+    list: () => get<Notification[]>('/notifications'),
+    seen: () => post<{ ok: true }>('/notifications/seen'),
   },
 };

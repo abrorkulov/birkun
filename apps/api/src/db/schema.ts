@@ -17,7 +17,8 @@ export type Priv = { hide: boolean; show: boolean; face: boolean };
 export type PlanStep = { t: string; n: string };
 /** Premium date option: day, month (short, uppercase), weekday full, weekday short, ISO date */
 export type DoorDate = { d: string; m: string; w: string; ws: string; iso: string };
-export type LogEntry = { at: string; t: string };
+/** `at` is the display stamp ("12-noy 14:05"), `iso` the machine time (added later, optional on old rows). */
+export type LogEntry = { at: string; t: string; iso?: string };
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -37,6 +38,9 @@ export const users = pgTable('users', {
   inviteCode: text('invite_code'),
   role: text('role').notNull().default('user'),
   chatSeenAt: timestamp('chat_seen_at', { withTimezone: true }),
+  notifSeenAt: timestamp('notif_seen_at', { withTimezone: true }),
+  /** Small profile photo as a data: URL (JPEG, ≤ ~150 KB after client-side resize) */
+  avatar: text('avatar'),
   onboarded: boolean('onboarded').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -166,6 +170,8 @@ export const chatMessages = pgTable('chat_messages', {
   userId: uuid('user_id').notNull().references(() => users.id),
   from: chatFrom('from').notNull(),
   text: text('text').notNull(),
+  /** Optional photo (receipt, screenshot) as a data: URL */
+  image: text('image'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('chat_user_idx').on(t.userId)]);
 
@@ -179,6 +185,8 @@ export const disputes = pgTable('disputes', {
   amount: integer('amount').notNull(),
   text: text('text').notNull(),
   status: disputeStatus('status').notNull().default('yangi'),
+  /** Optional photo of a receipt / proof as a data: URL */
+  attachment: text('attachment'),
   log: jsonb('log').$type<LogEntry[]>().notNull().default([]),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('disputes_user_idx').on(t.userId)]);
@@ -196,3 +204,10 @@ export const userPromos = pgTable('user_promos', {
   code: text('code').notNull().references(() => promos.code),
   attachedAt: timestamp('attached_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Doors a user bookmarked ("Saqlanganlar") */
+export const savedDoors = pgTable('saved_doors', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  doorId: text('door_id').notNull().references(() => doors.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('saved_doors_pk').on(t.userId, t.doorId)]);

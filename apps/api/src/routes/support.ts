@@ -4,7 +4,7 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { requireUser, type Env } from '../lib/auth.js';
 import { bad, stamp } from '../lib/util.js';
-import { body } from '../lib/validate.js';
+import { body, imageDataUrl } from '../lib/validate.js';
 
 export const AUTO_REPLY = 'Murojaatingiz qabul qilindi. Kotibiyat xodimi tez orada shu yerda javob beradi.';
 
@@ -19,12 +19,15 @@ chat.get('/', async (c) => {
 });
 
 chat.post('/', async (c) => {
-  const { text } = await body(c, z.object({ text: z.string().trim().min(1).max(1000) }));
+  const { text, image } = await body(c, z.object({
+    text: z.string().trim().max(1000).default(''),
+    image: imageDataUrl.optional(),
+  }).refine((b) => b.text.length > 0 || !!b.image, 'Xabar boʻsh'));
   const u = c.get('user');
   const d = db();
   const [prev] = await d.select({ id: schema.chatMessages.id }).from(schema.chatMessages)
     .where(and(eq(schema.chatMessages.userId, u.id), eq(schema.chatMessages.from, 'user'))).limit(1);
-  const [msg] = await d.insert(schema.chatMessages).values({ userId: u.id, from: 'user', text }).returning();
+  const [msg] = await d.insert(schema.chatMessages).values({ userId: u.id, from: 'user', text, image: image ?? null }).returning();
   if (!prev) {
     await d.insert(schema.chatMessages)
       .values({ userId: u.id, from: 'system', text: AUTO_REPLY, createdAt: new Date(Date.now() + 1000) });
@@ -60,6 +63,7 @@ disputes.post('/', async (c) => {
     orderId: z.string().uuid(),
     kind: z.enum(['Pulni qaytarish', 'Sanani koʻchirish', 'Ish haqi xato', 'Usta / sifat', 'Boshqa']),
     text: z.string().trim().min(4, 'Nima boʻlganini qisqacha yozing').max(1000),
+    attachment: imageDataUrl.optional(),
   }));
   const u = c.get('user');
   const d = db();
@@ -84,7 +88,7 @@ disputes.post('/', async (c) => {
     const id = 'N-' + String(Math.floor(10 ** (digits - 1) + Math.random() * 9 * 10 ** (digits - 1)));
     const rows = await d.insert(schema.disputes).values({
       id, userId: u.id, orderKind: b.orderKind, orderId: b.orderId, title, kind: b.kind, amount, text: b.text,
-      log: [{ at: stamp(), t: 'Soʻrov yuborildi' }],
+      log: [{ at: stamp(), t: 'Soʻrov yuborildi', iso: new Date().toISOString() }], attachment: b.attachment ?? null,
     }).onConflictDoNothing({ target: schema.disputes.id }).returning();
     if (rows.length) return c.json(rows[0], 201);
   }

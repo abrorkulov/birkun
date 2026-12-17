@@ -21,3 +21,36 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
+
+// Reanimated 4 + worklets have no native runtime under Jest: use their official mocks.
+// The packaged mocks still boot the CSS runtime and crash, so this is a small hand-written stand-in:
+// animated components render as plain RN views, values apply instantly, layout animations are inert.
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated', () => {
+  const RN = require('react-native');
+  const same = <T,>(x: T) => x;
+  // Chainable stand-in for FadeIn.duration(200).delay(50)… layout animation builders
+  const builder: any = new Proxy(function () {}, { get: () => builder, apply: () => builder });
+  const Animated = {
+    View: RN.View, Text: RN.Text, Image: RN.Image, ScrollView: RN.ScrollView, FlatList: RN.FlatList,
+    createAnimatedComponent: same,
+  };
+  return {
+    __esModule: true,
+    default: Animated,
+    ...Animated,
+    useSharedValue: (v: unknown) => ({ value: v }),
+    useAnimatedStyle: (fn: () => object) => fn(),
+    useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
+    useAnimatedScrollHandler: () => () => {},
+    withTiming: same, withSpring: same, withRepeat: same, withDelay: (_d: number, v: unknown) => v,
+    withSequence: (...a: unknown[]) => a[a.length - 1],
+    cancelAnimation: () => {},
+    runOnJS: same, runOnUI: same,
+    interpolate: (v: number) => v,
+    Extrapolation: { CLAMP: 'clamp' },
+    Easing: { out: same, in: same, inOut: same, cubic: 0, quad: 0, linear: 0, ease: 0, bezier: () => 0 },
+    FadeIn: builder, FadeOut: builder, FadeInDown: builder, FadeInUp: builder, SlideInDown: builder, SlideOutDown: builder,
+    SlideInRight: builder, ZoomIn: builder, LinearTransition: builder, Layout: builder,
+  };
+});

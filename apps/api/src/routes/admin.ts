@@ -72,7 +72,7 @@ admin.post('/disputes/:id', async (c) => {
   const [r] = await db().select().from(schema.disputes).where(eq(schema.disputes.id, c.req.param('id')));
   if (!r) bad('Topilmadi', 404);
   const [nr] = await db().update(schema.disputes)
-    .set({ status: b.status, log: [...r.log, { at: stamp(), t: b.note }] })
+    .set({ status: b.status, log: [...r.log, { at: stamp(), t: b.note, iso: new Date().toISOString() }] })
     .where(eq(schema.disputes.id, r.id)).returning();
   return c.json(nr);
 });

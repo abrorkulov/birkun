@@ -9,11 +9,12 @@ import { letters } from './routes/letters.js';
 import { cards, promos, payments, bookings, tickets, orders } from './routes/commerce.js';
 import { chat, disputes } from './routes/support.js';
 import { admin } from './routes/admin.js';
+import { notifications, saved } from './routes/social.js';
 
 const app = new Hono();
 
 app.use('*', logger());
-app.use('*', cors({ origin: '*', allowHeaders: ['Content-Type', 'Authorization', 'x-admin-key'] }));
+app.use('*', cors({ origin: '*', allowHeaders: ['Content-Type', 'Authorization', 'x-admin-key'], allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] }));
 
 app.get('/', (c) => c.json({ name: 'BirKun API', version: '0.1.0', ok: true }));
 app.get('/health', (c) => c.json({ ok: true }));
@@ -31,6 +32,8 @@ v1.route('/tickets', tickets);
 v1.route('/orders', orders);
 v1.route('/chat', chat);
 v1.route('/disputes', disputes);
+v1.route('/saved', saved);
+v1.route('/notifications', notifications);
 v1.route('/admin', admin);
 app.route('/v1', v1);
 

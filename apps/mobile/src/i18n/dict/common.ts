@@ -16,6 +16,12 @@ const pack: Pack = {
     'ISH KUNI': 'РАБОЧИЙ ДЕНЬ',
     'siz toʻlaysiz': 'платите вы',
     'sizga toʻlanadi': 'платят вам',
+    'BEKOR QILISH': 'ОТМЕНА',
+    'Bekor qilish': 'Отмена',
+    'Orqaga': 'Назад',
+    'Saqlanganlarga qoʻshildi': 'Добавлено в сохранённые',
+    'Saqlanganlardan olib tashlandi': 'Удалено из сохранённых',
+    'Barchasi': 'Все',
   },
   en: {
     'Bugun': 'Today',
@@ -32,6 +38,12 @@ const pack: Pack = {
     'ISH KUNI': 'JOB DAY',
     'siz toʻlaysiz': 'you pay',
     'sizga toʻlanadi': 'you get paid',
+    'BEKOR QILISH': 'CANCEL',
+    'Bekor qilish': 'Cancel',
+    'Orqaga': 'Back',
+    'Saqlanganlarga qoʻshildi': 'Added to saved',
+    'Saqlanganlardan olib tashlandi': 'Removed from saved',
+    'Barchasi': 'All',
   },
 };
 export default pack;

@@ -7,8 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Icon, type IconName } from './Icon';
-import { C, F, T } from '@/theme';
+import { Linear } from './Gradients';
+import { DoorArt } from './DoorArt';
+import { C, F, R, T } from '@/theme';
 import { useUI } from '@/store/ui';
 import { useT } from '@/i18n';
 
@@ -59,6 +62,14 @@ const BTN: Record<BtnKind, { bg: string; ink: string; ring?: string }> = {
   red: { bg: C.red, ink: C.paper },
 };
 
+/** Lit gradient per kind (top → bottom), so solid buttons read as pressable objects, not flat bars. */
+const SHEEN: Partial<Record<BtnKind, [string, string]>> = {
+  gold: ['#ecc68a', '#d9a75f'],
+  green: ['#258a55', '#1a6a40'],
+  red: ['#a3231e', '#7d1713'],
+  cream: ['#f5ead6', '#e6d7ba'],
+};
+
 /** Full-width CTA: 54px tall, letter-spaced caps (DM Sans 700 12px .22em). */
 export function Btn({ label, onPress, kind = 'gold', icon, iconRight, loading, disabled, height = 54, style, textStyle }: {
   label: string; onPress?: () => void; kind?: BtnKind; icon?: IconName; iconRight?: IconName; loading?: boolean;
@@ -66,21 +77,33 @@ export function Btn({ label, onPress, kind = 'gold', icon, iconRight, loading, d
 }) {
   const k = BTN[kind];
   const off = disabled || loading;
+  const sheen = !off ? SHEEN[kind] : undefined;
+  const sc = useSharedValue(1);
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
-    <Pressable
-      onPress={() => { if (off) return; tap(); onPress?.(); }}
-      style={({ pressed }) => [{
-        height, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 20,
-        backgroundColor: off && kind !== 'outline' && kind !== 'ghost' ? C.card : k.bg,
-        borderWidth: k.ring ? 1 : 0, borderColor: k.ring, opacity: pressed ? 0.85 : 1,
-      }, style]}
-    >
-      {loading ? <ActivityIndicator color={k.ink} /> : (<>
-        {icon && <Icon name={icon} size={16} color={off ? C.dim : k.ink} />}
-        <Text style={[T.btn, { color: off ? C.dim : k.ink }, textStyle]}>{label}</Text>
-        {iconRight && <Icon name={iconRight} size={16} color={off ? C.dim : k.ink} />}
-      </>)}
-    </Pressable>
+    <Animated.View style={[anim, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !!off, busy: !!loading }}
+        onPressIn={() => { if (!off) sc.value = withTiming(0.975, { duration: 90 }); }}
+        onPressOut={() => { sc.value = withTiming(1, { duration: 160 }); }}
+        onPress={() => { if (off) return; tap(); onPress?.(); }}
+        style={[{
+          height, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 20,
+          borderRadius: R.xs, overflow: 'hidden',
+          backgroundColor: off && kind !== 'outline' && kind !== 'ghost' ? C.card : k.bg,
+          borderWidth: k.ring ? 1 : 0, borderColor: k.ring,
+        }]}
+      >
+        {sheen && <Linear stops={[[sheen[0], 0], [sheen[1], 1]]} />}
+        {sheen && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,.28)' }} />}
+        {loading ? <ActivityIndicator color={k.ink} /> : (<>
+          {icon && <Icon name={icon} size={16} color={off ? C.dim : k.ink} />}
+          <Text style={[T.btn, { color: off ? C.dim : k.ink }, textStyle]}>{label}</Text>
+          {iconRight && <Icon name={iconRight} size={16} color={off ? C.dim : k.ink} />}
+        </>)}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -139,26 +162,28 @@ export function Radio({ on, color = C.amber }: { on: boolean; color?: string }) 
 }
 
 /** Photo frame with placeholder caption; shows `uri` when the door has an image. */
-export function PhotoSlot({ uri, label, radius = 0, inset = 5, small, bg = '#2a221b', style }: {
+export function PhotoSlot({ uri, label, radius = 0, inset = 5, small, door, showLabel, style }: {
   uri?: string | null; label: string; radius?: number; inset?: number;
-  /** thumbnails (≤ 80px wide): smaller icon and caption so the label fits */
+  /** thumbnails (≤ 80px wide): smaller art */
   small?: boolean;
-  /** placeholder fill — greenish for job days */
+  /** door the slot belongs to: drives the illustrated poster when there is no photo */
+  door?: { id: string; icon: string; type: 'premium' | 'job' };
+  /** print the photo caption on the poster (large heroes) */
+  showLabel?: boolean;
+  /** @deprecated kept for older call sites; the poster picks its own colours */
   bg?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[StyleSheet.absoluteFill, { margin: inset, borderTopLeftRadius: radius, borderTopRightRadius: radius, overflow: 'hidden', backgroundColor: bg }, style]}>
+    <View style={[StyleSheet.absoluteFill, { margin: inset, borderTopLeftRadius: radius, borderTopRightRadius: radius, overflow: 'hidden', backgroundColor: '#1d1611' }, style]}>
       {uri ? (
         <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      ) : door ? (
+        <DoorArt icon={door.icon} type={door.type} seed={door.id} label={label} showLabel={showLabel} iconScale={small ? 0.3 : 0.34} />
       ) : (
-        <View style={{
-          flex: 1, alignItems: 'center', justifyContent: 'center', padding: small ? 4 : 10, gap: small ? 5 : 8,
-          borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(241,231,216,.22)',
-          borderTopLeftRadius: radius, borderTopRightRadius: radius,
-        }}>
-          <Icon name="image" size={small ? 16 : 22} color="rgba(241,231,216,.55)" />
-          <Text numberOfLines={small ? 3 : 2} style={{ fontFamily: F.sansBold, fontSize: small ? 10 : 13, lineHeight: small ? 12 : 16, color: 'rgba(241,231,216,.72)', textAlign: 'center' }}>{label}</Text>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 6 }}>
+          <Icon name="image" size={small ? 16 : 22} color="rgba(241,231,216,.45)" />
+          <Text numberOfLines={2} style={{ fontFamily: F.sansMedium, fontSize: small ? 10 : 12, color: 'rgba(241,231,216,.55)', textAlign: 'center' }}>{label}</Text>
         </View>
       )}
     </View>

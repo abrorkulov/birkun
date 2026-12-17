@@ -49,7 +49,7 @@ export default function ExpDetail() {
           marginHorizontal: 18, height: 262, borderTopLeftRadius: 170, borderTopRightRadius: 170, overflow: 'hidden',
           backgroundColor: C.wood, boxShadow: 'inset 0 0 0 1px rgba(228,182,115,.5)',
         }}>
-          <PhotoSlot uri={S.imageUrl} label={S.photoLabel} inset={7} radius={163} />
+          <PhotoSlot uri={S.imageUrl} label={S.photoLabel} inset={7} radius={163} door={S} showLabel />
           <Linear stops={[['rgba(15,11,9,0)', 0.55], ['rgba(15,11,9,.95)', 1]]} />
           <Text style={{ position: 'absolute', top: 26, left: 0, right: 0, textAlign: 'center', fontFamily: F.roman, fontSize: 18, color: C.amberNum }}>{S.roman}</Text>
           <Pressable hitSlop={8} onPress={() => { tap(); router.canGoBack() ? router.back() : router.navigate('/home'); }}

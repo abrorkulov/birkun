@@ -36,7 +36,7 @@ letters.post('/', async (c) => {
   const b = await body(c, z.object({
     doorId: z.string(),
     dateIdx: z.number().int().min(0).max(5),
-    body: z.string().trim().min(40, 'Xat kamida 40 belgidan iborat boʻlsin').max(600),
+    body: z.string().trim().min(40, 'Xat kamida 40 belgidan iborat boʻlsin').max(1200),
   }));
   const u = c.get('user');
   const d = db();

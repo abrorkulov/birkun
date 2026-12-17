@@ -11,6 +11,7 @@ import { C } from '@/theme';
 import { queryClient } from '@/lib/queries';
 import { useSession } from '@/store/session';
 import { Toast } from '@/components/ui';
+import { ConfirmSheet } from '@/components/kit';
 import { AppFrame } from '@/lib/frame';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -42,6 +43,7 @@ export default function RootLayout() {
           <AppFrame>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }} />
             <Toast />
+            <ConfirmSheet />
           </AppFrame>
         </QueryClientProvider>
       </SafeAreaProvider>

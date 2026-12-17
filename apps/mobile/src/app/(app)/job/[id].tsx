@@ -69,7 +69,7 @@ export default function Job() {
       <ScrollView contentContainerStyle={{ paddingBottom: BAR_H + ins.bottom + 16 }} showsVerticalScrollIndicator={false}>
         {/* photo header */}
         <View style={{ marginTop: 4, marginHorizontal: 18, height: 250, borderRadius: 4, overflow: 'hidden', backgroundColor: '#1a1f1b', boxShadow: 'inset 0 0 0 1px rgba(108,192,147,.5)' }}>
-          <PhotoSlot uri={d.imageUrl} label={d.photoLabel} radius={2} inset={6} bg="#1f241f" />
+          <PhotoSlot uri={d.imageUrl} label={d.photoLabel} radius={2} inset={6} door={d} showLabel />
           <Linear stops={[['rgba(15,11,9,0)', 0.55], ['rgba(15,11,9,.95)', 1]]} />
           <View pointerEvents="none" style={{ position: 'absolute', top: 18, left: 18, paddingVertical: 4, paddingHorizontal: 8, backgroundColor: C.green }}>
             <Text style={{ fontFamily: F.monoBold, fontSize: 10, letterSpacing: 1.4, color: C.onGreen }}>{t('ISH KUNI')}</Text>

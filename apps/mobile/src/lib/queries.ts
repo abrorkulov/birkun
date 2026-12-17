@@ -27,6 +27,9 @@ export const K = {
   disputes: ['disputes'] as const,
   dispute: (id: string) => ['dispute', id] as const,
   quote: (letterId: string) => ['quote', letterId] as const,
+  saved: ['saved'] as const,
+  savedIds: ['saved', 'ids'] as const,
+  notifications: ['notifications'] as const,
 };
 
 const authed = () => !!useSession.getState().token;
@@ -45,6 +48,41 @@ export const useChat = () => useQuery({ queryKey: K.chat, queryFn: api.chat.list
 export const useDisputes = () => useQuery({ queryKey: K.disputes, queryFn: api.disputes.list, enabled: authed() });
 export const useDispute = (id: string) => useQuery({ queryKey: K.dispute(id), queryFn: () => api.disputes.get(id), enabled: !!id });
 export const useQuote = (letterId: string) => useQuery({ queryKey: K.quote(letterId), queryFn: () => api.payments.quote(letterId), enabled: !!letterId });
+
+export const useSaved = () => useQuery({ queryKey: K.saved, queryFn: api.saved.list, enabled: authed() });
+export const useSavedIds = () => useQuery({ queryKey: K.savedIds, queryFn: api.saved.ids, enabled: authed() });
+export const useNotifications = () => useQuery({ queryKey: K.notifications, queryFn: api.notifications.list, enabled: authed(), refetchInterval: 60_000 });
+
+/**
+ * Bookmark toggle with an optimistic update of the id list (the icon flips at once),
+ * rolled back if the request fails. Returns [isSaved, toggle].
+ */
+export function useSaveToggle(doorId: string) {
+  const qc = useQueryClient();
+  const say = useUI((s) => s.say);
+  const t = useT();
+  const ids = useSavedIds();
+  const isSaved = !!ids.data?.includes(doorId);
+  const m = useMutation({
+    mutationFn: async (next: boolean): Promise<unknown> => (next ? api.saved.add(doorId) : api.saved.remove(doorId)),
+    onMutate: async (next: boolean) => {
+      await qc.cancelQueries({ queryKey: K.savedIds });
+      const prev = qc.getQueryData<string[]>(K.savedIds) ?? [];
+      qc.setQueryData<string[]>(K.savedIds, next ? [...prev.filter((x) => x !== doorId), doorId] : prev.filter((x) => x !== doorId));
+      return { prev };
+    },
+    onError: (e, _n, ctx) => {
+      if (ctx) qc.setQueryData(K.savedIds, ctx.prev);
+      say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
+    },
+    onSuccess: (_r, next) => say(t(next ? 'Saqlanganlarga qoʻshildi' : 'Saqlanganlardan olib tashlandi')),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: K.saved });
+      qc.invalidateQueries({ queryKey: K.me });
+    },
+  });
+  return [isSaved, () => { if (!m.isPending) m.mutate(!isSaved); }] as const;
+}
 
 /** Mutation helper: shows API error text as a toast; invalidates given keys on success. */
 export function useAct<A, R>(fn: (a: A) => Promise<R>, invalidate: readonly (readonly unknown[])[] = []) {

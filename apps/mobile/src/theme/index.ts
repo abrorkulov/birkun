@@ -13,6 +13,7 @@ export const C = {
   dim: '#7d6c58',
   line: 'rgba(241,231,216,.08)',
   line16: 'rgba(241,231,216,.16)',
+  hair: 'rgba(241,231,216,.1)',
 
   amber: '#e4b673',
   amberSoft: '#f6d9a8',
@@ -51,6 +52,12 @@ export const C = {
   surface2: '#1d1714',
   wood: '#221a14',
 } as const;
+
+/**
+ * Corner radii. The club look is letterpress-sharp; v2 softens surfaces slightly
+ * (cards 8, sheets 16) while paper, tickets and doors keep their own shapes.
+ */
+export const R = { xs: 2, sm: 4, md: 8, lg: 16, pill: 999 } as const;
 
 /** Font family names registered in useAppFonts(). */
 export const F = {
