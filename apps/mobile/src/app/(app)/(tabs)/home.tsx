@@ -26,7 +26,7 @@ const ROMAN_H = 27;
 
 /** Seconds left until an ISO deadline, ticking every second. */
 function useCountdown(iso: string | null | undefined) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
     if (!iso) return;
     const id = setInterval(() => setNow(Date.now()), 1000);

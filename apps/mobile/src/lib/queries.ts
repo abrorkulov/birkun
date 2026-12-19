@@ -44,7 +44,13 @@ export const useTickets = () => useQuery({ queryKey: K.tickets, queryFn: api.tic
 export const useTicket = (id: string) => useQuery({ queryKey: K.ticket(id), queryFn: () => api.tickets.get(id), enabled: !!id });
 export const useBooking = (id: string) => useQuery({ queryKey: K.booking(id), queryFn: () => api.bookings.get(id), enabled: !!id });
 export const useOrders = () => useQuery({ queryKey: K.orders, queryFn: api.orders.list, enabled: authed() });
-export const useChat = () => useQuery({ queryKey: K.chat, queryFn: api.chat.list, enabled: authed(), refetchInterval: 5000 });
+export const useChat = () => useQuery({
+  queryKey: K.chat,
+  queryFn: api.chat.list,
+  enabled: authed(),
+  refetchInterval: 15_000,
+  refetchIntervalInBackground: false,
+});
 export const useDisputes = () => useQuery({ queryKey: K.disputes, queryFn: api.disputes.list, enabled: authed() });
 export const useDispute = (id: string) => useQuery({ queryKey: K.dispute(id), queryFn: () => api.disputes.get(id), enabled: !!id });
 export const useQuote = (letterId: string) => useQuery({ queryKey: K.quote(letterId), queryFn: () => api.payments.quote(letterId), enabled: !!letterId });

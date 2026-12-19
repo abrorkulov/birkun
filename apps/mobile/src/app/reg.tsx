@@ -64,8 +64,8 @@ export default function Reg() {
     setBusy(true);
     try {
       const r = await api.auth.otp('+998' + phone);
-      draft.setReg({ regName: n, regPhone: phone, regInvite: showInvite ? invite.trim().toUpperCase() : '' });
-      router.push(r.devCode ? `/sms?dev=${r.devCode}` : '/sms');
+      draft.setReg({ regName: n, regPhone: phone, regInvite: showInvite ? invite.trim().toUpperCase() : '', regDevCode: r.devCode ?? '' });
+      router.push('/sms');
     } catch (e) {
       say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
     } finally {

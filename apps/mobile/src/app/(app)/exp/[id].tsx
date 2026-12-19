@@ -80,6 +80,7 @@ export default function ExpDetail() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
   const ins = useSafeAreaInsets();
+  const now = useNow(1000);
   const door = useDoor(id);
   const letters = useLetters();
   const [saved, toggleSave] = useSaveToggle(id);
@@ -103,7 +104,7 @@ export default function ExpDetail() {
     ['1', t('OʻRIN')],
     [(100 / n).toFixed(2).replace('.', ',') + '%', t('IMKON')],
   ];
-  const closed = !!S.deadline && new Date(S.deadline).getTime() < Date.now();
+  const closed = !!S.deadline && new Date(S.deadline).getTime() < now;
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/home'));
   const share = () => shareText(
     t('BirKun’da bir kun: «{title}» — {master} bilan. {date}. Siz ham xat yozing!', { title: S.title, master: S.master, date: S.dateLabel }),

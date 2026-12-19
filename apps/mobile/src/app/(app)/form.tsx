@@ -66,6 +66,8 @@ export default function Form() {
     if (!u || filled.current) return;
     filled.current = true;
     setFull([u.name, u.surname].filter(Boolean).join(' '));
+    // These field updates hydrate from the async profile once per visit.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (u.profession) setProfession(u.profession);
     if (u.city) setCity(u.city);
     if (u.dream) setDream(u.dream);

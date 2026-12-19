@@ -90,6 +90,7 @@ export const api = {
   orders: { list: () => get<Order[]>('/orders') },
   chat: {
     list: () => get<ChatMessage[]>('/chat'),
+    image: (id: string) => get<{ image: string }>(`/chat/${id}/image`),
     send: (text: string, image?: string) => post<ChatMessage>('/chat', image ? { text, image } : { text }),
     seen: () => post<{ ok: true }>('/chat/seen'),
   },

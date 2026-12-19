@@ -92,8 +92,10 @@ me.patch('/', async (c) => {
 
 me.delete('/', async (c) => {
   const u = c.get('user');
+  // Personal invite promos must stop working as soon as their owner deletes the account.
+  await db().update(schema.promos).set({ active: false }).where(eq(schema.promos.ownerId, u.id));
   await db().update(schema.users)
-    .set({ deletedAt: new Date(), phone: `${u.phone}#deleted-${Date.now()}`, name: '', surname: '', profession: '', about: '', dream: '', avatar: null })
+    .set({ deletedAt: new Date(), phone: `${u.phone}#deleted-${Date.now()}`, name: '', surname: '', profession: '', about: '', dream: '', avatar: null, ownCode: null })
     .where(eq(schema.users.id, u.id));
   return c.json({ ok: true });
 });

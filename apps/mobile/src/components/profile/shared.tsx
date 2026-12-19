@@ -2,7 +2,7 @@
  * Helpers shared by the profile / account / support screens (profile, pedit, chat, disputes, dnew,
  * dview, history, cards, settings, faq, promocode) — previously copy-pasted between them.
  */
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, RefreshControl, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { Image } from 'expo-image';
@@ -63,7 +63,7 @@ export const REASONS = ['Pulni qaytarish', 'Sanani koʻchirish', 'Ish haqi xato'
 export function useRefresh(...refetchers: (() => Promise<unknown>)[]) {
   const [refreshing, setRefreshing] = useState(false);
   const latest = useRef(refetchers);
-  latest.current = refetchers;
+  useEffect(() => { latest.current = refetchers; }, [refetchers]);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try { await Promise.all(latest.current.map((f) => f())); } finally { setRefreshing(false); }

@@ -49,7 +49,7 @@ export default function Profile() {
   const u = me.data;
   const L = letters.data ?? [];
   const TK = tickets.data ?? [];
-  const O = orders.data ?? [];
+  const O = useMemo(() => orders.data ?? [], [orders.data]);
   const CH = chat.data ?? [];
 
   // only wages that actually reached the card count as "earned"

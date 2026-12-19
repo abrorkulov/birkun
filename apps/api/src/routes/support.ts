@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, sql } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { requireUser, type Env } from '../lib/auth.js';
 import { bad, stamp } from '../lib/util.js';
@@ -15,7 +15,14 @@ chat.use('*', requireUser);
 chat.get('/', async (c) => {
   const rows = await db().select().from(schema.chatMessages)
     .where(eq(schema.chatMessages.userId, c.get('user').id)).orderBy(asc(schema.chatMessages.createdAt));
-  return c.json(rows);
+  return c.json(rows.map(({ image, ...message }) => ({ ...message, image: null, hasImage: !!image })));
+});
+
+chat.get('/:id/image', async (c) => {
+  const [row] = await db().select({ image: schema.chatMessages.image }).from(schema.chatMessages)
+    .where(and(eq(schema.chatMessages.id, c.req.param('id')), eq(schema.chatMessages.userId, c.get('user').id)));
+  if (!row?.image) bad('Rasm topilmadi', 404);
+  return c.json({ image: row.image });
 });
 
 chat.post('/', async (c) => {
@@ -25,6 +32,11 @@ chat.post('/', async (c) => {
   }).refine((b) => b.text.length > 0 || !!b.image, 'Xabar boʻsh'));
   const u = c.get('user');
   const d = db();
+  if (image) {
+    const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.chatMessages)
+      .where(and(eq(schema.chatMessages.userId, u.id), eq(schema.chatMessages.from, 'user'), isNotNull(schema.chatMessages.image), gt(schema.chatMessages.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))));
+    if (n >= 20) bad('Kunlik rasm yuborish limiti tugadi', 429);
+  }
   const [prev] = await d.select({ id: schema.chatMessages.id }).from(schema.chatMessages)
     .where(and(eq(schema.chatMessages.userId, u.id), eq(schema.chatMessages.from, 'user'))).limit(1);
   const [msg] = await d.insert(schema.chatMessages).values({ userId: u.id, from: 'user', text, image: image ?? null }).returning();

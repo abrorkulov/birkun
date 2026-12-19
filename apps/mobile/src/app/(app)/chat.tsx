@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radial } from '@/components/Gradients';
 import { Icon } from '@/components/Icon';
@@ -23,25 +23,34 @@ import { useUI } from '@/store/ui';
 const PHONE = '+998712000412';
 const MF = ['YANVAR', 'FEVRAL', 'MART', 'APREL', 'MAY', 'IYUN', 'IYUL', 'AVGUST', 'SENTABR', 'OKTABR', 'NOYABR', 'DEKABR'];
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const currentTime = () => Date.now();
 
 type Bubble = {
-  id: string; from: 'user' | 'admin' | 'system'; text: string; image?: string | null; at: Date;
+  id: string; from: 'user' | 'admin' | 'system'; text: string; image?: string | null; hasImage?: boolean; at: Date;
   state?: 'sending' | 'failed';
 };
 type Pending = { id: string; text: string; image: string | null; at: Date; state: 'sending' | 'failed' };
 
 /** Chat photo that keeps its own aspect ratio (clamped), tap → full screen. */
-function ChatImage({ uri, onOpen }: { uri: string; onOpen: () => void }) {
+function ChatImage({ id, uri, onOpen }: { id: string; uri?: string | null; onOpen: (uri: string) => void }) {
   const [ar, setAr] = useState(4 / 3);
+  const image = useQuery({
+    queryKey: ['chat-image', id],
+    queryFn: () => api.chat.image(id),
+    enabled: !uri,
+    staleTime: Infinity,
+    gcTime: 24 * 60 * 60 * 1000,
+  });
+  const src = uri ?? image.data?.image;
   return (
-    <Press onPress={onOpen} scale={0.97} style={{ width: 220, borderRadius: 10, overflow: 'hidden', backgroundColor: '#2a211b' }}>
-      <Image
-        source={{ uri }}
-        style={{ width: 220, aspectRatio: ar }}
-        contentFit="cover"
-        transition={160}
-        onLoad={(e) => { const { width, height } = e.source; if (width && height) setAr(Math.min(1.6, Math.max(0.65, width / height))); }}
-      />
+    <Press onPress={() => src && onOpen(src)} scale={0.97} style={{ width: 220, aspectRatio: src ? ar : 4 / 3, borderRadius: 10, overflow: 'hidden', backgroundColor: '#2a211b' }}>
+      {src ? <Image
+          source={{ uri: src }}
+          style={{ width: 220, aspectRatio: ar }}
+          contentFit="cover"
+          transition={160}
+          onLoad={(e) => { const { width, height } = e.source; if (width && height) setAr(Math.min(1.6, Math.max(0.65, width / height))); }}
+        /> : <ActivityIndicator style={{ flex: 1 }} color={C.amber} />}
     </Press>
   );
 }
@@ -75,7 +84,7 @@ export default function Chat() {
       id: 'greet', from: 'admin', at: greetAt,
       text: t('Assalomu alaykum, {name}! Bu — BirKun kotibiyati. Xat, toʻlov, smena yoki boshqa savol boʻlsa, shu yerga yozing.', { name: me.data?.name ?? '' }),
     },
-    ...msgs.map((m) => ({ id: m.id, from: m.from, text: m.text, image: m.image, at: new Date(m.createdAt) })),
+    ...msgs.map((m) => ({ id: m.id, from: m.from, text: m.text, image: m.image, hasImage: m.hasImage, at: new Date(m.createdAt) })),
     ...pending.map((p) => ({ id: p.id, from: 'user' as const, text: p.text, image: p.image, at: p.at, state: p.state })),
   ];
 
@@ -108,7 +117,8 @@ export default function Chat() {
     tap();
     setInput('');
     setAttach(null);
-    const p: Pending = { id: `tmp-${Date.now()}`, text, image, at: new Date(), state: 'sending' };
+    const at = new Date(currentTime());
+    const p: Pending = { id: `tmp-${at.getTime()}`, text, image, at, state: 'sending' };
     setPending((list) => [...list, p]);
     deliver(p);
   };
@@ -195,14 +205,14 @@ export default function Chat() {
                   <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '84%', alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
                     <View style={[{
                       borderRadius: 16, overflow: 'hidden', gap: 6,
-                      padding: m.image ? 4 : 0, paddingBottom: m.image && m.text ? 0 : m.image ? 4 : 0,
+                      padding: m.hasImage || m.image ? 4 : 0, paddingBottom: (m.hasImage || m.image) && m.text ? 0 : (m.hasImage || m.image) ? 4 : 0,
                     }, mine
                       ? { backgroundColor: 'rgba(228,182,115,.16)', borderWidth: 1, borderColor: 'rgba(228,182,115,.28)', borderBottomRightRadius: grouped ? 16 : 4 }
                       : { backgroundColor: C.paper, borderBottomLeftRadius: grouped ? 16 : 4 },
                     m.state === 'failed' && { borderColor: C.redPale }]}>
-                      {!!m.image && <ChatImage uri={m.image} onOpen={() => setView(m.image ?? null)} />}
-                      {(!!m.text || !m.image) && (
-                        <View style={{ paddingTop: m.image ? 2 : 10, paddingBottom: 8, paddingHorizontal: 13, gap: 3 }}>
+                      {(!!m.image || m.hasImage) && <ChatImage id={m.id} uri={m.image} onOpen={setView} />}
+                      {(!!m.text || (!m.image && !m.hasImage)) && (
+                        <View style={{ paddingTop: m.image || m.hasImage ? 2 : 10, paddingBottom: 8, paddingHorizontal: 13, gap: 3 }}>
                           {!!m.text && <Text style={{ fontFamily: F.sans, fontSize: 14.5, lineHeight: 21, color: mine ? C.ink : C.paperInk }}>{m.text}</Text>}
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' }}>
                             <Text style={{ fontFamily: F.mono, fontSize: 9.5, color: mine ? C.dim : C.paperMuted }}>{hm(m.at)}</Text>

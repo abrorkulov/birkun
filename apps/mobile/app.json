@@ -25,6 +25,8 @@
     },
     "web": {
       "output": "single",
+      "name": "BirKun — Bir kun, boshqa hayot",
+      "shortName": "BirKun",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [

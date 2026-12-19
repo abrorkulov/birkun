@@ -43,7 +43,9 @@ export default function Notifications() {
     if (!q.data || marked.current) return;
     marked.current = true;
     const unread = q.data.filter((n) => n.unread).map((n) => n.id);
+    // Capture the initial unread set so it remains visible during this screen visit.
     setFresh(new Set(unread));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (unread.length) setToMark(true);
   }, [q.data]);
   useEffect(() => {

@@ -43,9 +43,10 @@ type Prefs = {
   regName: string;
   regPhone: string;
   regInvite: string;
+  regDevCode: string;
   setLang: (l: number) => void;
   setSeenIntro: (v: boolean) => void;
-  setReg: (p: Partial<Pick<Prefs, 'regName' | 'regPhone' | 'regInvite'>>) => void;
+  setReg: (p: Partial<Pick<Prefs, 'regName' | 'regPhone' | 'regInvite' | 'regDevCode'>>) => void;
 };
 
 export const usePrefs = create<Prefs>()(
@@ -56,10 +57,14 @@ export const usePrefs = create<Prefs>()(
       regName: '',
       regPhone: '',
       regInvite: '',
+      regDevCode: '',
       setLang: (lang) => set({ lang }),
       setSeenIntro: (seenIntro) => set({ seenIntro }),
       setReg: (p) => set(p),
     }),
-    { name: 'birkun-prefs', storage: createJSONStorage(() => AsyncStorage) },
+    {
+      name: 'birkun-prefs', storage: createJSONStorage(() => AsyncStorage),
+      partialize: (s) => ({ lang: s.lang, seenIntro: s.seenIntro, regName: s.regName, regPhone: s.regPhone, regInvite: s.regInvite }),
+    },
   ),
 );

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { bodyLimit } from 'hono/body-limit';
 import { logger } from 'hono/logger';
 import { HTTPException } from 'hono/http-exception';
 import { auth } from './routes/auth.js';
@@ -15,6 +16,7 @@ const app = new Hono();
 
 app.use('*', logger());
 app.use('*', cors({ origin: '*', allowHeaders: ['Content-Type', 'Authorization', 'x-admin-key'], allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] }));
+app.use('*', bodyLimit({ maxSize: 1_000_000, onError: (c) => c.json({ error: 'Soʻrov hajmi juda katta' }, 413) }));
 
 app.get('/', (c) => c.json({ name: 'BirKun API', version: '0.1.0', ok: true }));
 app.get('/health', (c) => c.json({ ok: true }));

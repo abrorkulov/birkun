@@ -49,7 +49,14 @@ letters.post('/', async (c) => {
   const [dup] = await d.select({ id: schema.letters.id }).from(schema.letters)
     .where(and(eq(schema.letters.userId, u.id), eq(schema.letters.doorId, b.doorId)));
   if (dup) bad('Bu ustaga xatingiz allaqachon yuborilgan', 409);
-  const [row] = await d.insert(schema.letters).values({ userId: u.id, doorId: b.doorId, dateIdx: b.dateIdx, body: b.body }).returning();
+  let row: typeof schema.letters.$inferSelect;
+  try {
+    [row] = await d.insert(schema.letters).values({ userId: u.id, doorId: b.doorId, dateIdx: b.dateIdx, body: b.body }).returning();
+  } catch (e) {
+    const pg = e as { code?: string; cause?: { code?: string } };
+    if (pg.code === '23505' || pg.cause?.code === '23505') bad('Bu ustaga xatingiz allaqachon yuborilgan', 409);
+    throw e;
+  }
   return c.json((await withDoors([row]))[0], 201);
 });
 

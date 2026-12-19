@@ -136,7 +136,7 @@ export type Order = {
   createdAt: string;
 };
 
-export type ChatMessage = { id: string; userId: string; from: 'user' | 'admin' | 'system'; text: string; image?: string | null; createdAt: string };
+export type ChatMessage = { id: string; userId: string; from: 'user' | 'admin' | 'system'; text: string; image?: string | null; hasImage?: boolean; createdAt: string };
 
 export type DisputeStatus = 'yangi' | 'korib' | 'qaytarildi' | 'qisman' | 'kochirildi' | 'tolandi' | 'rad' | 'bekor';
 export type Dispute = {

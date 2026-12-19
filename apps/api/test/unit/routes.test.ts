@@ -195,6 +195,20 @@ describe('POST /v1/auth/otp validation', () => {
   test('non-JSON body → 400', async () => {
     await expectError(await app.request('/v1/auth/otp', { method: 'POST', body: 'phone=901234567' }), 400);
   });
+  test('oversized request body → 413 before route handling', async () => {
+    const res = await app.request('/v1/auth/otp', json({ phone: '9'.repeat(1_000_100) }));
+    await expectError(res, 413, /katta/);
+  });
+  test('production without SMS credentials → 503 without touching the database', async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await expectError(await app.request('/v1/auth/otp', json({ phone: '901234567' })), 503, /SMS/);
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
 });
 
 describe('POST /v1/auth/verify validation', () => {

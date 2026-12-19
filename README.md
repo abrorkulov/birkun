@@ -61,9 +61,9 @@ The API deploys to Vercel from `apps/api` (`vercel deploy --prod --cwd apps/api`
 
 ## Before real users
 
-- **SMS:** set `ESKIZ_EMAIL` / `ESKIZ_PASSWORD` (Eskiz.uz). Without them `/v1/auth/otp` returns the code as `devCode`
-  (test mode) and the app shows it in a toast.
-- **Payments:** `/v1/payments` is a mock provider that marks orders paid immediately. Payme / Click / Uzum checkout
-  is the next integration (`apps/api/src/routes/commerce.ts`). Card numbers are never stored — only brand + last 4.
+- **SMS:** set `ESKIZ_EMAIL` / `ESKIZ_PASSWORD` (Eskiz.uz) in production. Local `npm run dev` exposes `devCode`
+  only when no SMS provider is configured; production returns 503 until SMS is configured.
+- **Payments:** local development can use the mock provider. Production returns 503 until Payme / Click / Uzum
+  checkout is integrated (`apps/api/src/routes/commerce.ts`). Card numbers are never stored — only brand + last 4.
 - **Photos** (avatars, chat, dispute receipts) are stored as compressed data URLs in Postgres; move them to object
   storage (e.g. Vercel Blob) before scale.

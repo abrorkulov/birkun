@@ -16,18 +16,23 @@ export const auth = new Hono();
 auth.post('/otp', async (c) => {
   const { phone: raw } = await body(c, z.object({ phone: z.string() }));
   const phone = normalizePhone(raw);
+  if (process.env.NODE_ENV === 'production' && !smsEnabled()) bad('SMS xizmati hozircha sozlanmagan', 503);
   const d = db();
   const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.otpCodes)
     .where(and(eq(schema.otpCodes.phone, phone), gt(schema.otpCodes.createdAt, new Date(Date.now() - 3600_000))));
   if (n >= 6) bad('Juda koʻp urinish. Bir soatdan keyin qayta urining', 429);
 
-  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  const code = String(1000 + (random[0] % 9000));
   await d.insert(schema.otpCodes).values({
     phone, codeHash: await hashCode(phone, code), expiresAt: new Date(Date.now() + OTP_TTL * 1000),
   });
   await sendSms(phone, `BirKun: tasdiqlash kodi ${code}. Hech kimga aytmang.`);
   // Without an SMS provider configured, the code is returned so the app can be tested.
-  return c.json({ ok: true, ttl: OTP_TTL, ...(smsEnabled() ? {} : { devCode: code }) });
+  // Never expose OTPs from a deployed environment, even when SMS credentials are missing.
+  const localDev = process.env.NODE_ENV === 'development' && process.env.VERCEL !== '1' && !smsEnabled();
+  return c.json({ ok: true, ttl: OTP_TTL, ...(localDev ? { devCode: code } : {}) });
 });
 
 auth.post('/verify', async (c) => {

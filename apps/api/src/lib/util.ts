@@ -21,7 +21,7 @@ export function normalizePhone(raw: string) {
   return '+' + full;
 }
 
-export function bad(message: string, status: 400 | 401 | 403 | 404 | 409 | 429 = 400): never {
+export function bad(message: string, status: 400 | 401 | 403 | 404 | 409 | 429 | 503 = 400): never {
   throw new HTTPException(status, { message });
 }
 

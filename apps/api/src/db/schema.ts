@@ -1,6 +1,7 @@
 import {
   pgTable, text, uuid, integer, boolean, timestamp, jsonb, pgEnum, index, uniqueIndex, serial,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const doorType = pgEnum('door_type', ['premium', 'job']);
 export const letterStatus = pgEnum('letter_status', ['sent', 'reading', 'accepted', 'rejected']);
@@ -116,7 +117,7 @@ export const letters = pgTable('letters', {
   decidedAt: timestamp('decided_at', { withTimezone: true }),
   openedAt: timestamp('opened_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('letters_user_idx').on(t.userId)]);
+}, (t) => [index('letters_user_idx').on(t.userId), uniqueIndex('letters_user_door_idx').on(t.userId, t.doorId)]);
 
 export const cards = pgTable('cards', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -151,7 +152,10 @@ export const bookings = pgTable('bookings', {
   paidOut: boolean('paid_out').notNull().default(false),
   payoutCardId: uuid('payout_card_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('bookings_user_idx').on(t.userId)]);
+}, (t) => [
+  index('bookings_user_idx').on(t.userId),
+  uniqueIndex('bookings_user_door_active_idx').on(t.userId, t.doorId).where(sql`${t.status} <> 'cancelled'`),
+]);
 
 export const tickets = pgTable('tickets', {
   id: uuid('id').primaryKey().defaultRandom(),

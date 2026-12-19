@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -22,14 +22,13 @@ export default function Sms() {
   const t = useT();
   const ins = useSafeAreaInsets();
   const say = useUI((s) => s.say);
-  const { dev } = useLocalSearchParams<{ dev?: string }>();
-  const { regName, regPhone: rawPhone, regInvite, setReg } = usePrefs();
+  const { regName, regPhone: rawPhone, regInvite, regDevCode, setReg } = usePrefs();
   const regPhone = rawPhone.replace(/\D/g, '').slice(-9);
   const [code, setCode] = useState<string[]>([]);
   const [left, setLeft] = useState(RESEND);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [devCode, setDevCode] = useState(dev && /^\d{4}$/.test(dev) ? dev : '');
+  const [devCode, setDevCode] = useState(regDevCode);
   const busyRef = useRef(false);
   const shake = useSharedValue(0);
   const shakeSt = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
@@ -52,9 +51,12 @@ export default function Sms() {
     setBusy(true);
     try {
       const r = await api.auth.verify({ phone, code: c, name: regName || undefined, inviteCode: regInvite || undefined });
+      // Cached data belongs to the previous session and must not flash after account switching.
+      queryClient.clear();
       useSession.getState().setToken(r.token);
       queryClient.setQueryData(K.me, r.user);
       setReg({ regInvite: '' });
+      setReg({ regDevCode: '' });
       router.replace(r.isNew || !r.user.onboarded ? '/form' : '/home');
     } catch (e) {
       put([]);
@@ -133,7 +135,7 @@ export default function Sms() {
         <Text style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 38, color: C.ink }}>{t('Toʻrt raqam')}</Text>
         <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 22, color: C.muted }}>
           {t('{p} raqamiga yubordik', { p: masked })}{'  '}
-          <Text onPress={() => { tap(); router.canGoBack() ? router.back() : router.replace('/reg'); }} style={{ color: C.amber, textDecorationLine: 'underline' }}>
+          <Text onPress={() => { tap(); if (router.canGoBack()) router.back(); else router.replace('/reg'); }} style={{ color: C.amber, textDecorationLine: 'underline' }}>
             {t('Raqamni oʻzgartirish')}
           </Text>
         </Text>

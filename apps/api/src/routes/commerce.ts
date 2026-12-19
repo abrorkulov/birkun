@@ -114,6 +114,8 @@ payments.get('/quote/:letterId', async (c) => {
 });
 
 payments.post('/', async (c) => {
+  // This endpoint is a development stub. Never issue a real paid status or ticket in production.
+  if (process.env.NODE_ENV === 'production') bad('Toʻlov xizmati hozircha sozlanmagan', 503);
   const b = await body(c, z.object({ letterId: z.string().uuid(), cardId: z.string().uuid() }));
   const u = c.get('user');
   const { letter, door } = await acceptedLetter(u.id, b.letterId);
@@ -174,6 +176,8 @@ bookings.post('/', async (c) => {
   } catch (e) {
     if (bookingId) await d.update(schema.bookings).set({ status: 'cancelled' }).where(eq(schema.bookings.id, bookingId)).catch(() => {});
     await d.update(schema.doors).set({ free: sql`${schema.doors.free} + 1` }).where(eq(schema.doors.id, doorId)).catch(() => {});
+    const pg = e as { code?: string; cause?: { code?: string } };
+    if (pg.code === '23505' || pg.cause?.code === '23505') bad('Siz bu smenaga allaqachon yozilgansiz', 409);
     throw e;
   }
 });
@@ -191,7 +195,9 @@ bookings.post('/:id/cancel', async (c) => {
   const [b] = await db().select().from(schema.bookings)
     .where(and(eq(schema.bookings.id, c.req.param('id')), eq(schema.bookings.userId, u.id)));
   if (!b || b.status !== 'booked') bad('Bekor qilib boʻlmaydi');
-  await db().update(schema.bookings).set({ status: 'cancelled' }).where(eq(schema.bookings.id, b.id));
+  const [cancelled] = await db().update(schema.bookings).set({ status: 'cancelled' })
+    .where(and(eq(schema.bookings.id, b.id), eq(schema.bookings.status, 'booked'))).returning({ id: schema.bookings.id });
+  if (!cancelled) bad('Bekor qilib boÊ»lmaydi', 409);
   await db().update(schema.doors).set({ free: sql`${schema.doors.free} + 1` }).where(eq(schema.doors.id, b.doorId));
   await db().update(schema.tickets).set({ status: 'cancelled' }).where(eq(schema.tickets.bookingId, b.id));
   return c.json({ ok: true });
