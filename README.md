@@ -1,45 +1,69 @@
 # BirKun — Bir kun, boshqa hayot
 
-Mobile app (Expo / React Native) + API (Hono on Vercel, Postgres on Neon) for BirKun:
-a closed club where you either **work a real day** in an ordinary profession and get paid (Ish kuni),
-or **write a sealed letter** to a master of a rare craft and, if chosen, spend a day beside them (Premium).
+**One day, another life.** A closed club in Tashkent where you either **work a real day** in an ordinary
+profession and get paid for it (*Ish kuni*), or **write a sealed letter** to a master of a rare craft and, if they
+choose you, spend a day beside them (*Premium*).
 
 ```
 apps/
-  api/      Hono + Drizzle ORM + Neon Postgres, deployed to Vercel
-  mobile/   Expo SDK 58, expo-router, TypeScript
-design-ref/ Original HTML design prototype (source of truth for the UI)
+  mobile/   Expo SDK 58 · React Native 0.88 · expo-router · TypeScript · Reanimated 4 · React Query · zustand
+  api/      Hono on Vercel · Drizzle ORM · Neon Postgres · zod
+design-ref/ the original HTML design prototype (reference only)
 ```
 
-## API (`apps/api`)
+## What's in the app
+
+| Area | Screens |
+|---|---|
+| First run | Splash with the opening door, language (uz / ru / en), onboarding, registration, SMS code, member form |
+| Today | Five-door hero for Premium / Job days with countdown, your journey (letters in progress), new doors, notifications |
+| Discover | Catalog with illustrated door posters, categories, search with synonyms & recent searches, filters, saved doors |
+| Premium | Experience page → choose a date → write a letter on lined paper → wax seal → verdict envelope (press & hold to open) → payment with cards & promo codes → ticket (calendar, directions, share) |
+| Job day | Shift page → book a seat → ticket (calendar, directions, share, cancel) → wage receipt (wage + master bonus − 5% fee) |
+| You | Profile with photo, tickets & history, payment cards, promo & invite codes, chat with the secretariat (with photos), disputes & refunds (with receipt photos), notifications, settings, FAQ, how it works, master pages |
+
+The whole UI follows one style guide — [`apps/mobile/STYLE.md`](apps/mobile/STYLE.md) — and a shared kit
+(`src/components/kit.tsx`). On a desktop browser the web build renders inside a phone frame.
+
+
+## Run it
 
 ```bash
+# API
 cd apps/api
-cp .env.example .env        # fill DATABASE_URL, JWT_SECRET, ADMIN_KEY
+cp .env.example .env        # DATABASE_URL (Neon), JWT_SECRET, ADMIN_KEY, optional ESKIZ_* for SMS
 npm install
-npm run db:push             # create tables in Neon
+npm run db:push             # create/upgrade tables
 npm run db:seed             # 5 premium + 4 job doors, promo codes
 npm run dev                 # http://localhost:8787
+
+# Mobile
+cd apps/mobile
+cp .env.example .env        # EXPO_PUBLIC_API_URL=https://birkun-api.vercel.app (or your local API)
+npm install
+npx expo start              # scan the QR with Expo Go, or press w for the web build
 ```
 
-Endpoints live under `/v1`: `auth/otp`, `auth/verify`, `me`, `doors`, `letters`, `cards`, `promos`,
-`payments`, `bookings`, `tickets`, `orders`, `chat`, `disputes`, and `admin/*` (header `x-admin-key`).
-
-- **SMS**: set `ESKIZ_EMAIL` / `ESKIZ_PASSWORD` (Eskiz.uz). Without them the API runs in test mode and
-  `/v1/auth/otp` returns the code as `devCode` — do not ship to real users that way.
-- **Payments**: `/v1/payments` uses a mock provider for now (marks paid immediately). Payme / Click / Uzum
-  checkout is the next integration point (`apps/api/src/routes/commerce.ts`).
-- **Secretariat**: verdicts on letters, chat replies, dispute statuses, door edits and promo codes go
-  through `/v1/admin/*`.
-
-## Mobile (`apps/mobile`)
+## Tests
 
 ```bash
-cd apps/mobile
-cp .env.example .env        # EXPO_PUBLIC_API_URL
-npm install
-npx expo start              # press i / a / w, or scan the QR with Expo Go
+cd apps/api    && npm test          # unit + route tests (no DB needed)
+cd apps/api    && npm run test:e2e  # full user journey against the deployed API (needs ADMIN_KEY in .env;
+                                    # the test account and all its rows are removed afterwards)
+cd apps/mobile && npm test          # jest-expo: formatting, i18n completeness, API client, stores, UI kit
+cd apps/mobile && npx tsc --noEmit  # typecheck
 ```
 
-Screens map to the design in `apps/mobile/SCREENS.md`. UI strings are Uzbek with Russian and English
-translations (`src/i18n`).
+## Deploy
+
+The API deploys to Vercel from `apps/api` (`vercel deploy --prod --cwd apps/api`). The database is Neon Postgres
+(Vercel integration); schema changes are applied with `npm run db:push`.
+
+## Before real users
+
+- **SMS:** set `ESKIZ_EMAIL` / `ESKIZ_PASSWORD` (Eskiz.uz). Without them `/v1/auth/otp` returns the code as `devCode`
+  (test mode) and the app shows it in a toast.
+- **Payments:** `/v1/payments` is a mock provider that marks orders paid immediately. Payme / Click / Uzum checkout
+  is the next integration (`apps/api/src/routes/commerce.ts`). Card numbers are never stored — only brand + last 4.
+- **Photos** (avatars, chat, dispute receipts) are stored as compressed data URLs in Postgres; move them to object
+  storage (e.g. Vercel Blob) before scale.

@@ -63,6 +63,15 @@ const pack: Pack = {
     'Osmon. Bolaligimdan beri.': 'Небо. С самого детства.',
     'Lavozimingiz faqat klub kotibiyatiga koʻrinadi. Ustalar uni koʻrmaydi.':
       'Вашу должность видит только секретариат клуба. Мастера её не видят.',
+    'Operator kodi notoʻgʻri': 'Неверный код оператора',
+    'Raqamni oʻzgartirish': 'Изменить номер',
+    'Tekshirilmoqda…': 'Проверяем…',
+    'qoʻyish': 'вставить',
+    'Kod notoʻgʻri': 'Неверный код',
+    'Juda koʻp urinish. Bir soatdan keyin qayta urining': 'Слишком много попыток. Повторите через час',
+    'Telefon raqami notoʻgʻri': 'Неверный номер телефона',
+    'OXIRGI QADAM': 'ПОСЛЕДНИЙ ШАГ',
+    'Ustalar xatingizni oʻqiganda sizni shu anketa orqali taniydi.': 'По этой анкете мастера узнают вас, когда читают ваше письмо.',
   },
   en: {
     // splash
@@ -125,6 +134,15 @@ const pack: Pack = {
     'Osmon. Bolaligimdan beri.': 'The sky. Ever since I was a child.',
     'Lavozimingiz faqat klub kotibiyatiga koʻrinadi. Ustalar uni koʻrmaydi.':
       'Only the club secretariat sees your position. Masters do not.',
+    'Operator kodi notoʻgʻri': 'Invalid operator code',
+    'Raqamni oʻzgartirish': 'Change number',
+    'Tekshirilmoqda…': 'Checking…',
+    'qoʻyish': 'paste',
+    'Kod notoʻgʻri': 'Wrong code',
+    'Juda koʻp urinish. Bir soatdan keyin qayta urining': 'Too many attempts. Try again in an hour',
+    'Telefon raqami notoʻgʻri': 'Invalid phone number',
+    'OXIRGI QADAM': 'LAST STEP',
+    'Ustalar xatingizni oʻqiganda sizni shu anketa orqali taniydi.': 'Masters get to know you through this form when they read your letter.',
   },
 };
 export default pack;

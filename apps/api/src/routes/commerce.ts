@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { and, desc, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { requireUser, type Env, type User } from '../lib/auth.js';
-import { bad, brandOf, serialNo } from '../lib/util.js';
+import { bad, brandOf, serialNo, tashkentStart } from '../lib/util.js';
 import { body } from '../lib/validate.js';
 import { publicUser } from './me.js';
 
@@ -61,6 +61,7 @@ promos.post('/apply', async (c) => {
   const u = c.get('user');
   const [p] = await db().select().from(schema.promos).where(and(eq(schema.promos.code, code), eq(schema.promos.active, true)));
   if (!p) bad('Kod topilmadi yoki muddati tugagan', 404);
+  if (p.ownerId === u.id) bad('Oʻz taklif kodingizni kirita olmaysiz — uni doʻstingizga yuboring');
   if (p.type === 'chegirma') {
     await db().insert(schema.userPromos).values({ userId: u.id, code })
       .onConflictDoUpdate({ target: schema.userPromos.userId, set: { code, attachedAt: new Date() } });
@@ -149,6 +150,8 @@ bookings.post('/', async (c) => {
   const d = db();
   const [door] = await d.select().from(schema.doors).where(eq(schema.doors.id, doorId));
   if (!door || door.type !== 'job' || !door.active) bad('Eshik topilmadi', 404);
+  const start = tashkentStart(door.dates[0]?.iso, door.startTime);
+  if (start && start < new Date()) bad('Bu smena allaqachon boshlangan yoki oʻtib ketgan', 409);
   const [dup] = await d.select({ id: schema.bookings.id }).from(schema.bookings)
     .where(and(eq(schema.bookings.userId, u.id), eq(schema.bookings.doorId, doorId), ne(schema.bookings.status, 'cancelled')));
   if (dup) bad('Siz bu smenaga allaqachon yozilgansiz', 409);

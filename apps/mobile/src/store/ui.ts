@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Ephemeral UI state shared across screens (not persisted):
@@ -34,7 +36,7 @@ type UI = {
   query: string;
   ftype: number; // 0 both, 1 premium, 2 job
   fdate: number;
-  fcity: number;
+  fcity: number; // 0 = any city (Hammasi)
   fsort: number; // 0 comp, 1 new, 2 pay
   setFilters: (p: Partial<Pick<UI, 'query' | 'ftype' | 'fdate' | 'fcity' | 'fsort'>>) => void;
   clearFilters: () => void;
@@ -48,7 +50,7 @@ type UI = {
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-export const useUI = create<UI>()((set) => ({
+export const useUI = create<UI>()(persist((set) => ({
   toast: '',
   say: (toast) => {
     clearTimeout(toastTimer);
@@ -74,4 +76,9 @@ export const useUI = create<UI>()((set) => ({
   draftLetter: {},
   setDraftDate: (id, i) => set((s) => ({ draftDate: { ...s.draftDate, [id]: i } })),
   setDraftLetter: (id, text) => set((s) => ({ draftLetter: { ...s.draftLetter, [id]: text } })),
+}), {
+  // Only the letter drafts survive an app restart; everything else here is per-session UI state.
+  name: 'birkun-drafts',
+  storage: createJSONStorage(() => AsyncStorage),
+  partialize: (s) => ({ draftDate: s.draftDate, draftLetter: s.draftLetter }),
 }));

@@ -111,3 +111,16 @@ describe('bad', () => {
     assert.throws(() => bad('y', 409), (e) => e instanceof HTTPException && e.status === 409);
   });
 });
+
+describe('tashkentStart', () => {
+  test('local Tashkent time → UTC (UTC+5)', async () => {
+    const { tashkentStart } = await import('../../src/lib/util.ts');
+    assert.equal(tashkentStart('2026-12-24', '06:30')?.toISOString(), '2026-12-24T01:30:00.000Z');
+    assert.equal(tashkentStart('2026-12-24', '03:00')?.toISOString(), '2026-12-23T22:00:00.000Z');
+  });
+  test('missing or malformed date → null', async () => {
+    const { tashkentStart } = await import('../../src/lib/util.ts');
+    assert.equal(tashkentStart(undefined), null);
+    assert.equal(tashkentStart('24-dek'), null);
+  });
+});

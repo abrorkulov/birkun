@@ -6,9 +6,34 @@ import { requireUser, type Env, type User } from '../lib/auth.js';
 import { body, imageDataUrl } from '../lib/validate.js';
 import { notificationsFor } from './social.js';
 
+/** DOST-<first name in latin caps, ≤ 8> — the design's invite code format. */
+const inviteBase = (name: string) =>
+  'DOST-' + ((name.trim().split(/\s+/)[0] || '').toUpperCase().replace(/[ʻʼ‘’']/g, '').replace(/[^A-Z]/g, '').slice(0, 8) || 'AZO');
+
+/**
+ * Give the member a personal invite code once (registered as a 'taklif' promo, so a friend can enter it).
+ * Collisions get a numeric suffix: DOST-BEKZOD, DOST-BEKZOD-27, …
+ */
+async function ensureOwnCode(u: User): Promise<string> {
+  if (u.ownCode) return u.ownCode;
+  const d = db();
+  const base = inviteBase(u.name);
+  for (let i = 0; i < 12; i++) {
+    const code = i === 0 ? base : `${base}-${i < 8 ? 10 + Math.floor(Math.random() * 90) : 1000 + Math.floor(Math.random() * 9000)}`;
+    const ins = await d.insert(schema.promos).values({ code, type: 'taklif', value: 0, active: true, ownerId: u.id })
+      .onConflictDoNothing().returning({ code: schema.promos.code });
+    if (!ins.length) continue;
+    await d.update(schema.users).set({ ownCode: code }).where(eq(schema.users.id, u.id));
+    u.ownCode = code;
+    return code;
+  }
+  return base;
+}
+
 /** User as the app sees it, with promo and unread chat counter. */
 export async function publicUser(u: User) {
   const d = db();
+  const ownCode = await ensureOwnCode(u);
   const [promo] = await d.select({ code: schema.promos.code, type: schema.promos.type, value: schema.promos.value })
     .from(schema.userPromos).innerJoin(schema.promos, eq(schema.promos.code, schema.userPromos.code))
     .where(eq(schema.userPromos.userId, u.id));
@@ -24,7 +49,7 @@ export async function publicUser(u: User) {
     id: u.id, phone: u.phone, name: u.name, surname: u.surname, city: u.city, avatar: u.avatar ?? null,
     profession: u.profession, dream: u.dream, about: u.about, lang: u.lang,
     notif: u.notif, priv: u.priv, mainCardId: u.mainCardId, payoutCardId: u.payoutCardId,
-    inviteCode: u.inviteCode, onboarded: u.onboarded, createdAt: u.createdAt,
+    inviteCode: u.inviteCode, ownCode, onboarded: u.onboarded, createdAt: u.createdAt,
     promo: promo ?? null, unreadChat: unread, unreadNotif, savedCount: saved,
   };
 }

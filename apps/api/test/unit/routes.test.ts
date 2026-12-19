@@ -103,6 +103,8 @@ describe('user auth (requireUser)', () => {
     ['POST', '/v1/bookings'], ['GET', '/v1/tickets'], ['GET', '/v1/orders'],
     ['GET', '/v1/chat'], ['POST', '/v1/chat'],
     ['GET', '/v1/disputes'], ['POST', '/v1/disputes'],
+    ['GET', '/v1/saved'], ['GET', '/v1/saved/ids'], ['PUT', '/v1/saved/avi'], ['DELETE', '/v1/saved/avi'],
+    ['GET', '/v1/notifications'], ['POST', '/v1/notifications/seen'],
   ];
   for (const [method, path] of protectedRoutes) {
     test(`${method} ${path} without token → 401`, async () => {

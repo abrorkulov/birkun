@@ -42,3 +42,14 @@ export function brandOf(digits: string) {
   if (digits.startsWith('8600') || digits.startsWith('5614')) return 'Uzcard';
   return 'Visa';
 }
+
+/**
+ * Start of a shift/experience as an absolute time: `iso` is the calendar day (YYYY-MM-DD)
+ * and `time` the local start ("06:30") in Tashkent (UTC+5, no DST). Null if the date is unknown.
+ */
+export function tashkentStart(iso: string | undefined | null, time = '00:00'): Date | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [hh, mm] = (time.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ['0', '0']).map(Number);
+  const [y, mo, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, mo - 1, d, hh - 5, mm));
+}

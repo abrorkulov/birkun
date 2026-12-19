@@ -36,6 +36,8 @@ export const users = pgTable('users', {
   payoutCardId: uuid('payout_card_id'),
   mainCardId: uuid('main_card_id'),
   inviteCode: text('invite_code'),
+  /** The member's own invite code (a 'taklif' promo they can share), e.g. DOST-BEKZOD */
+  ownCode: text('own_code'),
   role: text('role').notNull().default('user'),
   chatSeenAt: timestamp('chat_seen_at', { withTimezone: true }),
   notifSeenAt: timestamp('notif_seen_at', { withTimezone: true }),
@@ -44,7 +46,7 @@ export const users = pgTable('users', {
   onboarded: boolean('onboarded').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
-}, (t) => [uniqueIndex('users_phone_idx').on(t.phone)]);
+}, (t) => [uniqueIndex('users_phone_idx').on(t.phone), uniqueIndex('users_own_code_idx').on(t.ownCode)]);
 
 export const otpCodes = pgTable('otp_codes', {
   id: serial('id').primaryKey(),
@@ -196,6 +198,8 @@ export const promos = pgTable('promos', {
   type: promoType('type').notNull(),
   value: integer('value').notNull().default(0),
   active: boolean('active').notNull().default(true),
+  /** For personal invite codes: the member who shares it */
+  ownerId: uuid('owner_id'),
 });
 
 /** Promo attached to a user, awaiting their next premium payment */

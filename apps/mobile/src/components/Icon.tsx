@@ -1,10 +1,11 @@
 import {
+  Briefcase, Calendar, Clock, MailOpen, Shirt,
   ArrowLeft, ArrowRight, ArrowUp, BadgePercent, Banknote, Bell, Bookmark, CalendarPlus, Check, ChefHat,
   ChevronDown, ChevronRight, CircleHelp, Coffee, Copy, CreditCard, DoorOpen, EyeOff, FileText, Fingerprint,
   FlaskConical, Hand, Hourglass, Image, Info, Laptop, LayoutGrid, LogOut, Mail, MapPin, MessageCircle, Music,
   Paperclip, Pencil, Phone, Plane, PlaneTakeoff, Plus, Scale, Search, Settings, Share, ShieldCheck,
   SlidersHorizontal, Smartphone, Ticket, TicketCheck, TicketPercent, Trash2, User, Users, Utensils, Wallet,
-  Wheat, X, Zap, Send, type LucideIcon,
+  Wheat, WifiOff, X, Zap, Send, type LucideIcon,
 } from 'lucide-react-native';
 import { C } from '@/theme';
 
@@ -21,7 +22,8 @@ const MAP: Record<string, LucideIcon> = {
   settings: Settings, share: Share, 'shield-check': ShieldCheck, 'sliders-horizontal': SlidersHorizontal,
   smartphone: Smartphone, ticket: Ticket, 'ticket-check': TicketCheck, 'ticket-percent': TicketPercent,
   'trash-2': Trash2, user: User, users: Users, utensils: Utensils, wallet: Wallet, wheat: Wheat, x: X, zap: Zap,
-  send: Send,
+  send: Send, 'wifi-off': WifiOff,
+  briefcase: Briefcase, calendar: Calendar, clock: Clock, 'mail-open': MailOpen, shirt: Shirt,
 };
 
 export type IconName = keyof typeof MAP | (string & {});

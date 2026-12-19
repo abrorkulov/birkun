@@ -7,13 +7,15 @@
  * Env is read from apps/api/.env when present. The test user is created with a
  * random phone and soft-deleted afterwards; the job booking is cancelled so the
  * door's seat count is restored.
- * Note: the letter, payment, chat and dispute rows of the deleted test user stay
- * in the DB (the API has no endpoints to remove them).
+ * When DATABASE_URL is available (apps/api/.env) the test user and every row it created
+ * (letters, payments, tickets, chat, disputes, saved doors…) are hard-deleted at the end,
+ * so repeated runs leave no trace (e.g. door letter counters don't creep up).
  */
 import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { config } from 'dotenv';
+import { neon } from '@neondatabase/serverless';
 
 config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
 
@@ -87,6 +89,19 @@ describe('BirKun e2e flow', { skip: ADMIN_KEY ? false : 'ADMIN_KEY is not set (e
     if (s.token && s.isNew) {
       const r = await call('DELETE', '/me');
       if (r.status !== 200) problems.push(`DELETE /me: ${r.status} ${JSON.stringify(r.data)}`);
+    }
+    if (s.userId && s.isNew && process.env.DATABASE_URL) {
+      try {
+        const sql = neon(process.env.DATABASE_URL);
+        for (const t of ['saved_doors', 'tickets', 'disputes', 'chat_messages', 'user_promos', 'payments', 'bookings', 'cards', 'letters']) {
+          await sql.query(`delete from ${t} where user_id = $1`, [s.userId]);
+        }
+        await sql.query('delete from users where id = $1', [s.userId]);
+        await sql.query('delete from otp_codes where phone = $1', ['+998' + s.phone]);
+        console.log('# cleanup ok: test user purged');
+      } catch (e) {
+        problems.push(`purge: ${(e as Error).message}`);
+      }
     }
     if (s.kofeFreeBefore !== undefined) {
       const free = await kofeFree();
@@ -290,5 +305,57 @@ describe('BirKun e2e flow', { skip: ADMIN_KEY ? false : 'ADMIN_KEY is not set (e
     assert.equal(r.data.log.length, 2);
     assert.equal(r.data.log.at(-1).t, note);
     assert.equal(typeof r.data.log.at(-1).at, 'string');
+  });
+
+  step('saved doors: PUT → ids/list → DELETE', async () => {
+    expectStatus(await call('PUT', '/saved/avi'), 200, 'PUT /saved/avi');
+    expectStatus(await call('PUT', '/saved/avi'), 200, 'PUT /saved/avi (idempotent)');
+    const ids = await call('GET', '/saved/ids');
+    expectStatus(ids, 200, 'GET /saved/ids');
+    assert.deepEqual(ids.data, ['avi']);
+    const list = await call('GET', '/saved');
+    expectStatus(list, 200, 'GET /saved');
+    assert.equal(list.data[0].id, 'avi');
+    assert.equal(typeof list.data[0].letters, 'number');
+    const me = await call('GET', '/me');
+    assert.equal(me.data.savedCount, 1);
+    expectStatus(await call('PUT', '/saved/nope-door'), 404, 'PUT /saved/unknown');
+    expectStatus(await call('DELETE', '/saved/avi'), 200, 'DELETE /saved/avi');
+    assert.deepEqual((await call('GET', '/saved/ids')).data, []);
+  });
+
+  step('notifications feed: verdict, ticket, shift, chat, dispute → seen clears unread', async () => {
+    const r = await call('GET', '/notifications');
+    expectStatus(r, 200, 'GET /notifications');
+    const kinds = new Set(r.data.map((n: Json) => n.kind));
+    for (const k of ['letter', 'verdict', 'ticket', 'shift', 'chat', 'dispute']) assert.ok(kinds.has(k), `has ${k}: ${[...kinds]}`);
+    for (const n of r.data) {
+      assert.equal(typeof n.key, 'string');
+      assert.equal(typeof n.unread, 'boolean');
+      assert.ok(!Number.isNaN(Date.parse(n.at)), `valid date ${n.at}`);
+    }
+    const sorted = [...r.data].sort((a: Json, b: Json) => b.at.localeCompare(a.at));
+    assert.deepEqual(r.data.map((n: Json) => n.id), sorted.map((n: Json) => n.id), 'newest first');
+    assert.ok((await call('GET', '/me')).data.unreadNotif > 0);
+    expectStatus(await call('POST', '/notifications/seen'), 200, 'POST /notifications/seen');
+    assert.equal((await call('GET', '/me')).data.unreadNotif, 0);
+  });
+
+  step('avatar: PATCH /me with a data URL, junk rejected, null removes', async () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const a = await call('PATCH', '/me', { body: { avatar: png } });
+    expectStatus(a, 200, 'PATCH /me avatar');
+    assert.equal(a.data.avatar, png);
+    expectStatus(await call('PATCH', '/me', { body: { avatar: 'javascript:alert(1)' } }), 400, 'PATCH /me bad avatar');
+    const n = await call('PATCH', '/me', { body: { avatar: null } });
+    assert.equal(n.data.avatar, null);
+  });
+
+  step('chat photo message', async () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const r = await call('POST', '/chat', { body: { image: png } });
+    expectStatus(r, 201, 'POST /chat image only');
+    assert.equal(r.data.image, png);
+    expectStatus(await call('POST', '/chat', { body: { text: '   ' } }), 400, 'POST /chat empty');
   });
 });

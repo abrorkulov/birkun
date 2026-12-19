@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInUp, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Icon, type IconName } from './Icon';
 import { Linear } from './Gradients';
 import { DoorArt } from './DoorArt';
@@ -197,29 +197,39 @@ export function Status({ loading, error, onRetry, style }: {
   const t = useT();
   if (loading) return <View style={[{ padding: 40, alignItems: 'center' }, style]}><ActivityIndicator color={C.amber} /></View>;
   if (!error) return null;
+  const offline = error instanceof Error && /Internet/.test(error.message);
   return (
-    <View style={[{ padding: 32, alignItems: 'center', gap: 14 }, style]}>
-      <Text style={{ fontFamily: F.serifItalic, fontSize: 18, color: C.muted, textAlign: 'center' }}>
+    <View style={[{ padding: 32, alignItems: 'center', gap: 12 }, style]}>
+      <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(224,122,110,.08)', borderWidth: 1, borderColor: 'rgba(224,122,110,.35)' }}>
+        <Icon name={offline ? 'wifi-off' : 'info'} size={22} color={C.redPale} />
+      </View>
+      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, textAlign: 'center' }}>
+        {t(offline ? 'Aloqa yoʻq' : 'Nimadir xato ketdi')}
+      </Text>
+      <Text style={{ fontFamily: F.sans, fontSize: 13, lineHeight: 19, color: C.muted, textAlign: 'center' }}>
         {t(error instanceof Error ? error.message : 'Xatolik yuz berdi')}
       </Text>
-      {onRetry && <Btn kind="ghost" label={t('Qayta urinish')} onPress={onRetry} height={44} />}
+      {onRetry && <Btn kind="ghost" label={t('Qayta urinish')} onPress={onRetry} height={44} style={{ marginTop: 6, alignSelf: 'stretch' }} />}
     </View>
   );
 }
 
-/** Global toast pinned above the tab bar. */
+/** Global toast pinned under the status bar; slides in, fades out. */
 export function Toast() {
   const toast = useUI((s) => s.toast);
   const ins = useSafeAreaInsets();
   if (!toast) return null;
   return (
-    <View pointerEvents="none" style={{
-      position: 'absolute', left: 22, right: 22, top: ins.top + 12, zIndex: 7, paddingVertical: 14, paddingHorizontal: 16,
-      flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.cream, boxShadow: '0 14px 30px -10px rgba(0,0,0,.7)',
+    <Animated.View key={toast} entering={FadeInUp.duration(220)} exiting={FadeOut.duration(180)} pointerEvents="none" style={{
+      position: 'absolute', left: 16, right: 16, top: ins.top + 10, zIndex: 30, paddingVertical: 13, paddingHorizontal: 14,
+      flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.cream, borderRadius: R.md,
+      boxShadow: '0 14px 30px -10px rgba(0,0,0,.75)',
     }}>
-      <Icon name="check" size={16} color={C.green} />
+      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(31,122,74,.12)', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="check" size={14} color={C.green} strokeWidth={2.4} />
+      </View>
       <Text style={{ flex: 1, fontFamily: F.sansMedium, fontSize: 13, lineHeight: 18, color: C.ticketInk }}>{toast}</Text>
-    </View>
+    </Animated.View>
   );
 }
 

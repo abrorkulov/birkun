@@ -63,6 +63,8 @@ export type User = {
   mainCardId: string | null;
   payoutCardId: string | null;
   inviteCode: string | null;
+  /** the member's own shareable invite code, registered on the server (e.g. DOST-BEKZOD) */
+  ownCode?: string | null;
   onboarded: boolean;
   createdAt: string;
   promo: { code: string; type: 'chegirma' | 'taklif'; value: number } | null;

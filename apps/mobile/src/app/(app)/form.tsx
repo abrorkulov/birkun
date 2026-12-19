@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Linear } from '@/components/Gradients';
-import { Icon } from '@/components/Icon';
 import { Stamp } from '@/components/Paper';
 import { Btn } from '@/components/ui';
 import { C, F } from '@/theme';
@@ -15,8 +14,9 @@ import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
 
 /** Typewriter line on the parchment form: label + underlined Courier input. */
-function Field({ label, value, onChange, placeholder, multiline, onFocus }: {
+function Field({ label, value, onChange, placeholder, multiline, onFocus, error, max = 120 }: {
   label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; onFocus?: () => void;
+  error?: string; max?: number;
 }) {
   return (
     <View style={{ gap: 6 }}>
@@ -31,11 +31,13 @@ function Field({ label, value, onChange, placeholder, multiline, onFocus }: {
         scrollEnabled={false}
         selectionColor={C.red}
         textAlignVertical="top"
+        maxLength={max}
         style={{
           padding: 0, paddingBottom: 6, fontFamily: F.mono, fontSize: 17, lineHeight: 22, color: C.paperInk,
-          borderBottomWidth: 1, borderBottomColor: C.paperLine,
-        }}
+          borderBottomWidth: error ? 1.5 : 1, borderBottomColor: error ? C.red : C.paperLine, outlineStyle: 'none',
+        } as object}
       />
+      {!!error && <Text style={{ fontFamily: F.sansMedium, fontSize: 11, color: C.red }}>{error}</Text>}
     </View>
   );
 }
@@ -55,6 +57,7 @@ export default function Form() {
   const [city, setCity] = useState('Toshkent');
   const [dream, setDream] = useState('');
   const [busy, setBusy] = useState(false);
+  const [nameErr, setNameErr] = useState('');
   const filled = useRef(false);
 
   // prefill once from the profile (name may already come from registration)
@@ -76,7 +79,7 @@ export default function Form() {
     const sp = s.indexOf(' ');
     const name = sp < 0 ? s : s.slice(0, sp);
     const surname = sp < 0 ? '' : s.slice(sp + 1);
-    if (!name) return say(t('Ismingizni yozing'));
+    if (name.length < 2) { setNameErr(t('Ismingizni yozing')); scroll.current?.scrollTo({ y: 0, animated: true }); return; }
     setBusy(true);
     try {
       const u = await api.me.update({
@@ -102,16 +105,15 @@ export default function Form() {
           showsVerticalScrollIndicator={false}
         >
           <View style={{ paddingTop: 12, paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            {router.canGoBack() ? (
-              <Pressable hitSlop={12} onPress={() => router.back()}>
-                <Icon name="arrow-left" size={22} />
-              </Pressable>
-            ) : <View style={{ width: 22 }} />}
-            <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.dim }}>3 / 3</Text>
+            <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2.2, color: C.amber }}>{t('OXIRGI QADAM')}</Text>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {[0, 1, 2].map((i) => <View key={i} style={{ width: 18, height: 3, borderRadius: 2, backgroundColor: C.amber, opacity: i < 2 ? 0.45 : 1 }} />)}
+            </View>
           </View>
 
           <View style={{ paddingTop: 18, paddingHorizontal: 24 }}>
             <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 34, color: C.ink }}>{t('Oʻzingiz haqingizda')}</Text>
+            <Text style={{ marginTop: 6, fontFamily: F.sans, fontSize: 13.5, lineHeight: 20, color: C.muted }}>{t('Ustalar xatingizni oʻqiganda sizni shu anketa orqali taniydi.')}</Text>
           </View>
 
           {/* parchment form */}
@@ -121,12 +123,12 @@ export default function Form() {
             <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.62, color: C.paperMuted }}>
               {t('AʼZOLIK ANKETASI № {n}', { n: no })}
             </Text>
-            <Field label={t('ISM, FAMILIYA')} value={full} onChange={setFull} placeholder={t('Bekzod Aliqulov')} />
+            <Field label={t('ISM, FAMILIYA')} value={full} onChange={(v) => { setFull(v); if (nameErr) setNameErr(''); }} placeholder={t('Bekzod Aliqulov')} error={nameErr} max={60} />
             <Field label={t('KASBINGIZ (MAXFIY)')} value={profession} onChange={setProfession} multiline
               placeholder={t('Prokuratura, katta maslahatchi')} onFocus={() => reveal(120)} />
             <Field label={t('SHAHAR')} value={city} onChange={setCity} placeholder={t('Toshkent')} onFocus={() => reveal(200)} />
             <Field label={t('QAYSI HAYOTNI ORZU QILASIZ?')} value={dream} onChange={setDream} multiline
-              placeholder={t('Osmon. Bolaligimdan beri.')} onFocus={() => reveal(280)} />
+              placeholder={t('Osmon. Bolaligimdan beri.')} onFocus={() => reveal(280)} max={300} />
             <Text style={{ fontFamily: F.fellItalic, fontSize: 13, lineHeight: 19.5, color: C.paperMuted }}>
               {t('Lavozimingiz faqat klub kotibiyatiga koʻrinadi. Ustalar uni koʻrmaydi.')}
             </Text>

@@ -51,4 +51,8 @@ All user-facing strings go through `useT()` (`src/i18n`): key = Uzbek text; add 
 | `(app)/cards.tsx` | L365 | `useCards`, main card (`me.mainCardId`), payout card, add-card sheet → `api.cards.add` |
 | `(app)/settings.tsx` | L378 | notif/priv toggles → `api.me.update`, language → `usePrefs.setLang` + `api.me.update({lang})`, logout, delete account (confirm) |
 | `(app)/faq.tsx` | L389 | accordion (copy in dc_script `FAQ`) |
-| `(app)/promocode.tsx` | L397 | `api.promos.apply/remove`, show own invite code `DOST-<NAME>` |
+| `(app)/promocode.tsx` | L397 | `api.promos.apply/remove`, own invite code from `me.ownCode` (registered on the API), copy + share |
+| `(app)/notifications.tsx` | new | feed from `useNotifications()` (derived on the API: letters, verdicts, tickets, shifts, chat, disputes, new doors); grouped by day; marks seen |
+| `(app)/saved.tsx` | new | `useSaved()` bookmarked doors; filter premium/job; remove via `useSaveToggle` |
+| `(app)/master/[id].tsx` | new | master page for door `id`: signature, quote on paper, plan, stats, CTA to the door |
+| `(app)/how.tsx` | new | "Qanday ishlaydi": both paths step by step, fees, refunds, safety, CTAs |

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { requireUser, type Env } from '../lib/auth.js';
-import { bad } from '../lib/util.js';
+import { bad, tashkentStart } from '../lib/util.js';
 import { body } from '../lib/validate.js';
 
 export const letters = new Hono<Env>();
@@ -44,6 +44,8 @@ letters.post('/', async (c) => {
   if (!door || door.type !== 'premium' || !door.active) bad('Bu eshikka xat yozib boʻlmaydi', 404);
   if (door.deadline && door.deadline < new Date()) bad('Xat qabul qilish muddati tugagan');
   if (b.dateIdx >= door.dates.length) bad('Sana notoʻgʻri');
+  const start = tashkentStart(door.dates[b.dateIdx]?.iso, door.startTime);
+  if (start && start < new Date()) bad('Bu sana oʻtib ketgan — boshqa sanani tanlang');
   const [dup] = await d.select({ id: schema.letters.id }).from(schema.letters)
     .where(and(eq(schema.letters.userId, u.id), eq(schema.letters.doorId, b.doorId)));
   if (dup) bad('Bu ustaga xatingiz allaqachon yuborilgan', 409);

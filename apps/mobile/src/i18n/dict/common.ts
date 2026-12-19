@@ -22,6 +22,11 @@ const pack: Pack = {
     'Saqlanganlarga qoʻshildi': 'Добавлено в сохранённые',
     'Saqlanganlardan olib tashlandi': 'Удалено из сохранённых',
     'Barchasi': 'Все',
+    'Oʻz taklif kodingizni kirita olmaysiz — uni doʻstingizga yuboring': 'Нельзя ввести свой собственный код — отправьте его другу',
+    'Bu smena allaqachon boshlangan yoki oʻtib ketgan': 'Эта смена уже началась или прошла',
+    'Bu sana oʻtib ketgan — boshqa sanani tanlang': 'Эта дата уже прошла — выберите другую',
+    'Aloqa yoʻq': 'Нет связи',
+    'Nimadir xato ketdi': 'Что-то пошло не так',
   },
   en: {
     'Bugun': 'Today',
@@ -44,6 +49,11 @@ const pack: Pack = {
     'Saqlanganlarga qoʻshildi': 'Added to saved',
     'Saqlanganlardan olib tashlandi': 'Removed from saved',
     'Barchasi': 'All',
+    'Oʻz taklif kodingizni kirita olmaysiz — uni doʻstingizga yuboring': 'You can\'t enter your own code — send it to a friend',
+    'Bu smena allaqachon boshlangan yoki oʻtib ketgan': 'This shift has already started or passed',
+    'Bu sana oʻtib ketgan — boshqa sanani tanlang': 'This date has passed — pick another one',
+    'Aloqa yoʻq': 'No connection',
+    'Nimadir xato ketdi': 'Something went wrong',
   },
 };
 export default pack;

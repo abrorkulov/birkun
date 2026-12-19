@@ -5,11 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radial } from '@/components/Gradients';
 import { Flap, PaperBg, WaxSeal } from '@/components/Paper';
 import { Btn, tap } from '@/components/ui';
+import { Icon } from '@/components/Icon';
 import { C, F } from '@/theme';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
+import * as Haptics from 'expo-haptics';
 import { useFrame } from '@/lib/frame';
 
 /** "904120412" → "90 412 04 12" */
@@ -22,10 +24,11 @@ const digitsOf = (s: string) => {
   return d.slice(0, 9);
 };
 
-const ENV_H = 420;
+const ENV_H = 436;
 const INVITE_H = 64;
 
 const label = { fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.62, color: C.paperMuted } as const;
+const errSt = { fontFamily: F.sansMedium, fontSize: 11, color: C.red, marginTop: 2 } as const;
 
 /** Screen 06 · Registration — design-ref/screens.html L46 */
 export default function Reg() {
@@ -39,23 +42,30 @@ export default function Reg() {
   const [invite, setInvite] = useState(draft.regInvite);
   const [showInvite, setShowInvite] = useState(!!draft.regInvite);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<{ name?: string; phone?: string }>({});
   const scroll = useRef<ScrollViewInstance>(null);
   const phoneRef = useRef<TextInputInstance>(null);
 
   const envW = Math.min(310, W - 40);
-  const envH = ENV_H + (showInvite ? INVITE_H : 0);
+  const envH = ENV_H + (showInvite ? INVITE_H : 0) + (err.name ? 16 : 0) + (err.phone ? 16 : 0);
   const reveal = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
 
   const submit = async () => {
     const n = name.trim();
-    if (!n) return say(t('Ismingizni yozing'));
-    if (phone.length !== 9) return say(t('Telefon raqam 9 ta raqamdan iborat boʻlsin'));
+    const e: { name?: string; phone?: string } = {};
+    if (n.length < 2) e.name = t('Ismingizni yozing');
+    if (phone.length !== 9) e.phone = t('Telefon raqam 9 ta raqamdan iborat boʻlsin');
+    else if (!/^(33|50|55|77|88|90|91|93|94|95|97|98|99|20|71)/.test(phone)) e.phone = t('Operator kodi notoʻgʻri');
+    setErr(e);
+    if (e.name || e.phone) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      return;
+    }
     setBusy(true);
     try {
       const r = await api.auth.otp('+998' + phone);
       draft.setReg({ regName: n, regPhone: phone, regInvite: showInvite ? invite.trim().toUpperCase() : '' });
-      if (r.devCode) say(t('Test kodi: {c}', { c: r.devCode }));
-      router.push('/sms');
+      router.push(r.devCode ? `/sms?dev=${r.devCode}` : '/sms');
     } catch (e) {
       say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
     } finally {
@@ -92,7 +102,8 @@ export default function Reg() {
                 <Text style={label}>{t('ISMINGIZ')}</Text>
                 <TextInput
                   value={name}
-                  onChangeText={setName}
+                  onChangeText={(v) => { setName(v); if (err.name) setErr((x) => ({ ...x, name: undefined })); }}
+                  maxLength={40}
                   onFocus={reveal}
                   autoCapitalize="words"
                   autoComplete="name"
@@ -101,8 +112,9 @@ export default function Reg() {
                   onSubmitEditing={() => phoneRef.current?.focus()}
                   submitBehavior="submit"
                   selectionColor={C.red}
-                  style={{ height: 34, padding: 0, fontFamily: F.fell, fontSize: 18, color: C.paperInk, borderBottomWidth: 1.5, borderBottomColor: C.paperLine }}
+                  style={{ height: 34, padding: 0, fontFamily: F.fell, fontSize: 18, color: C.paperInk, borderBottomWidth: 1.5, borderBottomColor: err.name ? C.red : C.paperLine, outlineStyle: 'none' } as object}
                 />
+                {!!err.name && <Text style={errSt}>{err.name}</Text>}
               </View>
               <View style={{ gap: 6 }}>
                 <Text style={label}>{t('TELEFON RAQAM')}</Text>
@@ -112,7 +124,9 @@ export default function Reg() {
                   <TextInput
                     ref={phoneRef}
                     value={fmtPhone(phone)}
-                    onChangeText={(s) => setPhone(digitsOf(s))}
+                    onChangeText={(s) => { setPhone(digitsOf(s)); if (err.phone) setErr((x) => ({ ...x, phone: undefined })); }}
+                    returnKeyType="done"
+                    onSubmitEditing={submit}
                     onFocus={reveal}
                     keyboardType="phone-pad"
                     autoComplete="tel"
@@ -121,9 +135,11 @@ export default function Reg() {
                     placeholderTextColor="rgba(43,32,22,.3)"
                     maxLength={14}
                     selectionColor={C.red}
-                    style={{ flex: 1, height: 34, padding: 0, fontFamily: F.monoBold, fontSize: 17, color: C.paperInk }}
+                    style={{ flex: 1, height: 34, padding: 0, fontFamily: F.monoBold, fontSize: 17, color: C.paperInk, outlineStyle: 'none' } as object}
                   />
+                  {phone.length === 9 && !err.phone && <Icon name="check" size={16} color={C.green} />}
                 </Pressable>
+                {!!err.phone && <Text style={errSt}>{err.phone}</Text>}
               </View>
               {showInvite ? (
                 <View style={{ gap: 6 }}>
@@ -138,7 +154,7 @@ export default function Reg() {
                     placeholder="DOST-…"
                     placeholderTextColor="rgba(43,32,22,.3)"
                     selectionColor={C.red}
-                    style={{ height: 34, padding: 0, fontFamily: F.monoBold, fontSize: 15, letterSpacing: 1.5, color: C.paperInk, borderBottomWidth: 1.5, borderBottomColor: C.paperLine }}
+                    style={{ height: 34, padding: 0, fontFamily: F.monoBold, fontSize: 15, letterSpacing: 1.5, color: C.paperInk, borderBottomWidth: 1.5, borderBottomColor: C.paperLine, outlineStyle: 'none' } as object}
                   />
                 </View>
               ) : null}
