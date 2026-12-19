@@ -10,6 +10,9 @@
     "backgroundColor": "#0f0b09",
     "ios": {
       "bundleIdentifier": "uz.birkun.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "supportsTablet": false,
       "icon": "./assets/expo.icon"
     },
@@ -53,6 +56,17 @@
     "experiments": {
       "typedRoutes": false,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "16cab59b-b26b-4c82-a0b2-7dcc5c7f82e5"
+      }
+    },
+    "owner": "ejodocome"
   }
 }
