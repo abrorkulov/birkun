@@ -24,7 +24,7 @@ export async function shareText(message: string, copiedMsg: string, title?: stri
 }
 
 const UZ_MONTHS: Record<string, number> = {
-  yan: 0, fev: 1, mar: 2, apr: 3, may: 4, iyun: 5, iyul: 6, avg: 7, sen: 8, okt: 9, noy: 10, dek: 11,
+  yan: 0, fev: 1, mar: 2, apr: 3, may: 4, iyun: 5, iyul: 6, iyn: 5, iyl: 6, avg: 7, sen: 8, okt: 9, noy: 10, dek: 11,
   yanvar: 0, fevral: 1, mart: 2, aprel: 3, sentabr: 8, oktabr: 9, noyabr: 10, dekabr: 11, avgust: 7,
 };
 

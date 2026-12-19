@@ -41,14 +41,19 @@ export function inCat(d: Door, cat: number) {
   return true;
 }
 
+/**
+ * The city a door is in. Job days are all in Tashkent — their `city` field holds the district
+ * (SAMARQAND DARVOZA, CHILONZOR…), which must not be read as a city ("Samarqand" ≠ Samarqand Darvoza).
+ */
+export function doorCity(d: Pick<Door, 'type' | 'city'>) {
+  return d.type === 'job' ? 'toshkent' : (d.city || '').toLowerCase();
+}
+
 /** ftype 0 both / 1 premium / 2 job; fcity 0 = any, else a name found in door.city / door.place; iso = door date. */
 export function matches(d: Door, ftype: number, fcity: number, iso?: string) {
   if (ftype === 1 && d.type !== 'premium') return false;
   if (ftype === 2 && d.type !== 'job') return false;
-  if (fcity > 0) {
-    const c = (CITIES[fcity] ?? '').toLowerCase();
-    if (![d.city, d.place].some((x) => (x || '').toLowerCase().includes(c))) return false;
-  }
+  if (fcity > 0 && doorCity(d) !== (CITIES[fcity] ?? '').toLowerCase()) return false;
   if (iso && !d.dates.some((x) => x.iso === iso)) return false;
   return true;
 }
