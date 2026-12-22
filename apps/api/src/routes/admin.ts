@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { requireAdmin } from '../lib/auth.js';
 import { bad, stamp } from '../lib/util.js';
@@ -84,7 +84,8 @@ admin.post('/bookings/:id/complete', async (c) => {
   if (!bk) bad('Topilmadi', 404);
   const fee = Math.round((bk.wage + b.bonus) * SERVICE_FEE);
   const [nb] = await db().update(schema.bookings).set({ status: 'done', bonus: b.bonus, fee, paidOut: true })
-    .where(eq(schema.bookings.id, bk.id)).returning();
+    .where(and(eq(schema.bookings.id, bk.id), eq(schema.bookings.status, 'booked'))).returning();
+  if (!nb) bad('Bu bronni yakunlab boʻlmaydi', 409);
   await db().update(schema.tickets).set({ status: 'used' }).where(eq(schema.tickets.bookingId, bk.id));
   return c.json(nb);
 });

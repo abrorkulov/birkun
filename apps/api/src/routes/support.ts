@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, asc, desc, eq, gt, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { requireUser, type Env } from '../lib/auth.js';
 import { bad, stamp } from '../lib/util.js';
 import { body, imageDataUrl } from '../lib/validate.js';
+import { consumeRateLimit } from '../lib/rate-limit.js';
 
 export const AUTO_REPLY = 'Murojaatingiz qabul qilindi. Kotibiyat xodimi tez orada shu yerda javob beradi.';
 
@@ -33,9 +34,7 @@ chat.post('/', async (c) => {
   const u = c.get('user');
   const d = db();
   if (image) {
-    const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.chatMessages)
-      .where(and(eq(schema.chatMessages.userId, u.id), eq(schema.chatMessages.from, 'user'), isNotNull(schema.chatMessages.image), gt(schema.chatMessages.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))));
-    if (n >= 20) bad('Kunlik rasm yuborish limiti tugadi', 429);
+    await consumeRateLimit(`chat-images:${u.id}`, 20, 24 * 60 * 60 * 1000, 'Kunlik rasm yuborish limiti tugadi');
   }
   const [prev] = await d.select({ id: schema.chatMessages.id }).from(schema.chatMessages)
     .where(and(eq(schema.chatMessages.userId, u.id), eq(schema.chatMessages.from, 'user'))).limit(1);
@@ -114,6 +113,8 @@ disputes.post('/:id/cancel', async (c) => {
   if (r.status !== 'yangi' && r.status !== 'korib') bad('Bu soʻrovni bekor qilib boʻlmaydi');
   const [nr] = await db().update(schema.disputes)
     .set({ status: 'bekor', log: [...r.log, { at: stamp(), t: 'Siz soʻrovni bekor qildingiz' }] })
-    .where(eq(schema.disputes.id, r.id)).returning();
+    .where(and(eq(schema.disputes.id, r.id), eq(schema.disputes.userId, c.get('user').id), inArray(schema.disputes.status, ['yangi', 'korib'])))
+    .returning();
+  if (!nr) bad('Bu soʻrovni bekor qilib boʻlmaydi', 409);
   return c.json(nr);
 });

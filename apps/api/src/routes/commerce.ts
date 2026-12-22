@@ -126,9 +126,16 @@ payments.post('/', async (c) => {
   if (dup) bad('Bu kun allaqachon toʻlangan', 409);
   const q = await quote(u.id, door.amount);
   // TODO: integrate Payme / Click / Uzum checkout. Mock provider marks the payment as paid.
-  const [pay] = await db().insert(schema.payments).values({
-    userId: u.id, letterId: letter.id, cardId: card.id, amount: q.total, discount: q.discount, promoCode: q.promoCode, provider: 'mock',
-  }).returning();
+  let pay: typeof schema.payments.$inferSelect;
+  try {
+    [pay] = await db().insert(schema.payments).values({
+      userId: u.id, letterId: letter.id, cardId: card.id, amount: q.total, discount: q.discount, promoCode: q.promoCode, provider: 'mock',
+    }).returning();
+  } catch (e) {
+    const pg = e as { code?: string; cause?: { code?: string } };
+    if (pg.code === '23505' || pg.cause?.code === '23505') bad('Bu kun allaqachon toʻlangan', 409);
+    throw e;
+  }
   if (q.promoCode) await db().delete(schema.userPromos).where(eq(schema.userPromos.userId, u.id));
   const [ticket] = await db().insert(schema.tickets).values({
     userId: u.id, kind: 'premium', doorId: door.id, letterId: letter.id,

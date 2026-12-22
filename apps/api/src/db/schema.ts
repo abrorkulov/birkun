@@ -61,6 +61,13 @@ export const otpCodes = pgTable('otp_codes', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('otp_phone_idx').on(t.phone)]);
 
+/** Atomic fixed-window limits shared across serverless instances. */
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+});
+
 /** A "door": either a Premium experience (user pays) or a Job day (user gets paid). */
 export const doors = pgTable('doors', {
   id: text('id').primaryKey(), // short key e.g. 'avi', 'non'
@@ -133,7 +140,7 @@ export const payments = pgTable('payments', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id),
   letterId: uuid('letter_id').notNull().references(() => letters.id),
-  cardId: uuid('card_id').references(() => cards.id),
+  cardId: uuid('card_id').references(() => cards.id, { onDelete: 'set null' }),
   amount: integer('amount').notNull(),
   discount: integer('discount').notNull().default(0),
   promoCode: text('promo_code'),
@@ -141,7 +148,7 @@ export const payments = pgTable('payments', {
   providerRef: text('provider_ref'),
   status: text('status').notNull().default('paid'), // paid | refunded | pending
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex('payments_one_paid_per_letter_idx').on(t.letterId).where(sql`${t.status} = 'paid'`)]);
 
 export const bookings = pgTable('bookings', {
   id: uuid('id').primaryKey().defaultRandom(),
