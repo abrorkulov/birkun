@@ -11,6 +11,7 @@ import { flushInterests } from '@/components/v3/auth/interests';
 import { marked } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
+import { authMethodsQuery, queryClient } from '@/lib/queries';
 import { usePrefs, useSession } from '@/store/session';
 
 const S = { x: 0.2, y: 0 };
@@ -55,7 +56,7 @@ export default function Splash() {
   const seenIntro = usePrefs((s) => s.seenIntro);
 
   // interests picked before login that never reached the server (e.g. no network) go out now
-  useEffect(() => { if (token) flushInterests(); }, [token]);
+  useEffect(() => { if (token) flushInterests(); else queryClient.prefetchQuery(authMethodsQuery); }, [token]);
 
   if (token) return <Redirect href="/home" />;
 

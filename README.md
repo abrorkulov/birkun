@@ -31,7 +31,7 @@ The whole UI follows one style guide — [`apps/mobile/STYLE.md`](apps/mobile/ST
 ```bash
 # API
 cd apps/api
-cp .env.example .env        # DATABASE_URL (Neon), JWT_SECRET, ADMIN_KEY, optional ESKIZ_* for SMS
+cp .env.example .env        # DATABASE_URL (Neon), JWT_SECRET, ADMIN_KEY, optional ESKIZ_* for SMS, TELEGRAM_BOT_TOKEN
 npm install
 npm run db:push             # create/upgrade tables
 npm run db:seed             # 5 premium + 4 job doors, promo codes
@@ -63,6 +63,9 @@ The API deploys to Vercel from `apps/api` (`vercel deploy --prod --cwd apps/api`
 
 - **SMS:** set `ESKIZ_EMAIL` / `ESKIZ_PASSWORD` (Eskiz.uz) in production. Local `npm run dev` exposes `devCode`
   only when no SMS provider is configured; production returns 503 until SMS is configured.
+- **Telegram sign-in:** create a bot with @BotFather, put its token in `TELEGRAM_BOT_TOKEN` (Vercel, Production) and
+  redeploy. The API registers the webhook itself and the app starts showing the Telegram button; without the token
+  the button is hidden. The member shares their own number in the bot and gets a one-time code. It works without SMS.
 - **Payments:** local development can use the mock provider. Production returns 503 until Payme / Click / Uzum
   checkout is integrated (`apps/api/src/routes/commerce.ts`). Card numbers are never stored — only brand + last 4.
 - **Photos** (avatars, chat, dispute receipts) are stored as compressed data URLs in Postgres; move them to object

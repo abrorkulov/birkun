@@ -69,6 +69,11 @@ export function openMaps(place: string, city = 'Toshkent') {
   Linking.openURL(url).catch(() => {});
 }
 
+/** Our sign-in bot; t.me opens the Telegram app when it is installed, the web page otherwise. */
+export function openTelegramBot(bot: string) {
+  Linking.openURL(`https://t.me/${bot}?start=app`).catch(() => {});
+}
+
 export function callPhone(phone: string) {
   Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => {});
 }

@@ -115,7 +115,7 @@ export default function Profile() {
 
   const logout = () => confirm({
     title: t('Hisobdan chiqasizmi?'),
-    body: t('Qayta kirish uchun telefon raqamingizga SMS-kod keladi.'),
+    body: t('Qayta kirish uchun raqamingizni kod bilan yana tasdiqlaysiz.'),
     ok: t('CHIQISH'),
     onOk: () => {
       useSession.getState().signOut();

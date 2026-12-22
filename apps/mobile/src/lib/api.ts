@@ -46,6 +46,7 @@ const qs = (o: Record<string, string | undefined>) => {
 
 export const api = {
   auth: {
+    methods: () => get<{ sms: boolean; telegram: string | null }>('/auth/methods'),
     otp: (phone: string) => post<{ ok: true; ttl: number; devCode?: string }>('/auth/otp', { phone }),
     verify: (b: { phone: string; code: string; name?: string; inviteCode?: string }) =>
       post<{ token: string; user: User; isNew: boolean }>('/auth/verify', b),

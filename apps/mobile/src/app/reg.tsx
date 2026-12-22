@@ -5,11 +5,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { IconBtn, Tap, Title } from '@/components/v3';
-import { Cta, Keypad, Mono } from '@/components/v3/auth/kit';
+import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
-import { K, queryClient } from '@/lib/queries';
+import { openTelegramBot } from '@/lib/actions';
+import { K, queryClient, useAuthMethods } from '@/lib/queries';
 import type { User } from '@/lib/types';
 import { usePrefs, useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
@@ -57,22 +58,39 @@ export default function Reg() {
     else if (phone.length < 9) change(phone + k);
   };
 
-  const submit = async () => {
-    if (busy) return;
+  const methods = useAuthMethods().data;
+  const bot = methods?.telegram;
+  // without SMS the bot is the way in; with both, SMS stays first and the bot is the second button
+  const botFirst = !!bot && !methods?.sms;
+
+  const check = () => {
     const e = phone.length !== 9 ? t('Telefon raqam 9 ta raqamdan iborat boʻlsin') : !CODES.test(phone) ? t('Operator kodi notoʻgʻri') : '';
     setErr(e);
     if (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-      return;
     }
+    return !e;
+  };
+
+  const keep = (devCode = '') => draft.setReg({
+    // the name is asked on the anketa now; an old draft name only belongs to the same number
+    regName: phone === digitsOf(draft.regPhone) ? draft.regName : '',
+    regPhone: phone, regInvite: showInvite ? invite.trim().toUpperCase() : '', regDevCode: devCode,
+  });
+
+  const viaTelegram = () => {
+    if (busy || !bot || !check()) return;
+    keep();
+    openTelegramBot(bot);
+    router.push('/sms?via=telegram');
+  };
+
+  const viaSms = async () => {
+    if (busy || !check()) return;
     setBusy(true);
     try {
       const r = await api.auth.otp('+998' + phone);
-      draft.setReg({
-        // the name is asked on the anketa now; an old draft name only belongs to the same number
-        regName: phone === digitsOf(draft.regPhone) ? draft.regName : '',
-        regPhone: phone, regInvite: showInvite ? invite.trim().toUpperCase() : '', regDevCode: r.devCode ?? '',
-      });
+      keep(r.devCode);
       router.push('/sms');
     } catch (x) {
       say(t(x instanceof Error ? x.message : 'Xatolik yuz berdi'));
@@ -80,6 +98,8 @@ export default function Reg() {
       setBusy(false);
     }
   };
+
+  const submit = botFirst ? viaTelegram : viaSms;
 
   // web: physical keyboard and paste work without focusing anything
   const live = useRef({ press, submit, change });
@@ -183,7 +203,10 @@ export default function Reg() {
       <View style={{ paddingHorizontal: 22, paddingBottom: Math.max(ins.bottom, 12) + (typing ? 4 : 22) }}>
         {/* the system keyboard needs the room while the invite code is typed */}
         {!(typing && Platform.OS !== 'web') && <Keypad onKey={press} disabled={busy} style={{ marginBottom: 18 }} />}
-        <Cta label={t('Kod olish')} onPress={submit} ready={ready} loading={busy} arrow={false} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Cta label={botFirst ? t('Telegram orqali kod olish') : t('Kod olish')} icon={botFirst ? 'send' : undefined} onPress={submit} ready={ready} loading={busy} arrow={false} style={{ flex: 1 }} />
+          {!!bot && !botFirst && <Ghost icon="send" label={t('Telegram orqali kod olish')} text="Telegram" onPress={viaTelegram} disabled={busy} style={{ flex: 1 }} />}
+        </View>
       </View>
     </KeyboardAvoidingView>
   );

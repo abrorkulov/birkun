@@ -63,7 +63,7 @@ export default function Settings() {
 
   const askLogout = () => confirm({
     title: t('Hisobdan chiqasizmi?'),
-    body: t('Qayta kirish uchun telefon raqamingizga SMS-kod keladi.'),
+    body: t('Qayta kirish uchun raqamingizni kod bilan yana tasdiqlaysiz.'),
     ok: t('CHIQISH'),
     onOk: () => leave(t('Hisobdan chiqdingiz')),
   });

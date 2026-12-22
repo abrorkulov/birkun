@@ -4,7 +4,7 @@
 import { useId, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { tap } from '@/components/ui';
 import { Tap } from '@/components/v3';
 import { useFrame } from '@/lib/frame';
@@ -94,8 +94,8 @@ export function Keypad({ onKey, disabled, style }: { onKey: (k: string) => void;
 }
 
 /** Wide pill CTA that keeps working when "not ready" (so it can explain why) but looks muted. */
-export function Cta({ label, onPress, ready = true, loading, arrow = true, style }: {
-  label: string; onPress: () => void; ready?: boolean; loading?: boolean; arrow?: boolean; style?: StyleProp<ViewStyle>;
+export function Cta({ label, onPress, ready = true, loading, arrow = true, icon, style }: {
+  label: string; onPress: () => void; ready?: boolean; loading?: boolean; arrow?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>;
 }) {
   return (
     <Tap onPress={loading ? undefined : onPress} disabled={loading} label={label} style={[{
@@ -103,8 +103,22 @@ export function Cta({ label, onPress, ready = true, loading, arrow = true, style
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 22,
     }, style]}>
       {loading && <ActivityIndicator size="small" color={P.onDark} />}
+      {icon && !loading && <Icon name={icon} size={18} color={P.onDark} />}
       <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 16, color: P.onDark }}>{label}</Text>
       {arrow && ready && !loading && <Icon name="arrow-right" size={18} color={P.onDark} />}
+    </Tap>
+  );
+}
+
+/** Light pill next to a Cta: an icon and a short action. `text` is the visible part when `label` is too long. */
+export function Ghost({ icon, label, text = label, onPress, disabled, style }: { icon: IconName; label: string; text?: string; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Tap onPress={disabled ? undefined : onPress} disabled={disabled} label={label} style={[{
+      height: 58, borderRadius: 29, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+      backgroundColor: P.white, boxShadow: `inset 0 0 0 1.5px ${P.line}`, opacity: disabled ? 0.45 : 1,
+    }, style]}>
+      <Icon name={icon} size={17} color={P.coffee} />
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{text}</Text>
     </Tap>
   );
 }

@@ -1,38 +1,31 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, eq, gt, isNull, desc, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, desc, lt, sql } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { issueToken } from '../lib/auth.js';
+import { OTP_ATTEMPTS, OTP_TTL, hashCode, issueCode } from '../lib/otp.js';
 import { sendSms, smsEnabled } from '../lib/sms.js';
-import { bad, normalizePhone, sha256 } from '../lib/util.js';
+import { ensureBot } from '../lib/telegram.js';
+import { bad, normalizePhone } from '../lib/util.js';
 import { body } from '../lib/validate.js';
 import { publicUser } from './me.js';
 
-const OTP_TTL = 180; // seconds
-const hashCode = (phone: string, code: string) => sha256(`${phone}:${code}:${process.env.JWT_SECRET}`);
+// Without an SMS provider the code is returned by a local server, so the app can be tested.
+// Never expose OTPs from a deployed environment, even when SMS credentials are missing.
+const localDev = () => process.env.NODE_ENV === 'development' && process.env.VERCEL !== '1' && !smsEnabled();
 
 export const auth = new Hono();
+
+/** Which ways to receive a code work right now; the app shows only these. */
+auth.get('/methods', async (c) => c.json({ sms: smsEnabled() || localDev(), telegram: await ensureBot() }));
 
 auth.post('/otp', async (c) => {
   const { phone: raw } = await body(c, z.object({ phone: z.string() }));
   const phone = normalizePhone(raw);
   if (process.env.NODE_ENV === 'production' && !smsEnabled()) bad('SMS xizmati hozircha sozlanmagan', 503);
-  const d = db();
-  const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.otpCodes)
-    .where(and(eq(schema.otpCodes.phone, phone), gt(schema.otpCodes.createdAt, new Date(Date.now() - 3600_000))));
-  if (n >= 6) bad('Juda koʻp urinish. Bir soatdan keyin qayta urining', 429);
-
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  const code = String(1000 + (random[0] % 9000));
-  await d.insert(schema.otpCodes).values({
-    phone, codeHash: await hashCode(phone, code), expiresAt: new Date(Date.now() + OTP_TTL * 1000),
-  });
+  const code = await issueCode(phone, 6);
   await sendSms(phone, `BirKun: tasdiqlash kodi ${code}. Hech kimga aytmang.`);
-  // Without an SMS provider configured, the code is returned so the app can be tested.
-  // Never expose OTPs from a deployed environment, even when SMS credentials are missing.
-  const localDev = process.env.NODE_ENV === 'development' && process.env.VERCEL !== '1' && !smsEnabled();
-  return c.json({ ok: true, ttl: OTP_TTL, ...(localDev ? { devCode: code } : {}) });
+  return c.json({ ok: true, ttl: OTP_TTL, ...(localDev() ? { devCode: code } : {}) });
 });
 
 auth.post('/verify', async (c) => {
@@ -48,12 +41,14 @@ auth.post('/verify', async (c) => {
     .where(and(eq(schema.otpCodes.phone, phone), isNull(schema.otpCodes.usedAt), gt(schema.otpCodes.expiresAt, new Date())))
     .orderBy(desc(schema.otpCodes.createdAt)).limit(1);
   if (!otp) bad('Kod eskirgan. Yangisini soʻrang');
-  if (otp.attempts >= 5) bad('Urinishlar tugadi. Yangi kod soʻrang', 429);
-  if (otp.codeHash !== await hashCode(phone, b.code)) {
-    await d.update(schema.otpCodes).set({ attempts: otp.attempts + 1 }).where(eq(schema.otpCodes.id, otp.id));
-    bad('Kod notoʻgʻri');
-  }
-  await d.update(schema.otpCodes).set({ usedAt: new Date() }).where(eq(schema.otpCodes.id, otp.id));
+  // Count the attempt before comparing, in one statement: parallel guesses must not get past the limit.
+  const [open] = await d.update(schema.otpCodes).set({ attempts: sql`${schema.otpCodes.attempts} + 1` })
+    .where(and(eq(schema.otpCodes.id, otp.id), lt(schema.otpCodes.attempts, OTP_ATTEMPTS))).returning({ id: schema.otpCodes.id });
+  if (!open) bad('Urinishlar tugadi. Yangi kod soʻrang', 429);
+  if (otp.codeHash !== await hashCode(phone, b.code)) bad('Kod notoʻgʻri');
+  const [fresh] = await d.update(schema.otpCodes).set({ usedAt: new Date() })
+    .where(and(eq(schema.otpCodes.id, otp.id), isNull(schema.otpCodes.usedAt))).returning({ id: schema.otpCodes.id });
+  if (!fresh) bad('Kod eskirgan. Yangisini soʻrang');
 
   let [user] = await d.select().from(schema.users).where(eq(schema.users.phone, phone));
   const isNew = !user;

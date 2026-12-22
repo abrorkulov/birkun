@@ -11,6 +11,7 @@ import { cards, promos, payments, bookings, tickets, orders } from './routes/com
 import { chat, disputes } from './routes/support.js';
 import { admin } from './routes/admin.js';
 import { notifications, saved } from './routes/social.js';
+import { telegram } from './routes/telegram.js';
 
 const app = new Hono();
 
@@ -37,6 +38,7 @@ v1.route('/disputes', disputes);
 v1.route('/saved', saved);
 v1.route('/notifications', notifications);
 v1.route('/admin', admin);
+v1.route('/telegram', telegram);
 app.route('/v1', v1);
 
 app.notFound((c) => c.json({ error: 'Topilmadi' }, 404));

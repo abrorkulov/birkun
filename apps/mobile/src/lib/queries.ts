@@ -14,6 +14,7 @@ export const queryClient = new QueryClient({
 /** Query keys in one place so mutations can invalidate precisely. */
 export const K = {
   me: ['me'] as const,
+  authMethods: ['auth-methods'] as const,
   doors: (q: DoorQuery = {}) => ['doors', q] as const,
   door: (id: string) => ['door', id] as const,
   letters: ['letters'] as const,
@@ -33,6 +34,10 @@ export const K = {
 };
 
 const authed = () => !!useSession.getState().token;
+
+/** Ways to receive the sign-in code. Prefetched on the splash so the button does not change under the finger. */
+export const authMethodsQuery = { queryKey: K.authMethods, queryFn: api.auth.methods, staleTime: 5 * 60_000 };
+export const useAuthMethods = () => useQuery(authMethodsQuery);
 
 export const useMe = () => useQuery({ queryKey: K.me, queryFn: api.me.get, enabled: authed() });
 export const useDoors = (q: DoorQuery = {}) => useQuery({ queryKey: K.doors(q), queryFn: () => api.doors.list(q) });
