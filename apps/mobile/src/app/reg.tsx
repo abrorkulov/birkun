@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { IconBtn, Tap, Title } from '@/components/v3';
-import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
+import { IconBtn, Tap } from '@/components/v3';
+import { AuthHeading, Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -135,10 +136,10 @@ export default function Reg() {
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 22, paddingBottom: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Title a={t('Raqamingiz')} i={t('qani?')} />
-        <Text style={{ fontFamily: TF.body, fontSize: 15, lineHeight: 21, color: P.ink2, marginTop: 10 }}>{t('Eshik hamma uchun ochiq — taklif shart emas.')}</Text>
+        <AuthHeading title={t('Raqamingiz')} accent={t('qani?')} />
+        <Text style={{ fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink2, marginTop: 10, maxWidth: 320 }}>{t('Eshik hamma uchun ochiq — taklif shart emas.')}</Text>
 
-        <View style={{ marginTop: 26, padding: 20, borderRadius: 26, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
+        <Animated.View entering={FadeInDown.delay(150).duration(420)} style={{ marginTop: 24, padding: 20, borderRadius: 26, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 20, color: P.meta }}>+998</Text>
             {/* real input for paste / autofill / caret; our own keypad replaces the system one */}
@@ -168,10 +169,10 @@ export default function Reg() {
               {problem || (ready ? t('Raqam toʻgʻri') : t('{n} ta raqam qoldi', { n: 9 - phone.length }))}
             </Text>
           </View>
-        </View>
+        </Animated.View>
 
         {showInvite ? (
-          <View style={{ marginTop: 10, height: 56, paddingLeft: 20, paddingRight: 8, borderRadius: 22, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: `inset 0 0 0 1.5px ${typing ? P.coffee : P.hairline}` }}>
+          <Animated.View entering={FadeInDown.delay(210).duration(320)} style={{ marginTop: 10, height: 56, paddingLeft: 20, paddingRight: 8, borderRadius: 22, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: `inset 0 0 0 1.5px ${typing ? P.coffee : P.hairline}` }}>
             <TextInput
               ref={inviteRef}
               value={invite}
@@ -192,7 +193,7 @@ export default function Reg() {
             <Tap onPress={() => { setShowInvite(false); setInvite(''); setTyping(false); }} label={t('Bekor qilish')} style={{ height: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Bekor qilish')}</Text>
             </Tap>
-          </View>
+          </Animated.View>
         ) : (
           <Tap role="link" onPress={() => setShowInvite(true)} label={t('Taklif kodingiz bormi?')} style={{ alignSelf: 'flex-start', marginTop: 6, paddingVertical: 10, paddingHorizontal: 4 }}>
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Taklif kodingiz bormi?')}</Text>

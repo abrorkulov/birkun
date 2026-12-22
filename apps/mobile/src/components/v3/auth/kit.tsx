@@ -3,6 +3,7 @@
  */
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/Icon';
 import { tap } from '@/lib/haptics';
@@ -10,6 +11,18 @@ import { Tap } from '@/components/v3';
 import { useFrame } from '@/lib/frame';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
+
+/** Editorial auth heading: serif display with a quieter italic second line. */
+export function AuthHeading({ title, accent }: { title: string; accent: string }) {
+  return (
+    <Animated.View entering={FadeInDown.delay(80).duration(420)} style={{ gap: 2 }}>
+      <View style={{ width: 34, height: 2, borderRadius: 1, backgroundColor: P.terra, marginBottom: 10 }} />
+      <Text accessibilityRole="header" style={{ fontFamily: TF.serif, fontSize: 50, lineHeight: 49, letterSpacing: -0.8, color: P.ink }}>
+        {title}{'\n'}<Text style={{ fontFamily: TF.serifItalic, color: P.coffee }}>{accent}</Text>
+      </Text>
+    </Animated.View>
+  );
+}
 
 /** "birkun." wordmark (terracotta dot). */
 export function Brand({ size = 20, dot = true, text = 'birkun' }: { size?: number; dot?: boolean; text?: string }) {
