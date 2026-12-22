@@ -154,7 +154,7 @@ export default function Settings() {
                     <Icon name={r.icon} size={18} color={P.coffee} />
                   </View>
                   <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.bodyMed, fontSize: 15, color: P.ink }}>{r.n}</Text>
-                  {!!r.v && <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: r.mono ? TF.mono : TF.body, fontSize: 12, color: P.meta }}>{r.v}</Text>}
+                  {!!r.v && <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: r.mono ? TF.bodyMed : TF.body, fontSize: 12, color: P.meta }}>{r.v}</Text>}
                   <Icon name="chevron-right" size={16} color={P.faint} />
                 </Tap>
               ))}
@@ -171,8 +171,8 @@ export default function Settings() {
           </Tap>
 
           <View style={{ marginTop: 14, gap: 4, alignItems: 'center' }}>
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{`BirKun ${VERSION}`}</Text>
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.faint }}>{t('Toshkentda kun almashinuvi bilan qilingan')}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{`BirKun ${VERSION}`}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.faint }}>{t('Toshkentda kun almashinuvi bilan qilingan')}</Text>
           </View>
         </>)}
       </ScrollView>
@@ -187,20 +187,20 @@ export default function Settings() {
             maxHeight: '82%', marginHorizontal: 10, marginBottom: Math.max(ins.bottom, 10) + 6, borderRadius: 28, overflow: 'hidden', backgroundColor: P.bone,
           }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 18, paddingHorizontal: PAD }}>
-              <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, letterSpacing: 1.2, color: P.meta }}>{t('KLUB QOIDALARI')}</Text>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, letterSpacing: 0.2, color: P.meta }}>{t('KLUB QOIDALARI')}</Text>
               <IconBtn icon="x" tone="cream" onPress={() => setTerms(false)} label={t('Yopish')} />
             </View>
             <ScrollView contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 24, gap: 14 }}>
               <Text style={{ fontFamily: TF.display, fontSize: 28, letterSpacing: -0.8, color: P.ink }}>{t('Foydalanish shartlari')}</Text>
               {TERMS.map((s, i) => (
                 <View key={s} style={{ flexDirection: 'row', gap: 12 }}>
-                  <Text style={{ width: 22, fontFamily: TF.mono, fontSize: 12, lineHeight: 22, color: P.coffee }}>{String(i + 1).padStart(2, '0')}</Text>
+                  <Text style={{ width: 22, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, lineHeight: 22, color: P.coffee }}>{String(i + 1).padStart(2, '0')}</Text>
                   <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink }}>{t(s)}</Text>
                 </View>
               ))}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 }}>
                 <Icon name="shield-check" size={14} color={P.meta} />
-                <Text style={{ flex: 1, fontFamily: TF.accent, fontSize: 15, color: P.ink2 }}>{t('Kirish orqali siz shu qoidalarga rozilik bildirgansiz.')}</Text>
+                <Text style={{ flex: 1, fontFamily: TF.displayMed, fontSize: 13, color: P.ink2 }}>{t('Kirish orqali siz shu qoidalarga rozilik bildirgansiz.')}</Text>
               </View>
             </ScrollView>
           </Animated.View>

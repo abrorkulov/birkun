@@ -69,7 +69,7 @@ export default function Wage() {
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
       <StatusBar style="dark" />
-      <Header back={false} right={<Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{d.dateLabel.replace(/^[^,]*,\s*/, '')} · {d.endTime}</Text>}>
+      <Header back={false} right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{d.dateLabel.replace(/^[^,]*,\s*/, '')} · {d.endTime}</Text>}>
         <IconBtn icon="x" onPress={goBack} label={t('Yopish')} />
       </Header>
       <ScrollView
@@ -82,7 +82,7 @@ export default function Wage() {
           <Text numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 60, lineHeight: 66, letterSpacing: -3, color: off ? P.faint : P.ink, textDecorationLine: off ? 'line-through' : 'none' }}>
             {off ? '' : '+'}{fmt(r.total)}
           </Text>
-          <Text style={{ fontFamily: TF.accent, fontSize: 21, lineHeight: 26, color: P.coffee }}>{off ? under : `${t('soʻm')} ${under}`}</Text>
+          <Text style={{ fontFamily: TF.displayMed, fontSize: 18, lineHeight: 26, color: P.coffee }}>{off ? under : `${t('soʻm')} ${under}`}</Text>
         </Animated.View>
 
         {!off && (
@@ -94,7 +94,7 @@ export default function Wage() {
               <View key={l.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: l.c }} />
                 <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, lineHeight: 19, color: P.ink2 }}>{l.k}{l.note ? <Text style={{ fontSize: 12, color: P.meta }}>  {l.note}</Text> : null}</Text>
-                <Text style={{ fontFamily: TF.monoMed, fontSize: 14, color: P.ink }}>{l.v}</Text>
+                <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 14, color: P.ink }}>{l.v}</Text>
               </View>
             ))}
           </View>
@@ -102,17 +102,17 @@ export default function Wage() {
 
         {done && !!d.quote && (
           <View style={{ borderRadius: 24, backgroundColor: P.linen, padding: 18, gap: 10 }}>
-            <Text style={{ fontFamily: TF.accent, fontSize: 20, lineHeight: 26, color: P.ink }}>“{d.quote.replace(/^[“"«]|[”"»]$/g, '')}”</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 17, lineHeight: 26, color: P.ink }}>“{d.quote.replace(/^[“"«]|[”"»]$/g, '')}”</Text>
             <Text style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{d.master}</Text>
           </View>
         )}
 
         {done && !!tk && (
           <Tap onPress={() => router.push(`/recap/${tk.id}`)} label={t('Kun xotirasi')} style={{ borderRadius: 24, overflow: 'hidden', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Fill colors={[P.mocha2, P.coffee]} />
+            <Fill color={P.coffee} />
             <View style={{ width: 62, height: 82, borderRadius: 12, overflow: 'hidden', transform: [{ rotate: '-7deg' }], padding: 8, justifyContent: 'space-between' }}>
-              <Fill colors={G.job} />
-              <Text style={{ fontFamily: TF.monoMed, fontSize: 9, color: P.walnut }}>№ {String(lives).padStart(2, '0')}</Text>
+              <Fill color={G.job} />
+              <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 9, color: P.walnut }}>№ {String(lives).padStart(2, '0')}</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 13, color: P.ink }}>{bigWord(d)}</Text>
             </View>
             <View style={{ flex: 1, gap: 3 }}>
@@ -151,7 +151,7 @@ export default function Wage() {
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.walnut }}>{t('Premium eshiklarni koʻrish')}</Text>
           <Icon name="arrow-right" size={15} color={P.walnut} />
         </Tap>
-        <Text style={{ textAlign: 'center', fontFamily: TF.mono, fontSize: 11, color: P.meta }}>№ {b.id.slice(0, 6).toUpperCase()}</Text>
+        <Text style={{ textAlign: 'center', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>№ {b.id.slice(0, 6).toUpperCase()}</Text>
       </ScrollView>
       <BottomBar>
         <View style={{ flexDirection: 'row', gap: 10 }}>

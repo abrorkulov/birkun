@@ -78,7 +78,7 @@ export default function LiveShift() {
         <IconBtn icon="chevron-down" tone="glass" onPress={goBack} label={t('Yopish')} />
         <View style={{ flexShrink: 1, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(247,242,234,.1)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pulse on={phase === 'live'} />
-          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: TF.bodyBold, fontSize: 12, letterSpacing: 0.9, color: P.onDark }}>
+          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: TF.bodyBold, fontSize: 12, letterSpacing: 0.2, color: P.onDark }}>
             {phase === 'live' ? t('JONLI SMENA') : phase === 'before' ? t('SMENA KUTILMOQDA') : t('SMENA TUGADI')}
           </Text>
         </View>
@@ -92,26 +92,26 @@ export default function LiveShift() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 26, lineHeight: 32, letterSpacing: -0.9, color: P.onDark }}>
-              {bigWord(d)} <Text style={{ fontFamily: TF.accent, fontSize: 25, letterSpacing: 0, color: P.latte }}>· {cityName(d.city)}</Text>
+              {bigWord(d)} <Text style={{ fontFamily: TF.displayMed, fontSize: 21.5, letterSpacing: 0, color: P.latte }}>· {cityName(d.city)}</Text>
             </Text>
             <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.onDark3 }}>{t('{m} yonida', { m: d.master })}</Text>
           </View>
-          <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.onDark2, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(247,242,234,.1)' }}>{d.startTime}–{d.endTime}</Text>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.onDark2, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(247,242,234,.1)' }}>{d.startTime}–{d.endTime}</Text>
         </View>
 
         <View style={{ alignItems: 'center', gap: 12 }}>
           <ShiftRing k={k}>
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1, color: P.onDark3 }}>
+            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.onDark3 }}>
               {phase === 'before' ? t('BOSHLANISHIGACHA') : `${t('SMENA')} · ${Math.floor(k * 100)}%`}
             </Text>
-            <Text style={{ fontFamily: TF.monoMed, fontSize: phase === 'before' && left.d ? 24 : 34, lineHeight: 44, letterSpacing: -1, color: P.onDark }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: phase === 'before' && left.d ? 24 : 34, lineHeight: 44, letterSpacing: -1, color: P.onDark }}>
               {phase === 'before' ? (left.d ? dur(left) : clock((+w.start - now) / 1000)) : clock(sec)}
             </Text>
             <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.latte, textAlign: 'center' }}>
               {phase === 'live' ? t('{time} qoldi', { time: dur(left) }) : phase === 'before' ? tk.dateLabel || d.dateLabel : t('kun yakunlandi')}
             </Text>
             {phase !== 'after' && (
-              <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.onDark3 }}>{phase === 'live' ? t('{time} gacha', { time: d.endTime }) : t('{time} da', { time: tk.time || d.startTime })}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.onDark3 }}>{phase === 'live' ? t('{time} gacha', { time: d.endTime }) : t('{time} da', { time: tk.time || d.startTime })}</Text>
             )}
           </ShiftRing>
           <View style={{ alignItems: 'center', gap: 2 }}>
@@ -135,7 +135,7 @@ export default function LiveShift() {
         ) : cur >= 0 && (
           <Animated.View key={cur} entering={FadeInDown.duration(260)} style={{ borderRadius: 26, backgroundColor: P.bone, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.9, color: P.coffee }}>{phase === 'before' ? t('BIRINCHI VAZIFA · {time} DAN', { time: d.plan[cur].t }) : t('HOZIRGI VAZIFA · {time} DAN', { time: d.plan[cur].t })}</Text>
+              <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.coffee }}>{phase === 'before' ? t('BIRINCHI VAZIFA · {time} DAN', { time: d.plan[cur].t }) : t('HOZIRGI VAZIFA · {time} DAN', { time: d.plan[cur].t })}</Text>
               <Text style={{ fontFamily: TF.display, fontSize: 19, lineHeight: 24, letterSpacing: -0.5, color: P.ink }}>{d.plan[cur].n}</Text>
             </View>
             {phase === 'live' && (
@@ -148,8 +148,8 @@ export default function LiveShift() {
 
         <View style={{ borderRadius: 26, backgroundColor: 'rgba(247,242,234,.07)', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.9, color: P.onDark3 }}>{t('SMENA VAZIFALARI')}</Text>
-            <Text style={{ fontFamily: TF.monoMed, fontSize: 12, color: P.latte }}>{n} / {d.plan.length}</Text>
+            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.onDark3 }}>{t('SMENA VAZIFALARI')}</Text>
+            <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 12, color: P.latte }}>{n} / {d.plan.length}</Text>
           </View>
           {d.plan.map((p, i) => {
             const ok = done.includes(i);
@@ -161,7 +161,7 @@ export default function LiveShift() {
                 </View>
                 <Text style={{ flex: 1, fontFamily: isCur ? TF.bodySemi : TF.body, fontSize: 14, lineHeight: 19, color: ok ? P.onDark3 : P.onDark, textDecorationLine: ok ? 'line-through' : 'none' }}>{p.n}</Text>
                 {isCur && <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, color: P.ink, backgroundColor: P.latte, borderRadius: 10, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3 }}>{t('hozir')}</Text>}
-                <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.onDark3 }}>{p.t}</Text>
+                <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.onDark3 }}>{p.t}</Text>
               </View>
             );
             return phase === 'live'

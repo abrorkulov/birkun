@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/Icon';
-import { BottomBar, Btn, DayRing, Header, hours, IconBtn, Pill, Skeleton, Status, Tap, FitText } from '@/components/v3';
+import { BottomBar, Btn, Header, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { DoorHero } from '@/components/v3/disc/Disc';
+import { useFrame } from '@/lib/frame';
 import { bigWord, hoursText, shiftWindow, smallWord, toCatalog, useNow } from '@/components/v3/work/helpers';
-import { Fill, PlanTrack } from '@/components/v3/work/parts';
-import { G, P, TF } from '@/theme/v3';
+import { PlanTrack } from '@/components/v3/work/parts';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { openMaps, shareText, untilLabel } from '@/lib/actions';
 import { api } from '@/lib/api';
@@ -26,6 +28,7 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/cata
 export default function JobDay() {
   const t = useT();
   const ins = useSafeAreaInsets();
+  const { width: W } = useFrame();
   const qc = useQueryClient();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const say = useUI((s) => s.say);
@@ -98,38 +101,19 @@ export default function JobDay() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
-      <StatusBar style="dark" />
-      <Header onBack={goBack} right={<>
-        {!!until && <Pill label={until} tone="ink" style={{ paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'center' }} />}
-        <IconBtn icon="share" onPress={share} label={t('Ulashish')} />
-        <IconBtn icon="bookmark" tone={saved ? 'dark' : 'light'} onPress={toggleSave} label={saved ? t('Saqlangandan olish') : t('Saqlash')} />
-      </>} />
+      <StatusBar style={GROUND[discOf(d.icon)].ink === '#2B1A12' ? 'dark' : 'light'} />
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 16, paddingBottom: 130 + ins.bottom, gap: 12 }}
+        contentContainerStyle={{ paddingBottom: 130 + ins.bottom }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); tickets.refetch(); }} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        {/* hero */}
-        <Animated.View entering={FadeInDown.duration(280)} style={{ height: 300, borderRadius: 34, overflow: 'hidden' }}>
-          <Fill colors={G.job} />
-          <View style={{ position: 'absolute', left: -50, bottom: -70, width: 270, height: 270, borderRadius: 135, overflow: 'hidden', opacity: 0.7 }}>
-            <Fill colors={['#F7E7D2', P.caramelB]} />
-          </View>
-          <View style={{ position: 'absolute', left: 22, top: 22, right: 124 }}>
-            <Pill label={`${t('ISH KUNI')} · ${d.prof}`} style={{ backgroundColor: 'rgba(46,33,26,.12)', alignSelf: 'flex-start', flexShrink: 1 }} />
-          </View>
-          <View style={{ position: 'absolute', right: 22, top: 20 }}>
-            <DayRing size={96} stroke={8} from={hours(d.startTime)} to={hours(d.startTime) + d.hours} color={P.ink} track="rgba(46,33,26,.13)">
-              <Text style={{ fontFamily: TF.display, fontSize: 19, letterSpacing: -0.5, color: P.ink }}>{t('{n} soat', { n: hoursText(d.hours) })}</Text>
-              <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.ink }}>{d.startTime}–{d.endTime}</Text>
-            </DayRing>
-          </View>
-          <View style={{ position: 'absolute', left: 22, right: 22, bottom: 20 }}>
-            <FitText accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 60, lineHeight: 64, letterSpacing: -2.8, color: P.ink }}>{bigWord(d)}</FitText>
-            <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 24, lineHeight: 27, color: P.walnut }}>{smallWord(d)}</Text>
-            <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: TF.body, fontSize: 13, color: P.walnut }}>{d.dateLabel} · {d.place}</Text>
-          </View>
-        </Animated.View>
+        <DoorHero door={d} big={bigWord(d)} small={smallWord(d)} width={W} top={ins.top + 8} onBack={goBack}
+          line={`${until ? `${until} · ` : ''}${d.dateLabel}, ${d.startTime}–${d.endTime} · ${t('{n} soat', { n: hoursText(d.hours) })}`}
+          actions={<>
+            <IconBtn icon="share" onPress={share} label={t('Ulashish')} />
+            <IconBtn icon="bookmark" tone={saved ? 'dark' : 'light'} onPress={toggleSave} label={saved ? t('Saqlangandan olish') : t('Saqlash')} />
+          </>} />
+        <View style={{ marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: P.bone, paddingTop: 22, paddingHorizontal: 22, gap: 12 }}>
 
         {/* pay + seats */}
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -189,13 +173,14 @@ export default function JobDay() {
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[t('Yoziling'), t('Chipta'), t('Ishlang'), t('Kartaga')].map((s, i) => (
               <View key={s} style={{ flex: 1, gap: 5 }}>
-                <Text style={{ fontFamily: TF.monoMed, fontSize: 11, color: P.coffee }}>0{i + 1}</Text>
+                <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 11, color: P.coffee }}>0{i + 1}</Text>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{s}</Text>
               </View>
             ))}
           </View>
           <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.ink2 }}>{t('Usta tasdiqlagach, ish haqi + bonus kechqurun kartangizga tushadi (5% xizmat haqi).')}</Text>
         </Tap>
+        </View>
       </ScrollView>
 
       <BottomBar>

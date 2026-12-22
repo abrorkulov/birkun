@@ -28,12 +28,12 @@ export default function Dates() {
     <Header right={S ? (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: P.linen }}>
         <Icon name="user" size={13} color={P.coffee} />
-        <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.ink }}>{t('1 oʻrin')}</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink }}>{t('1 oʻrin')}</Text>
       </View>
     ) : undefined}>
       {S && (
         <View>
-          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1.1, color: P.coffee }}>{profName(t, S.prof).toUpperCase()}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.coffee }}>{profName(t, S.prof).toUpperCase()}</Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{t('{m} bilan bir kun', { m: S.master })}</Text>
         </View>
       )}
@@ -78,7 +78,7 @@ export default function Dates() {
         refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); letters.refetch(); }} tintColor={P.coffee} />}
       >
         <Text style={{ fontFamily: TF.display, fontSize: 36, lineHeight: 40, letterSpacing: -1.3, color: P.ink }}>
-          {qa}<Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{qb}</Text>{qc}
+          {qa}{qb}{qc}
         </Text>
         <Text style={{ marginTop: 8, fontFamily: TF.body, fontSize: 14, lineHeight: 21, color: P.ink2 }}>{t('Har sanada bitta oʻrin. Bu eshikka jami {n} ta xat keldi.', { n: S.letters })}</Text>
 
@@ -91,9 +91,9 @@ export default function Dates() {
                 style={{ borderRadius: 24, padding: 10, flexDirection: 'row', gap: 14, overflow: 'hidden', backgroundColor: on ? P.mocha3 : P.white, boxShadow: on ? '0 22px 34px -20px rgba(46,33,26,.85)' : `0 1px 0 ${P.hairline}` }}>
                 {on && <Grad />}
                 <View style={{ width: 64, borderRadius: 16, paddingVertical: 10, alignItems: 'center', backgroundColor: on ? 'rgba(247,242,234,.08)' : P.bone }}>
-                  <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.8, color: on ? P.latte : P.coffee }}>{t(d.ws).toUpperCase()}</Text>
+                  <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: on ? P.latte : P.coffee }}>{t(d.ws).toUpperCase()}</Text>
                   <Text style={{ fontFamily: TF.display, fontSize: 30, lineHeight: 34, color: on ? P.onDark : P.ink }}>{+d.d}</Text>
-                  <Text style={{ fontFamily: TF.mono, fontSize: 11, color: on ? P.onDark2 : P.ink2 }}>{t(d.m.toLowerCase()).toUpperCase()}</Text>
+                  <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: on ? P.onDark2 : P.ink2 }}>{t(d.m.toLowerCase()).toUpperCase()}</Text>
                 </View>
                 <View style={{ flex: 1, minWidth: 0, paddingVertical: 4, gap: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -102,7 +102,7 @@ export default function Dates() {
                   </View>
                   <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: on ? '#D9C8B3' : P.ink2 }}>{S.startTime} – {S.endTime} · {t('1 oʻrin')}</Text>
                   {Number.isFinite(left) && left >= 0 && (
-                    <Text style={{ fontFamily: TF.mono, fontSize: 11, color: on ? P.latte : P.coffee }}>
+                    <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: on ? P.latte : P.coffee }}>
                       {left === 0 ? t('Bugun') : left === 1 ? t('Ertaga') : t('{n} kundan keyin', { n: left })}
                     </Text>
                   )}

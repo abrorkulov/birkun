@@ -63,7 +63,7 @@ function StepRow({ s, last }: { s: Step; last: boolean }) {
       <View style={{ flex: 1, paddingBottom: last ? 14 : 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Text style={{ flex: 1, fontFamily: s.state === 'now' ? TF.bodyBold : TF.bodySemi, fontSize: 14, color: s.state === 'todo' ? P.meta : P.ink }}>{s.title}</Text>
-          {!!s.time && <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{s.time}</Text>}
+          {!!s.time && <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{s.time}</Text>}
         </View>
         <Text style={{ marginTop: 2, fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.meta }}>{s.desc}</Text>
       </View>
@@ -154,7 +154,7 @@ export default function Sealed() {
       <StatusBar style="dark" />
       {head(
         <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: P.linen, justifyContent: 'center' }}>
-          <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.ink }}>№ {letterNo(L.id)}</Text>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink }}>№ {letterNo(L.id)}</Text>
         </View>,
         S.master,
       )}
@@ -167,11 +167,11 @@ export default function Sealed() {
           <Halo style={{ right: -50, top: -50 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {decided ? <Icon name="mail" size={13} color={P.latte} /> : <LiveDot />}
-            <Text style={{ flex: 1, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1, color: P.latte }}>{hero.live}</Text>
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: '#B9A48F' }}>{date ? D.short(date) : S.dateLabel}</Text>
+            <Text style={{ flex: 1, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.latte }}>{hero.live}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: '#B9A48F' }}>{date ? D.short(date) : S.dateLabel}</Text>
           </View>
           <Text style={{ marginTop: 12, fontFamily: TF.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.4, color: P.onDark }}>
-            {hero.a}{hero.i ? ' ' : ''}<Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.latte }}>{hero.i}</Text>
+            {hero.a}{hero.i ? ' ' : ''}{hero.i}
           </Text>
           <View style={{ marginTop: 14, flexDirection: 'row', gap: 6 }}>
             {hero.bars.map((b, i) => <ScanBar key={i} state={b} />)}
@@ -196,13 +196,13 @@ export default function Sealed() {
               </Text>
             </View>
             {!decided && daysLeft !== null && (
-              <Text style={{ fontFamily: TF.mono, fontSize: 13, color: P.latte }}>{t('{n} kun', { n: daysLeft })}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 13, color: P.latte }}>{t('{n} kun', { n: daysLeft })}</Text>
             )}
           </View>
         </View>
 
         <View style={{ marginTop: 12, borderRadius: 26, paddingTop: 16, paddingHorizontal: 18, paddingBottom: 4, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
-          <Text style={{ marginBottom: 14, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1, color: P.meta }}>{t('XAT YOʻLI')}</Text>
+          <Text style={{ marginBottom: 14, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.meta }}>{t('XAT YOʻLI')}</Text>
           {steps.map((s, i) => <StepRow key={i} s={s} last={i === steps.length - 1} />)}
         </View>
 
@@ -217,10 +217,10 @@ export default function Sealed() {
 
         <View style={{ marginTop: 12, borderRadius: 26, paddingVertical: 16, paddingHorizontal: 18, backgroundColor: P.linen }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1, color: P.meta }}>{t('SIZNING XATINGIZ')}</Text>
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('{w} soʻz · {s} ball', { w: words, s: c.score })}</Text>
+            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.meta }}>{t('SIZNING XATINGIZ')}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{t('{w} soʻz · {s} ball', { w: words, s: c.score })}</Text>
           </View>
-          <Text style={{ marginTop: 10, fontFamily: TF.accent, fontSize: 19, lineHeight: 23, color: P.ink }}>{t('Hurmatli {m},', { m: S.master })}</Text>
+          <Text style={{ marginTop: 10, fontFamily: TF.displayMed, fontSize: 16.5, lineHeight: 23, color: P.ink }}>{t('Hurmatli {m},', { m: S.master })}</Text>
           <Text numberOfLines={open ? undefined : 4} style={{ marginTop: 6, fontFamily: TF.body, fontSize: 14, lineHeight: 22, color: '#4E3D31' }}>{L.body}</Text>
           <Tap onPress={() => setOpen((o) => !o)} label={open ? t('Yigʻish') : t('Toʻliq oʻqish')}
             style={{ marginTop: 12, height: 44, borderRadius: 22, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>

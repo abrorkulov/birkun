@@ -5,13 +5,14 @@ import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-re
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { Empty, Header, Pill, Segmented, Skeleton, Status, Tap, Title, Toggle } from '@/components/v3';
-import { Grad, Heart, PAD, Ring, doorWords, priceShort } from '@/components/v3/discover/parts';
+import { Heart, PAD, doorWords, priceShort } from '@/components/v3/discover/parts';
 import { useWatches } from '@/components/v3/discover/store';
 import { useT } from '@/i18n';
 import { fmt } from '@/lib/format';
 import { useSaved, useSavedIds } from '@/lib/queries';
 import type { SavedDoor } from '@/lib/types';
 import { useUI } from '@/store/ui';
+import { Thumb } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 
 /** Saqlangan eshiklar — bookmarked doors, each with a watch that is checked on this phone. */
@@ -101,14 +102,12 @@ function SavedCard({ d }: { d: SavedDoor }) {
   return (
     <View style={{ borderRadius: 24, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}`, overflow: 'hidden' }}>
       <Tap onPress={() => router.push(w.href)} label={`${w.big} ${w.small}`} scale={0.99} style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Grad dark={dark} style={{ width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
-          <Ring d={d} size={36} stroke={4} />
-        </Grad>
+        <Thumb door={d} size={64} />
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.8, color: P.meta }}>{t(dark ? 'PREMIUM' : 'ISH KUNI')}</Text>
+          <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: P.meta }}>{t(dark ? 'PREMIUM' : 'ISH KUNI')}</Text>
           <Text numberOfLines={1}>
             <Text style={{ fontFamily: TF.displaySemi, fontSize: 17, color: P.ink }}>{w.big}</Text>
-            <Text style={{ fontFamily: TF.accent, fontSize: 15, color: P.coffee }}>{' '}{w.small}</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' '}{w.small}</Text>
           </Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>
             {d.dateLabel} · {priceShort(d, t)}{full ? ` · ${t('Joy qolmadi')}` : ''}

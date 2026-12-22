@@ -50,7 +50,7 @@ export default function Disputes() {
               <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center' }}>
                 <View style={{ flex: 1 }}>{i > 0 && <DashLine color={P.line} />}</View>
                 <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: i === 2 ? P.ink : P.linen }}>
-                  <Text style={{ fontFamily: TF.monoMed, fontSize: 12, color: i === 2 ? P.latte : P.ink }}>{`0${i + 1}`}</Text>
+                  <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 12, color: i === 2 ? P.latte : P.ink }}>{`0${i + 1}`}</Text>
                 </View>
                 <View style={{ flex: 1 }}>{i < 2 && <DashLine color={P.line} />}</View>
               </View>
@@ -59,7 +59,7 @@ export default function Disputes() {
           ))}
         </View>
 
-        <GroupLabel style={{ marginTop: 26 }} right={refunded ? <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.coffee }}>{t('Qaytarildi: {n}', { n: refunded })}</Text> : undefined}>
+        <GroupLabel style={{ marginTop: 26 }} right={refunded ? <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.coffee }}>{t('Qaytarildi: {n}', { n: refunded })}</Text> : undefined}>
           {t('Soʻrovlaringiz')}
         </GroupLabel>
 
@@ -81,14 +81,14 @@ export default function Disputes() {
                 <Tap key={label} onPress={() => setF(i)} role="tab" selected={on} label={label}
                   style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? P.ink : 'transparent', borderWidth: on ? 0 : 1, borderColor: P.line }}>
                   <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: on ? P.onDark : P.ink }}>{label}</Text>
-                  <Text style={{ fontFamily: TF.mono, fontSize: 11, color: on ? P.latte : P.meta }}>{n}</Text>
+                  <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: on ? P.latte : P.meta }}>{n}</Text>
                 </Tap>
               );
             })}
           </ScrollView>
           <View style={{ marginTop: 12, paddingHorizontal: PAD, gap: 10 }}>
             {shown.length === 0 && (
-              <Text style={{ paddingVertical: 24, textAlign: 'center', fontFamily: TF.accent, fontSize: 16, color: P.meta }}>{t('Bu yerda hozircha boʻsh')}</Text>
+              <Text style={{ paddingVertical: 24, textAlign: 'center', fontFamily: TF.displayMed, fontSize: 14, color: P.meta }}>{t('Bu yerda hozircha boʻsh')}</Text>
             )}
             {shown.map((d, i) => {
               const last = d.log[d.log.length - 1];
@@ -97,7 +97,7 @@ export default function Disputes() {
                   <Tap onPress={() => router.push(`/dview/${d.id}`)} label={d.title} scale={0.98}
                     style={{ borderRadius: 24, padding: 16, gap: 8, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}`, opacity: d.status === 'bekor' ? 0.65 : 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{`№ ${d.id.slice(-6).toUpperCase()} · ${dshort(d.createdAt, t)}`}</Text>
+                      <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{`№ ${d.id.slice(-6).toUpperCase()} · ${dshort(d.createdAt, t)}`}</Text>
                       <StatusPill s={d.status} />
                     </View>
                     <Text numberOfLines={2} style={{ fontFamily: TF.bodySemi, fontSize: 16, lineHeight: 21, color: P.ink }}>{d.title}</Text>

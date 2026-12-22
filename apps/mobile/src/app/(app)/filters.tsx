@@ -87,7 +87,7 @@ export default function Filters() {
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <Kicker>{t('SANA')}</Kicker>
-              <Text style={{ fontFamily: TF.mono, fontSize: 11.5, color: sel ? P.ink : P.meta }}>{sel ? dayTitle(lang, sel.date) : t('istalgan kun')}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11.5, color: sel ? P.ink : P.meta }}>{sel ? dayTitle(lang, sel.date) : t('istalgan kun')}</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {days.map((d, i) => {
@@ -116,7 +116,7 @@ export default function Filters() {
           <View style={{ gap: 12, opacity: priceOff ? 0.45 : 1 }} pointerEvents={priceOff ? 'none' : 'auto'}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <Kicker>{t('NARX · PREMIUM')}</Kicker>
-              <Text style={{ fontFamily: TF.mono, fontSize: 11.5, color: P.ink }}>{priceOff ? t('ish kunlariga taalluqli emas') : priceLabel}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11.5, color: P.ink }}>{priceOff ? t('ish kunlariga taalluqli emas') : priceLabel}</Text>
             </View>
             <Range width={W - PAD * 2} lo={lo} hi={hi} hist={hist} onChange={setPrice} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -223,9 +223,9 @@ function Range({ width, lo, hi, hist, onChange }: { width: number; lo: number; h
         ))}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: TF.mono, fontSize: 10.5, color: P.meta }}>0</Text>
-        <Text style={{ fontFamily: TF.mono, fontSize: 10.5, color: P.meta }}>5</Text>
-        <Text style={{ fontFamily: TF.mono, fontSize: 10.5, color: P.meta }}>{MAX}+</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10.5, color: P.meta }}>0</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10.5, color: P.meta }}>5</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10.5, color: P.meta }}>{MAX}+</Text>
       </View>
     </View>
   );

@@ -111,7 +111,7 @@ export default function JobTicket() {
         <Animated.View entering={FadeInDown.duration(300)}>
           <Tap onPress={toWage} label={t('Ish haqi varaqasi')} scale={0.985} style={{ borderRadius: 30, boxShadow: cancelled ? undefined : '0 24px 40px -26px rgba(46,33,26,.6)' }}>
             <View style={{ borderRadius: 30, overflow: 'hidden', opacity: cancelled ? 0.5 : 1 }}>
-              <Fill colors={G.job} />
+              <Fill color={G.job} />
               <View style={{ padding: 20, paddingBottom: 18, gap: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <Pill label={used ? `${t('ISHLATILGAN')} · ${d.prof}` : `${t('ISH KUNI')} · ${d.prof}`} style={{ flexShrink: 1, backgroundColor: 'rgba(46,33,26,.12)' }} />
@@ -120,11 +120,11 @@ export default function JobTicket() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ flex: 1 }}>
                     <FitText style={{ fontFamily: TF.display, fontSize: 48, lineHeight: 52, letterSpacing: -2.2, color: P.ink }}>{bigWord(d)}</FitText>
-                    <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 20, lineHeight: 23, color: P.walnut }}>{smallWord(d)}</Text>
+                    <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 17, lineHeight: 23, color: P.walnut }}>{smallWord(d)}</Text>
                   </View>
                   <DayRing size={78} stroke={6} from={hours(d.startTime)} to={hours(d.startTime) + d.hours} color={P.ink} track="rgba(46,33,26,.13)">
                     <Text style={{ fontFamily: TF.display, fontSize: 15, letterSpacing: -0.4, color: P.ink }}>{t('{n} soat', { n: hoursText(d.hours) })}</Text>
-                    <Text style={{ fontFamily: TF.mono, fontSize: 9, color: P.ink }}>{d.startTime.slice(0, 2)}–{d.endTime.slice(0, 2)}</Text>
+                    <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 9, color: P.ink }}>{d.startTime.slice(0, 2)}–{d.endTime.slice(0, 2)}</Text>
                   </DayRing>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -165,7 +165,7 @@ export default function JobTicket() {
             {cancelled && (
               <Animated.View entering={ZoomIn.duration(280)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 150, alignItems: 'center' }}>
                 <View style={{ transform: [{ rotate: '-10deg' }], borderWidth: 2.5, borderColor: P.danger, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: 'rgba(247,242,234,.88)' }}>
-                  <Text style={{ fontFamily: TF.display, fontSize: 20, letterSpacing: 1, color: P.danger }}>{t('BEKOR QILINDI')}</Text>
+                  <Text style={{ fontFamily: TF.display, fontSize: 20, letterSpacing: 0.2, color: P.danger }}>{t('BEKOR QILINDI')}</Text>
                 </View>
               </Animated.View>
             )}
@@ -177,7 +177,7 @@ export default function JobTicket() {
         ) : active ? (<>
           {live && (
             <Tap onPress={() => router.push(`/shift/${tk.id}`)} label={t('Jonli smena')} style={{ borderRadius: 24, overflow: 'hidden', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Fill colors={G.premium} />
+              <Fill color={G.premium} />
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.latte, alignItems: 'center', justifyContent: 'center' }}><Icon name="timer" size={18} color={P.ink} /></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.onDark }}>{phase === 'live' ? t('Smena boshlandi — jonli rejim') : t('Bugun smena — jonli rejim')}</Text>
@@ -264,10 +264,10 @@ function CancelCard({ w, now, date, start }: { w: { start: Date; end: Date } | n
           </View>
           <View style={{ flexDirection: 'row' }}>
             <View style={{ flex: k, flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('hozir')}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: TF.mono, fontSize: 11, color: P.ink }}>{date.replace(/^[^,]*,\s*/, '')} {start}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{t('hozir')}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.ink }}>{date.replace(/^[^,]*,\s*/, '')} {start}</Text>
             </View>
-            <Text numberOfLines={1} style={{ flex: 1 - k, textAlign: 'right', fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('smena')}</Text>
+            <Text numberOfLines={1} style={{ flex: 1 - k, textAlign: 'right', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{t('smena')}</Text>
           </View>
         </View>
       )}
@@ -286,7 +286,7 @@ function LinkRow({ icon, title, value, line, onPress }: { icon: IconName; title:
     <Tap onPress={onPress} label={title} scale={0.99} style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: line ? 1 : 0, borderTopColor: P.lineSoft }}>
       <Icon name={icon} size={18} color={P.coffee} />
       <Text style={{ flex: 1, fontFamily: TF.bodyMed, fontSize: 14, color: P.ink }}>{title}</Text>
-      {!!value && <Text style={{ fontFamily: TF.monoMed, fontSize: 13, color: P.ink }}>{value}</Text>}
+      {!!value && <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 13, color: P.ink }}>{value}</Text>}
       <Icon name="chevron-right" size={16} color={P.faint} />
     </Tap>
   );

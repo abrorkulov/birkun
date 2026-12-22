@@ -2,20 +2,30 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tap, Title } from '@/components/v3';
-import { Cta, Orb, StepBar } from '@/components/v3/auth/kit';
+import { Cta, StepBar } from '@/components/v3/auth/kit';
 import { INTERESTS, interestsOf, saveInterests, useInterests } from '@/components/v3/auth/interests';
 import { marked } from '@/components/v3/auth/words';
+import { GROUND, type DiscKind } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { K, queryClient } from '@/lib/queries';
 import type { User } from '@/lib/types';
 import { usePrefs, useSession } from '@/store/session';
 
-const S = { x: 0.2, y: 0 };
-const E = { x: 0.8, y: 1 };
+/** One of the two kinds of day. */
+function Way({ kind, title, text }: { kind: DiscKind; title: string; text: string }) {
+  const g = GROUND[kind];
+  return (
+    <View style={{ minHeight: 124, borderRadius: 24, overflow: 'hidden', backgroundColor: g.bg, justifyContent: 'center', paddingVertical: 16, paddingLeft: 20, paddingRight: 148 }}>
+      <View style={{ position: 'absolute', right: -34, top: -22 }}><Disc kind={kind} size={168} /></View>
+      <Text style={{ fontFamily: TF.display, fontSize: 23, lineHeight: 26, letterSpacing: -0.7, color: g.ink }}>{title}</Text>
+      <Text style={{ fontFamily: TF.bodyMed, fontSize: 14, lineHeight: 19, color: g.soft, marginTop: 6 }}>{text}</Text>
+    </View>
+  );
+}
 
 /** Onboarding — artboard Onboarding.dc.html: two kinds of doors + interests picker. */
 export default function Onb() {
@@ -50,26 +60,14 @@ export default function Onb() {
 
         <Title {...marked(t('Ikki yoʻl, *bitta* kun'))} size={34} style={{ marginTop: 22 }} />
 
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-          <LinearGradient colors={[P.mocha2, P.mocha3]} start={S} end={E} style={{ flex: 1, height: 170, borderRadius: 26, padding: 16, overflow: 'hidden' }}>
-            <Orb size={120} from="#8A6143" to="#3A2A20" fade style={{ right: -26, top: -34 }} />
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 10.5, letterSpacing: 1.2, color: P.latte }}>{t('PREMIUM')}</Text>
-            <View style={{ flex: 1 }} />
-            <Text style={{ fontFamily: TF.display, fontSize: 21, lineHeight: 22, letterSpacing: -0.6, color: P.onDark }}>{t('Ustaga xat yozing')}</Text>
-            <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.onDark2, marginTop: 6 }}>{t('Tanlasa — bir kun yonida. Siz toʻlaysiz.')}</Text>
-          </LinearGradient>
-          <LinearGradient colors={[P.caramelA, P.caramelB]} start={S} end={E} style={{ flex: 1, height: 170, borderRadius: 26, padding: 16, overflow: 'hidden' }}>
-            <View pointerEvents="none" style={{ position: 'absolute', right: -30, top: -30, width: 120, height: 120, borderRadius: 32, borderWidth: 14, borderColor: 'rgba(255,255,255,.16)' }} />
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 10.5, letterSpacing: 1.2, color: P.walnut }}>{t('ISH KUNI')}</Text>
-            <View style={{ flex: 1 }} />
-            <Text style={{ fontFamily: TF.display, fontSize: 21, lineHeight: 22, letterSpacing: -0.6, color: P.ink }}>{t('Bir smena ishlang')}</Text>
-            <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.walnut, marginTop: 6 }}>{t('Kechqurun pul kartada. Sizga toʻlanadi.')}</Text>
-          </LinearGradient>
+        <View style={{ gap: 10, marginTop: 18 }}>
+          <Way kind="horizon" title={t('Ustaga xat yozing')} text={t('Tanlasa — bir kun yonida. Siz toʻlaysiz.')} />
+          <Way kind="bread" title={t('Bir smena ishlang')} text={t('Kechqurun pul kartada. Sizga toʻlanadi.')} />
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 26 }}>
           <Text style={{ fontFamily: TF.displaySemi, fontSize: 19, letterSpacing: -0.4, color: P.ink }}>{t('Sizni nima qiziqtiradi?')}</Text>
-          <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{t('{n} tanlandi', { n: picks.length })}</Text>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{t('{n} tanlandi', { n: picks.length })}</Text>
         </View>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
@@ -78,9 +76,8 @@ export default function Onb() {
             return (
               <Tap key={k} role="checkbox" selected={on} label={t(k)} onPress={() => toggle(k)} style={{
                 height: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 9,
-                backgroundColor: on ? P.ink : P.white, borderWidth: 1, borderColor: on ? P.ink : P.line,
+                backgroundColor: on ? P.ink : P.linen,
               }}>
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? P.latte : '#D8CBB9' }} />
                 <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: on ? P.onDark : P.ink }}>{t(k)}</Text>
               </Tap>
             );

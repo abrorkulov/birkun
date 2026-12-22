@@ -7,9 +7,11 @@ import * as Haptics from 'expo-haptics';
 import Animated, { Easing, FadeIn, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
 import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
-import { Grad, NoFace, Orb, YesFace } from '@/components/v3/premium/parts';
+import { Grad, NoFace, YesFace } from '@/components/v3/premium/parts';
 import { profName } from '@/components/v3/premium/helpers';
 import { dRom, hhmm, letterNo } from '@/lib/premium';
+import { discOf } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -114,11 +116,11 @@ export default function Reply() {
       <StatusBar style="dark" />
       <View style={{ paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconBtn icon="x" label={t('Yopish')} onPress={close} />
-        <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{dRom(at)} · {hhmm(at)}</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{dRom(at)} · {hhmm(at)}</Text>
       </View>
       <Animated.View entering={FadeIn.duration(300)} style={{ paddingHorizontal: 22, marginTop: 18 }}>
         <Text style={{ fontFamily: TF.display, fontSize: 36, letterSpacing: -1.4, color: P.ink }}>
-          {t('Javob')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('keldi')}</Text>
+          {t('Javob')} {t('keldi')}
         </Text>
         <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: TF.body, fontSize: 15, color: P.ink2 }}>{t('{m}dan', { m: D.master })}</Text>
       </Animated.View>
@@ -127,13 +129,12 @@ export default function Reply() {
         <Tap onPress={flip} disabled={flipped} scale={0.98} label={t('Kartani aylantiring')} style={{ width: cw, height: ch }}>
           <Animated.View style={[{ position: 'absolute', width: cw, height: ch, borderRadius: 34, overflow: 'hidden', backgroundColor: P.mocha3, backfaceVisibility: 'hidden', boxShadow: '0 30px 50px -26px rgba(46,33,26,.7)' }, front]}>
             <Grad />
-            <View style={{ position: 'absolute', right: -40, top: -26, width: 190, height: 190, borderRadius: 44, borderWidth: 22, borderColor: 'rgba(231,203,169,.07)' }} />
-            <Orb size={260} cx={0.3} cy={0.4} r={0.6} stops={[['rgba(181,118,74,.7)', 0], ['rgba(111,78,55,.35)', 0.6], ['rgba(111,78,55,0)', 1]]} style={{ position: 'absolute', left: -60, bottom: -60 }} />
+            <View style={{ position: 'absolute', left: (cw - 420) / 2, top: ch * 0.42 - 210, opacity: 0.16 }}><Disc kind={discOf(D.icon)} size={420} /></View>
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontFamily: TF.accent, fontSize: 140, lineHeight: 150, color: P.latte }}>?</Text>
+              <Text style={{ fontFamily: TF.displayMed, fontSize: 120.5, lineHeight: 150, color: P.latte }}>?</Text>
               <Text style={{ marginTop: 4, fontFamily: TF.bodySemi, fontSize: 16, color: P.onDark }}>{t('Kartani aylantiring')}</Text>
             </View>
-            <Text style={{ position: 'absolute', left: 0, right: 0, bottom: 22, textAlign: 'center', fontFamily: TF.mono, fontSize: 11, letterSpacing: 1.6, color: '#B9A48F' }}>
+            <Text style={{ position: 'absolute', left: 0, right: 0, bottom: 22, textAlign: 'center', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, letterSpacing: 0.2, color: '#B9A48F' }}>
               {`${t('XAT')} № ${letterNo(L.id)} · ${profName(t, D.prof).toUpperCase()}`}
             </Text>
           </Animated.View>

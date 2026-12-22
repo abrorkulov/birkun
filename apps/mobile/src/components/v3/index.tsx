@@ -11,7 +11,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { tap } from '@/lib/haptics';
-import { G, P, RR, TF } from '@/theme/v3';
+import { P, RR, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 
 const APress = Animated.createAnimatedComponent(Pressable);
@@ -41,21 +41,20 @@ export function Tap({ onPress, onLongPress, disabled, children, style, scale = 0
   );
 }
 
-/** Heading with one warm italic word: <Title a="Kashf" i="eting" /> or i first with iFirst. */
+/** Screen heading. `i` is the emphasised word of the copy; it only sets word order now. */
 export function Title({ a, i, b, size = 36, style, color = P.ink, iFirst }: {
   a?: string; i?: string; b?: string; size?: number; style?: StyleProp<TextStyle>; color?: string; iFirst?: boolean;
 }) {
-  const it = i ? <Text style={{ fontFamily: TF.accent, color: P.coffee, letterSpacing: 0, fontSize: size * 1.02 }}>{i}</Text> : null;
   return (
-    <Text accessibilityRole="header" style={[{ fontFamily: TF.display, fontSize: size, lineHeight: size * 1.02, letterSpacing: -size * 0.035, color }, style]}>
-      {iFirst ? it : null}{iFirst && a ? ' ' : ''}{a}{!iFirst && it ? ' ' : ''}{!iFirst ? it : null}{b ? ' ' + b : ''}
+    <Text accessibilityRole="header" style={[{ fontFamily: TF.display, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.035, color }, style]}>
+      {(iFirst ? [i, a, b] : [a, i, b]).filter(Boolean).join(' ')}
     </Text>
   );
 }
 
 /** Round icon button (44): white with hairline, or dark/glass on dark heroes. */
-export function IconBtn({ icon, onPress, label, tone = 'light', badge, size = 44, color }: {
-  icon: IconName; onPress: () => void; label: string; tone?: 'light' | 'dark' | 'glass' | 'cream'; badge?: number | boolean; size?: number; color?: string;
+export function IconBtn({ icon, onPress, label, tone = 'light', badge, size = 44, color, filled }: {
+  filled?: boolean; icon: IconName; onPress: () => void; label: string; tone?: 'light' | 'dark' | 'glass' | 'cream'; badge?: number | boolean; size?: number; color?: string;
 }) {
   const bg = tone === 'dark' ? P.ink : tone === 'glass' ? 'rgba(247,242,234,.12)' : tone === 'cream' ? P.onDark : P.white;
   const fg = color ?? (tone === 'dark' || tone === 'glass' ? P.onDark : P.ink);
@@ -64,7 +63,7 @@ export function IconBtn({ icon, onPress, label, tone = 'light', badge, size = 44
       width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center',
       boxShadow: tone === 'light' ? `0 1px 0 ${P.hairline}` : undefined,
     }}>
-      <Icon name={icon} size={Math.round(size * 0.43)} color={fg} />
+      <Icon name={icon} size={Math.round(size * 0.43)} color={fg} fill={filled ? fg : undefined} />
       {!!badge && (
         <View style={{ position: 'absolute', top: 7, right: 7, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: P.terra, alignItems: 'center', justifyContent: 'center' }}>
           {typeof badge === 'number' && <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, color: '#fff' }}>{badge > 9 ? '9+' : badge}</Text>}
@@ -205,7 +204,7 @@ export function Pill({ label, tone = 'linen', style }: { label: string; tone?: '
   const fg = tone === 'ink' || tone === 'terra' || tone === 'glass' ? P.onDark : P.ink;
   return (
     <View style={[{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: bg }, style]}>
-      <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.8, color: fg }}>{label}</Text>
+      <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: fg }}>{label}</Text>
     </View>
   );
 }
@@ -235,50 +234,6 @@ export function DayRing({ from, to, size = 92, stroke = 7, color = P.latte, trac
 
 /** "06:30" → 6.5 */
 export const hours = (t: string) => { const m = /(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) + Number(m[2]) / 60 : 0; };
-
-/**
- * Life card: the collectible card each door becomes — big profession word, italic subtitle,
- * prof chip, day ring and price. Premium = mocha, job = caramel.
- */
-export function LifeCard({ dark, prof, big, small, foot, price, from, to, onPress, width = 304, height = 340, label, right }: {
-  dark: boolean; prof: string; big: string; small?: string; foot?: string; price?: string; from?: string; to?: string;
-  onPress?: () => void; width?: number | `${number}%`; height?: number; label?: string; right?: ReactNode;
-}) {
-  const ink = dark ? P.onDark : P.ink;
-  const body = (
-    <View style={{ width, height, borderRadius: RR.hero, overflow: 'hidden', boxShadow: '0 30px 50px -24px rgba(46,33,26,.55)' }}>
-      <LinearGradient colors={G.card(dark)} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-      <View style={{ position: 'absolute', right: -60, bottom: -70, width: 260, height: 260, borderRadius: 130, overflow: 'hidden' }}>
-        <LinearGradient colors={dark ? [P.bronze, P.mocha2] : ['#F7E7D2', P.caramelB]} start={{ x: 0.3, y: 0.3 }} end={{ x: 0.9, y: 0.9 }} style={{ flex: 1 }} />
-      </View>
-      <View style={{ position: 'absolute', left: 24, top: 24 }}><Pill label={prof} tone={dark ? 'glass' : 'linen'} /></View>
-      {from && to && (
-        <View style={{ position: 'absolute', right: 20, top: 20 }}>
-          <DayRing from={hours(from)} to={hours(to)} color={dark ? P.latte : P.coffee} track={dark ? 'rgba(247,242,234,.14)' : 'rgba(46,33,26,.12)'}>
-            <Text style={{ fontFamily: TF.monoMed, fontSize: 12, color: ink }}>{from}</Text>
-            <Text style={{ fontFamily: TF.body, fontSize: 10, color: ink, opacity: 0.7 }}>{to}</Text>
-          </DayRing>
-        </View>
-      )}
-      <View style={{ position: 'absolute', left: 24, right: 24, top: height * 0.39 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 58, lineHeight: 56, letterSpacing: -2.6, color: ink }}>{big}</Text>
-        {!!small && <Text numberOfLines={1} style={{ fontFamily: TF.accent, fontSize: 28, lineHeight: 30, color: ink, opacity: 0.85 }}>{small}</Text>}
-      </View>
-      <View style={{ position: 'absolute', left: 24, right: 24, bottom: 22, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          {!!foot && <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: ink, opacity: 0.72 }}>{foot}</Text>}
-          {!!price && <Text numberOfLines={1} style={{ fontFamily: TF.displaySemi, fontSize: 22, color: ink }}>{price}</Text>}
-        </View>
-        {right ?? (onPress && (
-          <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: dark ? P.latte : P.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="arrow-up-right" size={20} color={dark ? P.ink : P.onDark} />
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-  return onPress ? <Tap onPress={onPress} label={label ?? big} scale={0.98}>{body}</Tap> : body;
-}
 
 /**
  * One line that shrinks to its box. adjustsFontSizeToFit does nothing on web, so the size comes from the measured width

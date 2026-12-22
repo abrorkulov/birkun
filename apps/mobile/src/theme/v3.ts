@@ -16,12 +16,12 @@ export const P = {
   meta: '#7A6555', // small meta text (passes 4.5:1 on bone)
   faint: '#B8A897', // disabled
 
-  coffee: '#6F4E37', // brand accent, italic words, active marks
+  coffee: '#6F4E37', // brand accent, active marks
   latte: '#E7CBA9', // highlight on dark, job accent
-  caramelA: '#EBD3B4', // job card gradient start
-  caramelB: '#D7B48C', // job card gradient end
-  mocha2: '#3A2A20', // premium card gradient start
-  mocha3: '#241912', // premium card gradient end
+  caramelA: '#EBD3B4', // light caramel
+  caramelB: '#D7B48C', // caramel
+  mocha2: '#3A2A20',
+  mocha3: '#241912',
   walnut: '#5A3E2C',
   bronze: '#8A6143',
   terra: '#B5764A', // new / unread only
@@ -38,39 +38,20 @@ export const TF = {
   displayX: 'Bricolage_800',
   displaySemi: 'Bricolage_600',
   displayMed: 'Bricolage_500',
-  accent: 'Instrument_400i', // one warm italic word per heading
-  accentRoman: 'Instrument_400',
   body: 'Inter_400',
   bodyMed: 'Inter_500',
   bodySemi: 'Inter_600',
   bodyBold: 'Inter_700',
-  mono: 'JetBrains_400', // times, prices in rows, serials
-  monoMed: 'JetBrains_500',
 } as const;
 
 /** Radii used across the design. */
 export const RR = { chip: 999, card: 24, cardLg: 30, hero: 34, field: 16, btn: 999, icon: 22 } as const;
 
-/** Gradients as [colors] for expo-linear-gradient (angle 160deg ≈ start {x:.2,y:0} end {x:.8,y:1}). */
+/** Flat grounds: premium = mocha, job = caramel. */
 export const G = {
-  premium: [P.mocha2, P.mocha3] as const,
-  job: [P.caramelA, P.caramelB] as const,
-  coffee: [P.mocha2, P.coffee] as const,
-  card: (dark: boolean) => (dark ? [P.mocha2, P.mocha3] as const : [P.caramelA, P.caramelB] as const),
+  premium: P.ink,
+  job: '#DDBE96',
+  coffee: P.coffee,
+  card: (dark: boolean): string => (dark ? P.ink : '#DDBE96'),
 };
 
-/** Text presets (the canvas' type scale). */
-export const TT = {
-  h1: { fontFamily: TF.display, fontSize: 36, lineHeight: 36, letterSpacing: -1.2, color: P.ink },
-  h2: { fontFamily: TF.display, fontSize: 30, lineHeight: 31, letterSpacing: -1, color: P.ink },
-  h3: { fontFamily: TF.displaySemi, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: P.ink },
-  big: { fontFamily: TF.display, fontSize: 58, lineHeight: 54, letterSpacing: -2.6 },
-  accent: { fontFamily: TF.accent, color: P.coffee, letterSpacing: 0 },
-  body: { fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink2 },
-  bodyStrong: { fontFamily: TF.bodySemi, fontSize: 15, color: P.ink },
-  small: { fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.ink2 },
-  meta: { fontFamily: TF.body, fontSize: 12, color: P.meta },
-  kicker: { fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.9, color: P.ink2 },
-  mono: { fontFamily: TF.mono, fontSize: 12, color: P.meta },
-  btn: { fontFamily: TF.bodySemi, fontSize: 16, color: P.onDark },
-} as const;

@@ -2,7 +2,6 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G as SvgG, Line, Path, RadialGradient, Rect, Stop, Text as SvgText, TextPath } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -16,8 +15,8 @@ import { iniOf } from './helpers';
 const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const;
 
 /** Diagonal gradient filling its parent. */
-export function Grad({ colors = G.premium, style }: { colors?: readonly [string, string, ...string[]]; style?: StyleProp<ViewStyle> }) {
-  return <LinearGradient pointerEvents="none" colors={colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[FILL, style]} />;
+export function Grad({ color = G.premium, style }: { color?: string; style?: StyleProp<ViewStyle> }) {
+  return <View pointerEvents="none" style={[FILL, { backgroundColor: color }, style]} />;
 }
 
 /** Soft radial ball (door hero, master portrait, flip card). */
@@ -85,9 +84,9 @@ export function Heart({ on, size = 20, color = P.ink }: { on: boolean; size?: nu
 /** Caramel coin with the person's initials. */
 export function Coin({ name, size = 48 }: { name: string; size?: number }) {
   return (
-    <LinearGradient colors={['#E7CBA9', '#B98A62']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ backgroundColor: P.latte, width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: TF.display, fontSize: size * 0.35, color: P.ink }}>{iniOf(name)}</Text>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -106,7 +105,7 @@ export function Quote({ label, quote, style }: { label: string; quote: string; s
   return (
     <View style={[{ backgroundColor: P.linen, borderRadius: 24, padding: 18, gap: 8 }, style]}>
       <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink2 }}>{label}</Text>
-      <Text style={{ fontFamily: TF.accent, fontSize: 24, lineHeight: 28, color: P.ink }}>{quote}</Text>
+      <Text style={{ fontFamily: TF.displayMed, fontSize: 20.5, lineHeight: 28, color: P.ink }}>{quote}</Text>
     </View>
   );
 }
@@ -133,7 +132,7 @@ export function CloseRow({ date }: { date?: string }) {
   return (
     <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <IconBtn icon="x" label={t('Yopish')} onPress={() => router.navigate('/mail')} />
-      {!!date && <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.ink2 }}>{date}</Text>}
+      {!!date && <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink2 }}>{date}</Text>}
     </View>
   );
 }
@@ -181,10 +180,10 @@ export function Stamp({ ring, mid, sub, size = 84, style }: { ring: string; mid:
         <Defs><Path id={id} d={`M ${c} ${c + r} A ${r} ${r} 0 1 1 ${c + 0.1} ${c + r}`} /></Defs>
         <Circle cx={c} cy={c} r={c - 1.5} stroke={P.coffee} strokeWidth={1.5} fill="none" />
         <Circle cx={c} cy={c} r={c - 18} stroke={P.coffee} strokeWidth={1} fill="none" />
-        <SvgText fill={P.coffee} fontSize={7.6} fontFamily={TF.mono} letterSpacing={1.1}><TextPath href={`#${id}`}>{ring}</TextPath></SvgText>
+        <SvgText fill={P.coffee} fontSize={7.6} fontFamily={TF.bodySemi} letterSpacing={0.6}><TextPath href={`#${id}`}>{ring}</TextPath></SvgText>
       </Svg>
-      <Text numberOfLines={1} style={{ fontFamily: TF.accent, fontSize: 16, lineHeight: 17, color: P.coffee }}>{mid}</Text>
-      <Text style={{ fontFamily: TF.mono, fontSize: 8, color: P.coffee }}>{sub}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: TF.displayMed, fontSize: 14, lineHeight: 17, color: P.coffee }}>{mid}</Text>
+      <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 8, color: P.coffee }}>{sub}</Text>
     </View>
   );
 }
@@ -233,7 +232,7 @@ export function YesFace({ l, name, style }: { l: Letter; name: string; style?: S
     <View style={[{ backgroundColor: P.white, borderRadius: 34, padding: 24, boxShadow: '0 30px 50px -30px rgba(46,33,26,.45)' }, style]}>
       <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: P.ink }}>
         <Icon name="check" size={14} color={P.latte} />
-        <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.8, color: P.onDark }}>{t('QABUL QILINDI')}</Text>
+        <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.onDark }}>{t('QABUL QILINDI')}</Text>
       </View>
       <Hand size={26} style={{ marginTop: 18 }}>{t('Hurmatli {n},', { n: name })}</Hand>
       <Text style={{ marginTop: 10, fontFamily: TF.body, fontSize: 16, lineHeight: 25, color: '#4E3D31' }}>{l.verdictBody || t('Xatingiz menga yoqdi. Sizni shu kuni kutaman.')}</Text>
@@ -245,7 +244,7 @@ export function YesFace({ l, name, style }: { l: Letter; name: string; style?: S
 
 /** Handwritten line in the accent italic. */
 export function Hand({ children, size = 26, style }: { children: string; size?: number; style?: StyleProp<TextStyle> }) {
-  return <Text style={[{ fontFamily: TF.accent, fontSize: size, lineHeight: size * 1.2, color: P.ink }, style]}>{children}</Text>;
+  return <Text style={[{ fontFamily: TF.displayMed, fontSize: size, lineHeight: size * 1.2, color: P.ink }, style]}>{children}</Text>;
 }
 
 /** Signature with the master's role in mono. */
@@ -253,7 +252,7 @@ export function Sign({ d, short }: { d: Door; short?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
       <Hand size={30} style={{ flexShrink: 0 }}>{d.sign}</Hand>
-      <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, textAlign: 'right', fontFamily: TF.mono, fontSize: 10, lineHeight: 14, letterSpacing: 0.4, color: P.meta, marginBottom: 5 }}>
+      <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, textAlign: 'right', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, lineHeight: 14, letterSpacing: 0.4, color: P.meta, marginBottom: 5 }}>
         {short ? d.signSub.split('·')[0].trim() : d.signSub}
       </Text>
     </View>
@@ -276,7 +275,7 @@ export function NoFace({ l, name, style, lines }: { l: Letter; name: string; sty
   return (
     <View style={[{ backgroundColor: P.white, borderRadius: 30, paddingTop: 20, paddingHorizontal: 22, paddingBottom: 16, boxShadow: '0 30px 50px -30px rgba(46,33,26,.45)' }, style]}>
       <View style={{ alignSelf: 'flex-start', height: 32, paddingHorizontal: 13, borderRadius: 16, justifyContent: 'center', backgroundColor: P.linen }}>
-        <Text style={{ fontFamily: TF.bodyBold, fontSize: 12, letterSpacing: 1, color: '#4E3D31' }}>{t('BU SAFAR EMAS')}</Text>
+        <Text style={{ fontFamily: TF.bodyBold, fontSize: 12, letterSpacing: 0.2, color: '#4E3D31' }}>{t('BU SAFAR EMAS')}</Text>
       </View>
       <Hand size={25} style={{ marginTop: 16 }}>{t('Aziz {n},', { n: name })}</Hand>
       <Text numberOfLines={lines} style={{ marginTop: 8, fontFamily: TF.body, fontSize: 15, lineHeight: 24, color: '#4E3D31' }}>

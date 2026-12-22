@@ -167,7 +167,7 @@ export default function LetterScreen() {
         </ScrollView>
 
         <View style={{ marginTop: 12, marginHorizontal: 22, borderRadius: 28, backgroundColor: P.white, padding: 18, boxShadow: `0 1px 0 ${P.hairline}` }}>
-          <Text style={{ fontFamily: TF.accent, fontSize: 24, lineHeight: 28, color: P.ink }}>{t('Hurmatli {m},', { m: S.master })}</Text>
+          <Text style={{ fontFamily: TF.displayMed, fontSize: 20.5, lineHeight: 28, color: P.ink }}>{t('Hurmatli {m},', { m: S.master })}</Text>
           <TextInput
             value={body}
             onChangeText={(v) => setDraftLetter(id, v)}
@@ -181,14 +181,14 @@ export default function LetterScreen() {
           />
           {!!ps && (
             <Tap onPress={() => toggleFlex(id)} label={t('P.S. qatorini olib tashlash')} style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: P.bone }}>
-              <Text style={{ flex: 1, fontFamily: TF.accent, fontSize: 16, lineHeight: 20, color: P.ink2 }}>{ps}</Text>
+              <Text style={{ flex: 1, fontFamily: TF.displayMed, fontSize: 14, lineHeight: 20, color: P.ink2 }}>{ps}</Text>
               <Icon name="x" size={14} color={P.meta} />
             </Tap>
           )}
           <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: P.lineSoft, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name="eye-off" size={14} color={P.meta} />
             <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Ismingiz usta tanlaguncha yashirin')}</Text>
-            <Text style={{ fontFamily: TF.mono, fontSize: 12, color: body.length > MAX - 100 ? P.terra : P.meta }}>{body.length}/{MAX}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: body.length > MAX - 100 ? P.terra : P.meta }}>{body.length}/{MAX}</Text>
           </View>
         </View>
 

@@ -1,9 +1,9 @@
 /**
- * Shared pieces of the start / auth / onboarding flow (R1): step bar, keypad, orb, brand mark.
+ * Shared pieces of the start / auth / onboarding flow (R1): step bar, keypad, brand mark.
  */
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/Icon';
 import { tap } from '@/lib/haptics';
 import { Tap } from '@/components/v3';
@@ -17,28 +17,6 @@ export function Brand({ size = 20, dot = true, text = 'birkun' }: { size?: numbe
     <Text accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: size, letterSpacing: -size * 0.03, color: P.ink }}>
       {text}{dot ? <Text style={{ color: P.terra }}>.</Text> : null}
     </Text>
-  );
-}
-
-/**
- * Soft radial "orb" used in the corner of dark cards: CSS radial-gradient(circle at 35% 35%, from, to 70%).
- * `fade` makes the outer colour transparent (glow on any background).
- */
-export function Orb({ size, from, to, style, fade }: { size: number; from: string; to: string; style?: StyleProp<ViewStyle>; fade?: boolean }) {
-  const id = 'orb' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  return (
-    <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
-      <Svg width={size} height={size}>
-        <Defs>
-          <RadialGradient id={id} cx="35%" cy="35%" r="92%" fx="35%" fy="35%">
-            <Stop offset="0" stopColor={from} />
-            <Stop offset="0.7" stopColor={to} stopOpacity={fade ? 0 : 1} />
-            <Stop offset="1" stopColor={to} stopOpacity={fade ? 0 : 1} />
-          </RadialGradient>
-        </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${id})`} />
-      </Svg>
-    </View>
   );
 }
 
@@ -125,5 +103,5 @@ export function Ghost({ icon, label, text = label, onPress, disabled, style }: {
 
 /** Small mono label (step counter, "TOSHKENT · 2026"). */
 export function Mono({ children, size = 12, color = P.meta, spacing = 0 }: { children: ReactNode; size?: number; color?: string; spacing?: number }) {
-  return <Text style={{ fontFamily: TF.mono, fontSize: size, letterSpacing: spacing, color }}>{children}</Text>;
+  return <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: size, letterSpacing: spacing, color }}>{children}</Text>;
 }

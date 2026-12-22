@@ -7,7 +7,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Chip, Empty, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { tap } from '@/lib/haptics';
 import { CITIES, SUGGEST, useRecent } from '@/lib/search';
-import { Count, Grad, Hit, Kicker, PAD, Ring, doorWords, priceShort } from '@/components/v3/discover/parts';
+import { Count, Hit, Kicker, PAD, doorWords, priceShort } from '@/components/v3/discover/parts';
 import { MAX, clearAll, useDiscover, useFilterTotal, usePrice } from '@/components/v3/discover/store';
 import { weekday } from '@/components/v3/discover/dates';
 import { useT } from '@/i18n';
@@ -15,6 +15,7 @@ import { useDoors } from '@/lib/queries';
 import type { Door } from '@/lib/types';
 import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
+import { Thumb } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 
 /** Qidiruv — live search with recent queries, highlighted matches and quick picks. */
@@ -117,7 +118,7 @@ export default function Results() {
           <Text accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 24, letterSpacing: -0.6, color: P.ink }}>
             {q || nFilters ? t('Natijalar') : t('Barcha eshiklar')}
           </Text>
-          <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>
             {doors.data ? `${pending ? '… ' : ''}${list.length} / ${total.data?.length ?? doors.data.length}` : ' '}
           </Text>
         </View>
@@ -177,13 +178,11 @@ function ResultRow({ d, q, first, onPress, i }: { d: Door; q: string; first: boo
     <Animated.View entering={FadeInDown.delay(Math.min(i, 6) * 30).duration(220)}>
       <Tap onPress={onPress} label={`${w.big} ${w.small}`} scale={0.99}
         style={{ minHeight: 72, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: P.lineSoft }}>
-        <Grad dark={dark} style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
-          <Ring d={d} size={28} stroke={3.5} />
-        </Grad>
+        <Thumb door={d} size={48} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text numberOfLines={1}>
             <Hit text={w.big} q={q} style={{ fontFamily: TF.displaySemi, fontSize: 16, color: P.ink }} />
-            <Text style={{ fontFamily: TF.accent, fontSize: 15, color: P.coffee }}>{' · '}{w.small}</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' · '}{w.small}</Text>
           </Text>
           <Text numberOfLines={1}>
             <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.dateLabel}{' · '}</Text>
@@ -192,7 +191,7 @@ function ResultRow({ d, q, first, onPress, i }: { d: Door; q: string; first: boo
         </View>
         <View style={{ alignItems: 'flex-end', gap: 3 }}>
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{priceShort(d, t)}</Text>
-          <Text style={{ fontFamily: TF.bodyBold, fontSize: 9.5, letterSpacing: 0.8, color: P.meta }}>{t(dark ? 'PREMIUM' : 'ISH KUNI')}</Text>
+          <Text style={{ fontFamily: TF.bodyBold, fontSize: 9.5, letterSpacing: 0.2, color: P.meta }}>{t(dark ? 'PREMIUM' : 'ISH KUNI')}</Text>
         </View>
       </Tap>
     </Animated.View>

@@ -12,13 +12,9 @@ export function useAppFonts() {
     [TF.displaySemi]: require('../../assets/fonts/BirKunDisplay-600.ttf'),
     [TF.display]: require('../../assets/fonts/BirKunDisplay-700.ttf'),
     [TF.displayX]: require('../../assets/fonts/BirKunDisplay-800.ttf'),
-    [TF.accent]: require('../../assets/fonts/BirKunAccent-Italic.ttf'),
-    [TF.accentRoman]: require('../../assets/fonts/BirKunAccent-Regular.ttf'),
     [TF.body]: Inter_400Regular,
     [TF.bodyMed]: Inter_500Medium,
     [TF.bodySemi]: Inter_600SemiBold,
     [TF.bodyBold]: Inter_700Bold,
-    [TF.mono]: require('../../assets/fonts/BirKunMono-400.ttf'),
-    [TF.monoMed]: require('../../assets/fonts/BirKunMono-500.ttf'),
   });
 }

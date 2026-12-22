@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, RefreshControl, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Line, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
@@ -33,8 +32,8 @@ export function useRefresh(...refetchers: (() => Promise<unknown>)[]) {
 }
 
 /** Diagonal gradient filling its parent. */
-export function Fill({ colors, locations }: { colors: readonly [string, string, ...string[]]; locations?: readonly [number, number, ...number[]] }) {
-  return <LinearGradient pointerEvents="none" colors={colors} locations={locations} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />;
+export function Fill({ color }: { color: string }) {
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: color }} />;
 }
 
 /** Header text: "Pasport · Tarix" on one line, or a small line over a title. */
@@ -52,7 +51,7 @@ export function Crumb({ top, title }: { top: string; title?: string }) {
 export function GroupLabel({ children, style, right }: { children: string; style?: StyleProp<ViewStyle>; right?: ReactNode }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 24, marginBottom: 10, marginHorizontal: PAD }, style]}>
-      <Text accessibilityRole="header" style={{ flexShrink: 1, fontFamily: TF.bodySemi, fontSize: 12, letterSpacing: 1.1, color: P.meta, textTransform: 'uppercase' }}>{children}</Text>
+      <Text accessibilityRole="header" style={{ flexShrink: 1, fontFamily: TF.bodySemi, fontSize: 12, letterSpacing: 0.2, color: P.meta, textTransform: 'uppercase' }}>{children}</Text>
       {right}
     </View>
   );
@@ -93,7 +92,7 @@ export function Avatar({ name, uri, size, ring }: { name: string; uri?: string |
   const inner = ring === undefined ? size : size - 12;
   const disc = (
     <View style={{ width: inner, height: inner, borderRadius: inner / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      <Fill colors={['#E7CBA9', '#B98A62']} />
+      <Fill color={P.latte} />
       {uri ? <Image source={{ uri }} style={{ width: inner, height: inner }} contentFit="cover" />
         : <Text style={{ fontFamily: TF.display, fontSize: inner * 0.36, letterSpacing: -0.5, color: P.ink }}>{initials(name) || 'B'}</Text>}
     </View>
@@ -116,7 +115,7 @@ export function DashLine({ color = P.line, vertical, style }: { color?: string; 
 export function MiniDay({ dark, letter, w = 42, h = 54 }: { dark: boolean; letter: string; w?: number; h?: number }) {
   return (
     <View style={{ width: w, height: h, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
-      <Fill colors={G.card(dark)} />
+      <Fill color={G.card(dark)} />
       <Text style={{ fontFamily: TF.display, fontSize: h * 0.4, color: dark ? P.latte : P.ink }}>{letter.charAt(0).toUpperCase()}</Text>
     </View>
   );
@@ -143,7 +142,7 @@ export function RoundStamp({ size = 96, ring, big, small, rotate = -8, color = P
       </Svg>
       <View style={{ width: core, height: core, borderRadius: core / 2, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: TF.display, fontSize: core * 0.31, letterSpacing: -0.6, color: P.latte }}>{big}</Text>
-        {!!small && <Text style={{ fontFamily: TF.accent, fontSize: core * 0.22, color: P.latte }}>{small}</Text>}
+        {!!small && <Text style={{ fontFamily: TF.displayMed, fontSize: core * 0.22, color: P.latte }}>{small}</Text>}
       </View>
     </View>
   );
@@ -154,8 +153,8 @@ export function BoxStamp({ title, sub, color = P.coffee, rotate = -5, size = 15 
   return (
     <View style={{ alignSelf: 'flex-start', padding: 3, borderWidth: 1.5, borderColor: color, borderRadius: 12, transform: [{ rotate: `${rotate}deg` }] }}>
       <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: color, borderRadius: 9, alignItems: 'center' }}>
-        <Text style={{ fontFamily: TF.monoMed, fontSize: size, letterSpacing: size * 0.14, color, textTransform: 'uppercase' }}>{title}</Text>
-        {!!sub && <Text style={{ marginTop: 2, fontFamily: TF.mono, fontSize: 10, color }}>{sub}</Text>}
+        <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: size, letterSpacing: size * 0.14, color, textTransform: 'uppercase' }}>{title}</Text>
+        {!!sub && <Text style={{ marginTop: 2, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, color }}>{sub}</Text>}
       </View>
     </View>
   );

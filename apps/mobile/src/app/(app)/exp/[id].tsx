@@ -1,13 +1,15 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Icon } from '@/components/Icon';
-import { Skeleton, Status, Tap, FitText } from '@/components/v3';
-import { Coin, Heart, Orb, Quote, SegRing, StatTile, StepBar } from '@/components/v3/premium/parts';
+import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { DoorHero } from '@/components/v3/disc/Disc';
+import { useFrame } from '@/lib/frame';
+import { Coin, Quote, StepBar } from '@/components/v3/premium/parts';
 import { daySpan, num1, profName, splitMs, useClock, useDates, useMoney } from '@/components/v3/premium/helpers';
 import { doorWords } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
@@ -15,11 +17,10 @@ import { useT } from '@/i18n';
 import { openMaps, shareText } from '@/lib/actions';
 import { useDoor, useLetters, useMe, useSaveToggle } from '@/lib/queries';
 
-const GLASS = 'rgba(247,242,234,.1)';
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** Story progress bars: the first one fills, a tap opens the door's story. */
-function StoryBars({ onPress }: { onPress: () => void }) {
+function StoryBars({ onPress, dark }: { onPress: () => void; dark: boolean }) {
   const t = useT();
   const still = useReducedMotion();
   const v = useSharedValue(still ? 1 : 0);
@@ -28,39 +29,11 @@ function StoryBars({ onPress }: { onPress: () => void }) {
   return (
     <Tap onPress={onPress} label={t('Eshik hikoyasini koʻrish')} scale={1} style={{ flexDirection: 'row', gap: 4, paddingVertical: 8 }}>
       {[0, 1, 2, 3].map((i) => (
-        <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(247,242,234,.3)', overflow: 'hidden' }}>
-          {i === 0 && <Animated.View style={[{ height: 3, backgroundColor: P.onDark }, a]} />}
+        <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: dark ? 'rgba(46,33,26,.2)' : 'rgba(255,246,230,.35)', overflow: 'hidden' }}>
+          {i === 0 && <Animated.View style={[{ height: 3, backgroundColor: dark ? P.ink : P.onDark }, a]} />}
         </View>
       ))}
     </Tap>
-  );
-}
-
-function GlassBtn({ children, label, onPress, light }: { children: ReactNode; label: string; onPress: () => void; light?: boolean }) {
-  return (
-    <Tap onPress={onPress} label={label} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: light ? P.bone : GLASS, alignItems: 'center', justifyContent: 'center' }}>
-      {children}
-    </Tap>
-  );
-}
-
-/** Clock face with the hours the door covers. */
-function DayClock({ from, to, start, end }: { from: number; to: number; start: string; end: string }) {
-  const t = useT();
-  const size = 132;
-  const lab = { position: 'absolute', fontFamily: TF.mono, fontSize: 10, color: '#B9A48F' } as const;
-  return (
-    <View style={{ width: size + 36, height: size + 36, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={`${start} – ${end}`}>
-      <Text style={[lab, { top: 0 }]}>00</Text>
-      <Text style={[lab, { right: 0 }]}>06</Text>
-      <Text style={[lab, { bottom: 0 }]}>12</Text>
-      <Text style={[lab, { left: 0 }]}>18</Text>
-      <SegRing size={size} stroke={10} track="rgba(247,242,234,.1)" segs={[{ from, to, color: P.latte }]}>
-        <Text style={{ fontFamily: TF.displaySemi, fontSize: 26, color: P.onDark, letterSpacing: -0.6 }}>{num1(to - from)}</Text>
-        <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark2, marginTop: -2 }}>{t('soat')}</Text>
-        <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.latte, marginTop: 4 }}>{start} – {end}</Text>
-      </SegRing>
-    </View>
   );
 }
 
@@ -81,7 +54,7 @@ function Deadline({ iso }: { iso: string }) {
         <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{dmLong(iso)}</Text>
       </View>
       {!closed && (
-        <Text style={{ fontFamily: TF.monoMed, fontSize: 13, color: P.ink }}>
+        <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 13, color: P.ink }}>
           {t('{d} k', { d })} · {pad2(h)}:{pad2(m)}:{pad2(s % 60)}
         </Text>
       )}
@@ -93,7 +66,7 @@ function ExpSkeleton() {
   const ins = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
-      <View style={{ height: ins.top + 383, backgroundColor: P.mocha3, padding: 22, justifyContent: 'flex-end', gap: 10 }}>
+      <View style={{ height: ins.top + 383, backgroundColor: P.ink, padding: 22, justifyContent: 'flex-end', gap: 10 }}>
         <Skeleton w={140} h={28} r={14} style={{ opacity: 0.25 }} />
         <Skeleton w={220} h={56} style={{ opacity: 0.25 }} />
       </View>
@@ -110,6 +83,7 @@ export default function Exp() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
   const ins = useSafeAreaInsets();
+  const { width: W } = useFrame();
   const money = useMoney();
   const dates = useDates();
   const door = useDoor(id);
@@ -151,31 +125,14 @@ export default function Exp() {
         style={{ backgroundColor: P.bone }}
       >
         {/* hero */}
-        <View style={{ height: top + 383, backgroundColor: P.mocha3, overflow: 'hidden' }}>
-          <Orb size={420} stops={[['#8A6143', 0], ['#3A2A20', 0.6], ['#241912', 0.75]]} style={{ position: 'absolute', left: -120, top: 150 }} />
-          <View style={{ position: 'absolute', left: 16, right: 16, top: top - 7 }}>
-            <StoryBars onPress={() => router.push(`/story/${S.id}`)} />
-          </View>
-          <View style={{ position: 'absolute', left: 16, right: 16, top: top + 15, flexDirection: 'row', justifyContent: 'space-between' }}>
-            <GlassBtn label={t('Orqaga')} onPress={back}><Icon name="arrow-left" size={18} color={P.onDark} /></GlassBtn>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <GlassBtn label={t('Ulashish')} onPress={share}><Icon name="share" size={18} color={P.onDark} /></GlassBtn>
-              <GlassBtn label={saved ? t('Saqlanganlardan olib tashlash') : t('Saqlash')} onPress={toggleSave} light={saved}>
-                <Heart on={saved} size={19} color={P.onDark} />
-              </GlassBtn>
-            </View>
-          </View>
-          <View style={{ position: 'absolute', right: 8, top: top + 63 }}>
-            <DayClock from={span.from} to={span.to} start={S.startTime} end={S.endTime} />
-          </View>
-          <View style={{ position: 'absolute', left: 22, right: 22, bottom: 40, gap: 8 }}>
-            <View style={{ alignSelf: 'flex-start', height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(247,242,234,.12)', justifyContent: 'center' }}>
-              <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.9, color: P.onDark }}>PREMIUM · {prof.toUpperCase()}</Text>
-            </View>
-            <FitText style={{ fontFamily: TF.display, fontSize: 66, lineHeight: 70, letterSpacing: -3.3, color: P.onDark }}>{big}</FitText>
-            {!!small && <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 26, lineHeight: 29, color: P.latte, marginTop: -6 }}>{small}</Text>}
-          </View>
-        </View>
+        <DoorHero door={S} big={big} small={small} width={W} top={top - 7} onBack={back}
+          line={`${S.dateFull} · ${S.startTime}–${S.endTime} · ${t('{n} soat', { n: num1(span.to - span.from) })}`}
+          actions={<>
+            <IconBtn icon="share" label={t('Ulashish')} onPress={share} />
+            <IconBtn icon="heart" label={saved ? t('Saqlanganlardan olib tashlash') : t('Saqlash')} onPress={toggleSave} color={saved ? P.terra : undefined} filled={saved} />
+          </>}>
+          <StoryBars onPress={() => router.push(`/story/${S.id}`)} dark={GROUND[discOf(S.icon)].ink === '#2B1A12'} />
+        </DoorHero>
 
         {/* sheet */}
         <View style={{ marginTop: -22, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: P.bone, paddingTop: 24, paddingHorizontal: 22 }}>
@@ -188,10 +145,13 @@ export default function Exp() {
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Profil')}</Text>
           </Tap>
 
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <StatTile value={String(S.letters)} label={t('xat keldi')} />
-            <StatTile value="1" label={t('oʻrin')} />
-            <StatTile value={String(S.dates.length)} label={t('sana')} dark />
+          <View style={{ flexDirection: 'row', marginTop: 18, marginBottom: 6 }}>
+            {([[S.letters, t('xat keldi')], [1, t('oʻrin')], [S.dates.length, t('sana')]] as const).map(([v, k], i) => (
+              <View key={k} style={{ flex: 1, paddingLeft: i ? 16 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: P.line }}>
+                <Text style={{ fontFamily: TF.display, fontSize: 28, letterSpacing: -0.9, color: P.ink }}>{v}</Text>
+                <Text style={{ fontFamily: TF.body, fontSize: 14, color: P.ink2 }}>{k}</Text>
+              </View>
+            ))}
           </View>
           {!!S.deadline && <Deadline iso={S.deadline} />}
 
@@ -201,7 +161,7 @@ export default function Exp() {
               <View style={{ flexShrink: 1, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: P.linen }}>
                 <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{mine}</Text>
               </View>
-              <LinearGradient colors={['#D8CBB9', '#6F4E37']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, minWidth: 16, height: 2, borderRadius: 1 }} />
+              <Icon name="arrow-right" size={18} color={P.meta} />
               <View style={{ flexShrink: 1, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: P.ink }}>
                 <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.onDark }}>{prof}</Text>
               </View>
@@ -212,7 +172,7 @@ export default function Exp() {
           <View style={{ gap: 6 }}>
             {S.plan.map((p, i) => (
               <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: P.white }}>
-                <Text style={{ width: 44, fontFamily: TF.mono, fontSize: 13, lineHeight: 19, color: P.coffee }}>{p.t}</Text>
+                <Text style={{ width: 44, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 13, lineHeight: 19, color: P.coffee }}>{p.t}</Text>
                 <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, lineHeight: 19, color: P.ink }}>{p.n}</Text>
               </View>
             ))}

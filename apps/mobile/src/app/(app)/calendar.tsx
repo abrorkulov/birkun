@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { Btn, IconBtn, Pill, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { matches } from '@/lib/search';
-import { Grad, Kicker, PAD, Ring, doorWords, priceShort } from '@/components/v3/discover/parts';
+import { Grad, Kicker, PAD, doorWords, priceShort } from '@/components/v3/discover/parts';
 import { inPrice, usePrice } from '@/components/v3/discover/store';
 import { dayOf, dayTitle, isoOf, monthGrid, monthName, packLanes, span, ticketIso, weekHead } from '@/components/v3/discover/dates';
 import { useT } from '@/i18n';
@@ -15,6 +15,7 @@ import { useDoors, useTickets } from '@/lib/queries';
 import type { Door, Ticket } from '@/lib/types';
 import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
+import { Thumb } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 
 /** Taqvim — a month of doors: dots per day, the chosen day on a 24-hour ribbon, your ticket days ringed. */
@@ -92,7 +93,7 @@ export default function Calendar() {
         <View style={{ marginTop: 14, marginHorizontal: PAD - 6, padding: 6, borderRadius: 26, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
           <View style={{ flexDirection: 'row' }}>
             {weekHead(lang).map((h, i) => (
-              <Text key={h + i} style={{ width: (cell * 7 - 0) / 7, textAlign: 'center', paddingVertical: 8, fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.6, color: i > 4 ? P.terra : P.meta }}>{h}</Text>
+              <Text key={h + i} style={{ width: (cell * 7 - 0) / 7, textAlign: 'center', paddingVertical: 8, fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: i > 4 ? P.terra : P.meta }}>{h}</Text>
             ))}
           </View>
           {doors.isLoading ? (
@@ -138,7 +139,7 @@ export default function Calendar() {
           <Animated.View key={sel} entering={FadeIn.duration(200)} style={{ paddingHorizontal: PAD, marginTop: 26, gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
               <Text accessibilityRole="header" style={{ flex: 1, fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink }}>{dayTitle(lang, dayOf(sel))}</Text>
-              <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{t('{n} ta eshik', { n: dayDoors.length })}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{t('{n} ta eshik', { n: dayDoors.length })}</Text>
             </View>
 
             {mine.get(sel) && <MyDay tk={mine.get(sel)!} />}
@@ -212,7 +213,7 @@ function Ribbon({ doors, width }: { doors: Door[]; width: number }) {
       </View>
       <View style={{ height: 16, marginTop: 4 }}>
         {[0, 6, 12, 18, 24].map((h) => (
-          <Text key={h} style={{ position: 'absolute', left: Math.min(Math.max(x(h) - 12, 0), width - 26), width: 26, textAlign: h === 0 ? 'left' : h === 24 ? 'right' : 'center', fontFamily: TF.mono, fontSize: 10, color: P.meta }}>
+          <Text key={h} style={{ position: 'absolute', left: Math.min(Math.max(x(h) - 12, 0), width - 26), width: 26, textAlign: h === 0 ? 'left' : h === 24 ? 'right' : 'center', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, color: P.meta }}>
             {String(h).padStart(2, '0')}
           </Text>
         ))}
@@ -224,18 +225,15 @@ function Ribbon({ doors, width }: { doors: Door[]; width: number }) {
 function DayRow({ d, first, i }: { d: Door; first: boolean; i: number }) {
   const t = useT();
   const w = doorWords(d, t);
-  const dark = d.type === 'premium';
   return (
     <Animated.View entering={FadeInDown.delay(i * 30).duration(220)}>
       <Tap onPress={() => router.push(w.href)} label={`${w.big} ${w.small}`} scale={0.99}
         style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: P.lineSoft }}>
-        <Grad dark={dark} style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
-          <Ring d={d} size={28} stroke={3.5} />
-        </Grad>
+        <Thumb door={d} size={46} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={1}>
             <Text style={{ fontFamily: TF.displaySemi, fontSize: 16, color: P.ink }}>{w.big}</Text>
-            <Text style={{ fontFamily: TF.accent, fontSize: 14, color: P.coffee }}>{' '}{w.small}</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 14, color: P.coffee }}>{' '}{w.small}</Text>
           </Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.startTime}–{d.endTime} · {d.place}</Text>
         </View>

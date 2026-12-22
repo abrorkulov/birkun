@@ -140,7 +140,7 @@ export default function Reg() {
 
         <View style={{ marginTop: 26, padding: 20, borderRadius: 26, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontFamily: TF.mono, fontSize: 20, color: P.meta }}>+998</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 20, color: P.meta }}>+998</Text>
             {/* real input for paste / autofill / caret; our own keypad replaces the system one */}
             <TextInput
               value={fmtPhone(phone)}
@@ -187,7 +187,7 @@ export default function Reg() {
               placeholder="DOST-…"
               placeholderTextColor={P.faint}
               selectionColor={P.coffee}
-              style={{ flex: 1, minWidth: 0, height: 44, padding: 0, fontFamily: TF.monoMed, fontSize: 16, letterSpacing: 1, color: P.ink, outlineStyle: 'none' } as object}
+              style={{ flex: 1, minWidth: 0, height: 44, padding: 0, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 16, letterSpacing: 0.2, color: P.ink, outlineStyle: 'none' } as object}
             />
             <Tap onPress={() => { setShowInvite(false); setInvite(''); setTyping(false); }} label={t('Bekor qilish')} style={{ height: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Bekor qilish')}</Text>

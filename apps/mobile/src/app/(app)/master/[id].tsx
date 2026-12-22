@@ -83,7 +83,7 @@ export default function Master() {
           </Tap>
         </View>
       }>
-        <Text style={{ textAlign: 'center', fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1.4, color: P.meta }}>{t('USTA PROFILI')}</Text>
+        <Text style={{ textAlign: 'center', fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.meta }}>{t('USTA PROFILI')}</Text>
       </Header>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 150 }} showsVerticalScrollIndicator={false}
@@ -97,9 +97,9 @@ export default function Master() {
               <Icon name="shield-check" size={16} color={P.latte} />
             </View>
           </Animated.View>
-          <Text style={{ marginTop: 16, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1.4, color: P.coffee }}>{`${profName(t, d.prof)} · ${d.city ? d.city.charAt(0) + d.city.slice(1).toLowerCase() : ''}`.toUpperCase()}</Text>
+          <Text style={{ marginTop: 16, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.coffee }}>{`${profName(t, d.prof)} · ${d.city ? d.city.charAt(0) + d.city.slice(1).toLowerCase() : ''}`.toUpperCase()}</Text>
           <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: TF.display, fontSize: 34, lineHeight: 38, letterSpacing: -1.2, color: P.ink }}>{d.master}</Text>
-          {!!d.masterSub && <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: TF.accent, fontSize: 19, lineHeight: 24, color: P.ink2 }}>{d.masterSub}</Text>}
+          {!!d.masterSub && <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: TF.displayMed, fontSize: 16.5, lineHeight: 24, color: P.ink2 }}>{d.masterSub}</Text>}
         </View>
 
         <View style={{ marginTop: 20, flexDirection: 'row', gap: 8 }}>
@@ -120,16 +120,16 @@ export default function Master() {
         <View style={{ marginTop: 22, borderRadius: 28, padding: 18, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Text style={{ fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink }}>
-              {t('Ustaning')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('kuni')}</Text>
+              {t('Ustaning')} {t('kuni')}
             </Text>
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{d.startTime} — {d.endTime}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{d.startTime} — {d.endTime}</Text>
           </View>
           <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View accessible accessibilityRole="image" accessibilityLabel={`${t('24 soatlik kun')}: ${segs.map((s) => `${s.at} ${s.n}`).join(', ')}`}>
               <SegRing size={136} stroke={14} track={P.lineSoft} segs={segs.map((s, i) => ({ from: s.from, to: s.to, color: seg < 0 || i === seg ? SEG[i % SEG.length] : PALE[i % PALE.length] }))}>
                 <Animated.View key={seg} entering={FadeIn.duration(200)} style={{ alignItems: 'center', paddingHorizontal: 18 }}>
                   <Text style={{ fontFamily: TF.display, fontSize: 18, color: P.ink }}>{dur(cur ? cur.to - cur.from : total)}</Text>
-                  <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.meta }}>{cur ? `${cur.at}–${cur.till}` : `${d.startTime}–${d.endTime}`}</Text>
+                  <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, color: P.meta }}>{cur ? `${cur.at}–${cur.till}` : `${d.startTime}–${d.endTime}`}</Text>
                 </Animated.View>
               </SegRing>
             </View>
@@ -138,7 +138,7 @@ export default function Master() {
                 <Tap key={i} onPress={() => setSeg(i === seg ? -1 : i)} label={`${s.at} ${s.n}`} selected={i === seg} scale={0.99}
                   style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: i === seg ? P.linen : 'transparent' }}>
                   <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SEG[i % SEG.length] }} />
-                  <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{s.at}</Text>
+                  <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{s.at}</Text>
                   <Text numberOfLines={2} style={{ flex: 1, fontFamily: i === seg ? TF.bodySemi : TF.body, fontSize: 12, lineHeight: 15, color: P.ink }}>{s.n}</Text>
                 </Tap>
               ))}

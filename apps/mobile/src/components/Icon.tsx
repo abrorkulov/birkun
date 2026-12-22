@@ -30,9 +30,9 @@ const MAP: Record<string, LucideIcon> = {
 
 export type IconName = keyof typeof MAP | (string & {});
 
-export function Icon({ name, size = 18, color = P.ink, strokeWidth = 1.75 }: {
-  name: IconName; size?: number; color?: string; strokeWidth?: number;
+export function Icon({ name, size = 18, color = P.ink, strokeWidth = 1.75, fill = 'none' }: {
+  name: IconName; size?: number; color?: string; strokeWidth?: number; fill?: string;
 }) {
   const Cmp = MAP[name] ?? Info;
-  return <Cmp size={size} color={color} strokeWidth={strokeWidth} />;
+  return <Cmp size={size} color={color} strokeWidth={strokeWidth} fill={fill} />;
 }

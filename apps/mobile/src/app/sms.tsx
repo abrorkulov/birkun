@@ -186,7 +186,7 @@ export default function Sms() {
         {!!devCode && !tg && !busy && !done && (
           <Tap onPress={() => typeDigits(devCode, [])} label={t('Test kodi: {c}', { c: devCode })}
             style={{ alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 18, backgroundColor: P.linen }}>
-            <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.walnut }}>{t('Test kodi: {c}', { c: devCode })} · {t('qoʻyish')}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.walnut }}>{t('Test kodi: {c}', { c: devCode })} · {t('qoʻyish')}</Text>
           </Tap>
         )}
       </ScrollView>

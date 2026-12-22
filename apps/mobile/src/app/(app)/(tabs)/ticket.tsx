@@ -48,9 +48,9 @@ export default function Tickets() {
       <StatusBar style="dark" />
       <View style={{ paddingTop: 8, paddingHorizontal: 22, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: TF.display, fontSize: 34, lineHeight: 40, letterSpacing: -1.2, color: P.ink }}>
-          {head}<Text style={{ fontFamily: TF.accent, fontSize: 35, letterSpacing: 0, color: P.coffee }}>{tail}</Text>
+          {head}<Text style={{ fontFamily: TF.displayMed, fontSize: 30, letterSpacing: 0, color: P.coffee }}>{tail}</Text>
         </Text>
-        <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{t(MONTHS[m.m])} {m.y}</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{t(MONTHS[m.m])} {m.y}</Text>
         <IconBtn icon="circle-help" size={38} onPress={() => router.push('/how')} label={t('Qanday ishlaydi')} />
       </View>
       <Segmented
@@ -121,12 +121,12 @@ function PastCard({ tk, memory }: { tk: Ticket; memory: boolean }) {
     <View style={{ backgroundColor: P.linen, borderRadius: 24, overflow: 'hidden' }}>
       <Tap onPress={() => openTicket(tk)} label={d.title} scale={0.985} style={{ padding: 16, paddingBottom: 12, flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.9, color: P.ink2 }}>{d.prof}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.ink2 }}>{d.prof}</Text>
           <FitText style={{ fontFamily: TF.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.9, color: off ? P.meta : P.ink }}>{bigWord(d)}</FitText>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{[d.master, cityName(d.city)].filter(Boolean).join(' · ')}</Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 8 }}>
-          <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{(tk.dateLabel || d.dateLabel).replace(/^[^,]*,\s*/, '')}</Text>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{(tk.dateLabel || d.dateLabel).replace(/^[^,]*,\s*/, '')}</Text>
           <View style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, borderWidth: 1, borderColor: P.caramelB, justifyContent: 'center' }}>
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{pill}</Text>
           </View>

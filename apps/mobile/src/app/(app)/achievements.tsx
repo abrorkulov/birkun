@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
@@ -23,7 +22,7 @@ function Emblem({ b, size }: { b: Badge; size: number }) {
       width: size, height: size, borderRadius: size / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
       backgroundColor: b.got ? (latte ? P.latte : P.ink) : 'transparent', borderWidth: b.got ? 0 : 1, borderStyle: 'dashed', borderColor: P.faint,
     }}>
-      {b.got && !latte && <Fill colors={G.premium} />}
+      {b.got && !latte && <Fill color={G.premium} />}
       <Icon name={b.icon} size={size * 0.4} color={b.got ? (latte ? P.ink : P.latte) : P.meta} />
     </View>
   );
@@ -58,7 +57,7 @@ export default function Achievements() {
       <StatusBar style="dark" />
       <Header right={!loading && !failed ? (
         <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: P.linen, justifyContent: 'center' }}>
-          <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.walnut }}>{a.earned} / {a.badges.length}</Text>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.walnut }}>{a.earned} / {a.badges.length}</Text>
         </View>
       ) : undefined}>
         {!!me.data?.name && <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{[me.data.name, me.data.surname].filter(Boolean).join(' ')}</Text>}
@@ -78,24 +77,24 @@ export default function Achievements() {
           refreshControl={<RefreshControl refreshing={all.some((q) => q.isRefetching)} onRefresh={refetch} tintColor={P.coffee} colors={[P.coffee]} />}
         >
           <Animated.View entering={FadeInDown.duration(280)} style={{ borderRadius: 26, overflow: 'hidden', padding: 20, gap: 16, boxShadow: '0 24px 40px -26px rgba(46,33,26,.7)' }}>
-            <Fill colors={G.premium} />
+            <Fill color={G.premium} />
             <View pointerEvents="none" style={{ position: 'absolute', left: 126, top: -36, width: 260, height: 260, borderRadius: 130, borderWidth: 28, borderColor: 'rgba(231,203,169,.08)' }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
               <DayRing from={0} to={Math.max(0.4, k * 24)} size={70} stroke={5}>
                 <Text style={{ fontFamily: TF.display, fontSize: 25, lineHeight: 28, color: P.onDark }}>{a.level}</Text>
-                <Text style={{ fontFamily: TF.bodyBold, fontSize: 8, letterSpacing: 0.8, color: P.onDark2 }}>{t('DARAJA')}</Text>
+                <Text style={{ fontFamily: TF.bodyBold, fontSize: 8, letterSpacing: 0.2, color: P.onDark2 }}>{t('DARAJA')}</Text>
               </DayRing>
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 29, lineHeight: 34, letterSpacing: -1.2, color: P.onDark }}>{t(a.name)}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 17, lineHeight: 21, color: P.latte }}>{sum}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 14.5, lineHeight: 21, color: P.latte }}>{sum}</Text>
               </View>
             </View>
             <View style={{ gap: 9 }}>
               <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(247,242,234,.16)', overflow: 'hidden' }}>
-                <LinearGradient colors={['#C8A27C', P.latte]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${Math.max(2, Math.round(k * 100))}%`, height: 8, borderRadius: 4 }} />
+                <View style={{ backgroundColor: P.latte, width: `${Math.max(2, Math.round(k * 100))}%`, height: 8, borderRadius: 4 }} />
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <Text numberOfLines={1} style={{ flexShrink: 0, fontFamily: TF.mono, fontSize: 12, color: P.latte }}>{a.next ? `${a.xp} / ${a.next.at}` : a.xp} XP</Text>
+                <Text numberOfLines={1} style={{ flexShrink: 0, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.latte }}>{a.next ? `${a.xp} / ${a.next.at}` : a.xp} XP</Text>
                 <Text numberOfLines={2} style={{ flexShrink: 1, textAlign: 'right', fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.onDark2 }}>
                   {a.next ? (<>{t('{n}-daraja', { n: a.next.level })} · <Text style={{ fontFamily: TF.bodyBold, color: P.onDark }}>{t(a.next.name)}</Text> — {t('yana {n}', { n: a.next.at - a.xp })}</>) : t('Eng yuqori daraja')}
                 </Text>
@@ -105,7 +104,7 @@ export default function Achievements() {
 
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 20, marginBottom: 12 }}>
             <Text accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.7, color: P.ink }}>
-              {n1}<Text style={{ fontFamily: TF.accent, fontSize: 20.5, letterSpacing: 0, color: P.coffee }}>{n2}</Text>
+              {n1}<Text style={{ fontFamily: TF.displayMed, fontSize: 17.5, letterSpacing: 0, color: P.coffee }}>{n2}</Text>
             </Text>
             <Text style={{ fontFamily: TF.body, fontSize: 13, color: P.meta }}>{t('bosing — tafsilot')}</Text>
           </View>
@@ -131,7 +130,7 @@ export default function Achievements() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <Text numberOfLines={2} style={{ flex: 1, fontFamily: TF.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.7, color: P.ink }}>{t(sel.name)}</Text>
               <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: P.linen, justifyContent: 'center' }}>
-                <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.walnut }}>+{sel.xp} XP</Text>
+                <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.walnut }}>+{sel.xp} XP</Text>
               </View>
             </View>
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.coffee }}>

@@ -16,7 +16,7 @@ const TABS: { name: string; icon: IconName; label: string }[] = [
   { name: 'profile', icon: 'user', label: 'Siz' },
 ];
 
-/** Floating mocha pill; the current tab is a cream capsule with its label, the others are icons with dot badges. */
+/** Docked bar with a label under every icon; the current tab is ink, the rest are muted. */
 function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const ins = useSafeAreaInsets();
   const t = useT();
@@ -29,27 +29,22 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
     profile: (me?.unreadChat ?? 0) > 0,
   };
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingBottom: Math.max(ins.bottom, 12) + 12 }}>
-      <View style={{
-        height: 64, borderRadius: 32, backgroundColor: P.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
-        paddingHorizontal: 8, boxShadow: '0 20px 40px -18px rgba(46,33,26,.7)',
-      }}>
-        {TABS.map((tb) => {
-          const idx = state.routes.findIndex((r) => r.name === tb.name);
-          const on = state.index === idx;
-          return (
-            <Tap key={tb.name} role="tab" selected={on} label={t(tb.label)} scale={0.92}
-              onPress={() => { if (idx >= 0 && !on) navigateToTab(state.routes[idx].key); }}
-              style={on
-                ? { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: P.onDark, flexDirection: 'row', alignItems: 'center', gap: 8 }
-                : { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={tb.icon} size={on ? 18 : 20} color={on ? P.ink : P.onDark3} strokeWidth={on ? 2 : 1.8} />
-              {on && <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{t(tb.label)}</Text>}
-              {!on && badge[tb.name] && <View style={{ position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: P.terra, borderWidth: 1.5, borderColor: P.ink }} />}
-            </Tap>
-          );
-        })}
-      </View>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', paddingTop: 8, paddingHorizontal: 6, paddingBottom: Math.max(ins.bottom, 8), backgroundColor: P.bone, borderTopWidth: 1, borderTopColor: P.line }}>
+      {TABS.map((tb) => {
+        const idx = state.routes.findIndex((r) => r.name === tb.name);
+        const on = state.index === idx;
+        return (
+          <Tap key={tb.name} role="tab" selected={on} label={t(tb.label)} scale={0.94}
+            onPress={() => { if (idx >= 0 && !on) navigateToTab(state.routes[idx].key); }}
+            style={{ flex: 1, height: 50, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            <View>
+              <Icon name={tb.icon} size={23} color={on ? P.ink : P.meta} strokeWidth={on ? 2.3 : 1.7} />
+              {!on && badge[tb.name] && <View style={{ position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: P.terra, borderWidth: 2, borderColor: P.bone }} />}
+            </View>
+            <Text numberOfLines={1} style={{ fontFamily: on ? TF.bodyBold : TF.bodyMed, fontSize: 11, color: on ? P.ink : P.meta }}>{t(tb.label)}</Text>
+          </Tap>
+        );
+      })}
     </View>
   );
 }

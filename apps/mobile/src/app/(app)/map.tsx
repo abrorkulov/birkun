@@ -6,12 +6,13 @@ import Animated, { FadeIn, FadeInDown, FadeOutDown, ZoomIn } from 'react-native-
 import Svg, { Circle, Ellipse, G as SvgG, Path, Text as SvgText } from 'react-native-svg';
 import { Icon } from '@/components/Icon';
 import { IconBtn, Segmented, Status, Tap } from '@/components/v3';
-import { Count, Grad, Heart, PAD, Ring, doorWords, pricePin, priceShort } from '@/components/v3/discover/parts';
+import { Count, Heart, PAD, doorWords, pricePin, priceShort } from '@/components/v3/discover/parts';
 import { useDiscover, useFilterTotal } from '@/components/v3/discover/store';
 import { VB, isLocal, pins, zoneOf } from '@/components/v3/discover/geo';
 import { useT } from '@/i18n';
 import { useFrame } from '@/lib/frame';
 import type { Door } from '@/lib/types';
+import { Thumb } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 
 /** Xarita — the filtered doors on a drawn map of Tashkent; doors in other cities wait in a chip. */
@@ -100,7 +101,7 @@ export default function MapScreen() {
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 12.5, color: P.onDark }}>
               {awayNames.slice(0, 2).join(', ')}{awayNames.length > 2 ? ` · ${t('yana {n}', { n: awayNames.length - 2 })}` : ''}
             </Text>
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.onDark3 }}>{away.length}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.onDark3 }}>{away.length}</Text>
           </Tap>
         )}
       </View>
@@ -134,19 +135,16 @@ function Legend({ color, label }: { color: string; label: string }) {
 function Picked({ d, bottom }: { d: Door; bottom: number }) {
   const t = useT();
   const w = doorWords(d, t);
-  const dark = d.type === 'premium';
   return (
     <Animated.View entering={FadeInDown.duration(240)} exiting={FadeOutDown.duration(160)} style={{ position: 'absolute', left: PAD, right: PAD, bottom }}>
       <Tap onPress={() => router.push(w.href)} label={`${w.big} ${w.small}`} scale={0.985}
         style={{ borderRadius: 28, backgroundColor: P.white, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: '0 18px 36px -12px rgba(46,33,26,.35)' }}>
-        <Grad dark={dark} style={{ width: 78, height: 88, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
-          <Ring d={d} size={44} stroke={4.5} />
-        </Grad>
+        <Thumb door={d} size={76} />
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.8, color: P.meta }}>{zoneOf(d).toUpperCase()}</Text>
+          <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: P.meta }}>{zoneOf(d).toUpperCase()}</Text>
           <Text numberOfLines={1}>
             <Text style={{ fontFamily: TF.displaySemi, fontSize: 18, color: P.ink }}>{w.big}</Text>
-            <Text style={{ fontFamily: TF.accent, fontSize: 15, color: P.coffee }}>{' '}{w.small}</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' '}{w.small}</Text>
           </Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.dateLabel} · {d.startTime}–{d.endTime}</Text>
           <Text style={{ fontFamily: TF.displaySemi, fontSize: 16, color: P.ink, marginTop: 2 }}>{priceShort(d, t)}</Text>
@@ -166,7 +164,7 @@ function Picked({ d, bottom }: { d: Door; bottom: number }) {
 /** A quiet sketch of the city: the canals, the ring road, a few radials, parks and district names. */
 function Town() {
   const road = P.white;
-  const label = { fontFamily: TF.bodySemi, fontSize: 9.5, letterSpacing: 1.2 } as const;
+  const label = { fontFamily: TF.bodySemi, fontSize: 9.5, letterSpacing: 0.2 } as const;
   return (
     <SvgG>
       <Path d="M0 0H390V844H0Z" fill={P.linen} />

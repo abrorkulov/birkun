@@ -1,6 +1,5 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, G as SvgG, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { hours, Tap } from '@/components/v3';
 import { G, P, TF } from '@/theme/v3';
@@ -8,10 +7,8 @@ import { useT } from '@/i18n';
 import type { Door, Ticket } from '@/lib/types';
 import { bigWord, shiftWindow, smallWord, split, uzDay, uzParts, WD } from './helpers';
 
-/** Absolute gradient fill (160°, the canvas' card angle). */
-export const Fill = ({ colors }: { colors: readonly [string, string, ...string[]] }) => (
-  <LinearGradient pointerEvents="none" colors={colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
-);
+/** Absolute flat fill. */
+export const Fill = ({ color }: { color: string }) => <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color }]} />;
 
 /** Radial glow on a solid ground. */
 export const Glow = ({ color = '#5A3E2C', ground = P.mocha3, cy = '38%' }: { color?: string; ground?: string; cy?: string }) => (
@@ -55,14 +52,14 @@ export function PassCard({ tk, now, onPress }: { tk: Ticket; now: number; onPres
   return (
     <Tap onPress={onPress} label={`${d.title}, ${when}`} scale={0.98} style={{ borderRadius: 26, boxShadow: '0 18px 30px -20px rgba(46,33,26,.6)' }}>
       <View style={{ height: 140, borderRadius: 26, overflow: 'hidden', flexDirection: 'row' }}>
-        <Fill colors={G.card(dark)} />
+        <Fill color={G.card(dark)} />
         <View style={{ flex: 1, paddingLeft: 18, paddingRight: 10, paddingVertical: 16, justifyContent: 'space-between' }}>
-          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.9, color: acc }}>{dark ? 'PREMIUM' : t('ISH KUNI')} · {d.prof}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: acc }}>{dark ? 'PREMIUM' : t('ISH KUNI')} · {d.prof}</Text>
           <View>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 34, lineHeight: 38, letterSpacing: -1.4, color: ink }}>{bigWord(d)}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: TF.accent, fontSize: 16, lineHeight: 20, color: acc }}>{smallWord(d)}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: TF.displayMed, fontSize: 14, lineHeight: 20, color: acc }}>{smallWord(d)}</Text>
           </View>
-          <Text numberOfLines={1} style={{ fontFamily: TF.mono, fontSize: 12, color: dark ? P.onDark2 : '#4E3D31' }}>{when}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: dark ? P.onDark2 : '#4E3D31' }}>{when}</Text>
         </View>
         <Dash vertical color={dark ? 'rgba(247,242,234,.28)' : 'rgba(46,33,26,.3)'} style={{ marginVertical: 16 }} />
         <View style={{ width: 100, alignItems: 'center', justifyContent: 'center' }}>
@@ -76,7 +73,7 @@ export function PassCard({ tk, now, onPress }: { tk: Ticket; now: number; onPres
             <Text style={{ fontFamily: TF.bodyBold, fontSize: 12, color: ink }}>{days ? t('kun') : left.h ? t('soat') : t('daqiqa')}</Text>
             {(days > 0 || left.h > 0) && (
               <View style={{ marginTop: 8, paddingHorizontal: 9, height: 26, justifyContent: 'center', borderRadius: 13, backgroundColor: dark ? 'rgba(247,242,234,.14)' : 'rgba(255,255,255,.4)' }}>
-                <Text style={{ fontFamily: TF.monoMed, fontSize: 11, color: ink }}>{days ? t('+{n} soat', { n: left.h }) : t('+{n} daq', { n: left.m })}</Text>
+                <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 11, color: ink }}>{days ? t('+{n} soat', { n: left.h }) : t('+{n} daq', { n: left.m })}</Text>
               </View>
             )}
           </>)}
@@ -121,7 +118,7 @@ export function WeekStrip({ tickets, now, onOpen }: { tickets: Ticket[]; now: nu
           const fg = dark ? P.onDark : P.ink;
           const cell = (
             <View style={{ height: 62, borderRadius: 16, overflow: 'hidden', alignItems: 'center', paddingTop: 9, gap: 3, borderWidth: i === 0 ? 1.5 : 0, borderColor: P.ink }}>
-              {tk && <Fill colors={dark ? [P.ink, P.ink] : G.job} />}
+              {tk && <Fill color={dark ? P.ink : G.job} />}
               <Text style={{ fontFamily: TF.bodyMed, fontSize: 10, color: tk ? fg : P.meta }}>{t(WD[p.wd])}</Text>
               <Text style={{ fontFamily: TF.display, fontSize: 15, lineHeight: 19, color: fg }}>{p.d}</Text>
               {tk && <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: dark ? P.latte : P.ink }} />}
@@ -151,7 +148,7 @@ export function PlanTrack({ d }: { d: Door }) {
     <View style={{ backgroundColor: P.white, borderRadius: 24, padding: 16, gap: 12, boxShadow: `0 1px 0 ${P.hairline}` }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ fontFamily: TF.displaySemi, fontSize: 15, color: P.ink }}>{t('Smena chizigʻi')}</Text>
-        <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>00 · 06 · 12 · 18 · 24</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>00 · 06 · 12 · 18 · 24</Text>
       </View>
       <View style={{ height: 34, borderRadius: 10, backgroundColor: P.linen, overflow: 'hidden' }}>
         {[25, 50, 75].map((x) => <View key={x} style={{ position: 'absolute', left: `${x}%`, top: 0, bottom: 0, width: 1, backgroundColor: P.line }} />)}
@@ -165,7 +162,7 @@ export function PlanTrack({ d }: { d: Door }) {
         {d.plan.map((p, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: SEG[i % SEG.length] }} />
-            <Text style={{ width: 42, fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{p.t}</Text>
+            <Text style={{ width: 42, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{p.t}</Text>
             <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 13, lineHeight: 17, color: P.ink }}>{p.n}</Text>
           </View>
         ))}

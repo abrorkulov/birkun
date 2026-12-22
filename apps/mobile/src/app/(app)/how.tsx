@@ -13,8 +13,8 @@ import { useT } from '@/i18n';
 type T = ReturnType<typeof useT>;
 
 const ART = { width: 112, height: 124, alignItems: 'center' as const, justifyContent: 'center' as const };
-const mono = (size: number, color: string = P.ink) => ({ fontFamily: TF.mono, fontSize: size, color });
-const serif = (size: number, color: string = P.coffee) => ({ fontFamily: TF.accent, fontSize: size, color });
+const mono = (size: number, color: string = P.ink) => ({ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: size, color });
+const serif = (size: number, color: string = P.coffee) => ({ fontFamily: TF.displayMed, fontSize: size, color });
 
 /* ---------- step pictures (decorative) ---------- */
 
@@ -22,10 +22,10 @@ function DoorCard({ t }: { t: T }) {
   return (
     <View style={ART}>
       <View style={{ position: 'absolute', width: 92, height: 112, borderRadius: 16, overflow: 'hidden', transform: [{ rotate: '8deg' }, { translateX: 8 }] }}>
-        <Fill colors={G.job} />
+        <Fill color={G.job} />
       </View>
       <View style={{ width: 92, height: 112, borderRadius: 16, overflow: 'hidden', padding: 9, justifyContent: 'space-between', transform: [{ rotate: '-4deg' }] }}>
-        <Fill colors={G.premium} />
+        <Fill color={G.premium} />
         <Text style={mono(7, P.latte)}>PREMIUM</Text>
         <View>
           <Text style={serif(13, P.latte)}>{t('bir kun')}</Text>
@@ -63,13 +63,13 @@ function ReplyFlip({ t, open, onFlip }: { t: T; open: boolean; onFlip: () => voi
   return (
     <Tap onPress={flip} label={open ? t('Javob kartasini yopish') : t('Javob kartasini ochish')} scale={0.96} style={ART}>
       <Animated.View style={[face, front]}>
-        <Fill colors={G.premium} />
+        <Fill color={G.premium} />
         <Text style={{ fontFamily: TF.display, fontSize: 40, color: P.latte }}>?</Text>
-        <Text style={[mono(7, P.onDark2), { position: 'absolute', bottom: 10, letterSpacing: 1 }]}>{t('BOSING')}</Text>
+        <Text style={[mono(7, P.onDark2), { position: 'absolute', bottom: 10, letterSpacing: 0.2 }]}>{t('BOSING')}</Text>
       </Animated.View>
       <Animated.View style={[face, back, { backgroundColor: '#FBF6EE', borderWidth: 1, borderColor: P.line }]}>
         <Text style={[serif(18, P.ink), { textAlign: 'center', paddingHorizontal: 6, lineHeight: 20 }]}>{t('Ha! kutaman')}</Text>
-        <Text style={[mono(7, P.coffee), { position: 'absolute', bottom: 10, letterSpacing: 1 }]}>R. ALIYEV</Text>
+        <Text style={[mono(7, P.coffee), { position: 'absolute', bottom: 10, letterSpacing: 0.2 }]}>R. ALIYEV</Text>
       </Animated.View>
     </Tap>
   );
@@ -79,7 +79,7 @@ function TicketStub({ day, city, time }: { day: string; city: string; time: stri
   return (
     <View style={ART}>
       <View style={{ width: 108, height: 78, borderRadius: 14, overflow: 'hidden', paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'space-between', transform: [{ rotate: '-4deg' }], boxShadow: '0 10px 20px -10px rgba(46,33,26,.5)' }}>
-        <Fill colors={G.premium} />
+        <Fill color={G.premium} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text numberOfLines={1} style={[mono(8, P.latte), { letterSpacing: 0.5 }]}>{day}</Text>
           <Text style={[mono(8, P.latte), { letterSpacing: 0.5 }]}>{city}</Text>
@@ -133,8 +133,8 @@ function PaySlip({ t }: { t: T }) {
           </View>
         ))}
         <View style={{ marginTop: 3, paddingTop: 3, borderTopWidth: 1, borderStyle: 'dashed', borderColor: '#C9B6A2', flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text numberOfLines={1} style={{ fontFamily: TF.monoMed, fontSize: 10, color: P.ink, flexShrink: 1 }}>{t('Jami')}</Text>
-          <Text style={{ fontFamily: TF.monoMed, fontSize: 10, color: P.ink }}>249 000</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 10, color: P.ink, flexShrink: 1 }}>{t('Jami')}</Text>
+          <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 10, color: P.ink }}>249 000</Text>
         </View>
       </View>
     </View>
@@ -256,7 +256,7 @@ export default function How() {
                 <Text style={{ fontFamily: m.big ? TF.bodyBold : TF.bodyMed, fontSize: 14, color: P.ink }}>{m.t}</Text>
                 <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{m.d}</Text>
               </View>
-              <Text style={{ fontFamily: TF.monoMed, fontSize: m.big ? 16 : 14, color: m.ink ?? P.ink }}>{m.v}</Text>
+              <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: m.big ? 16 : 14, color: m.ink ?? P.ink }}>{m.v}</Text>
             </View>
           ))}
         </View>

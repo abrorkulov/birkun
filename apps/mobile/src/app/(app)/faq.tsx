@@ -52,7 +52,7 @@ function Item({ x, q, on, first, cat, onToggle }: { x: Q; q: string; on: boolean
           <DashLine color={P.line} />
           {vote === 0 ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ flex: 1, fontFamily: TF.accent, fontSize: 15, color: P.meta }}>{t('Yordam berdimi?')}</Text>
+              <Text style={{ flex: 1, fontFamily: TF.displayMed, fontSize: 13, color: P.meta }}>{t('Yordam berdimi?')}</Text>
               {[t('Ha'), t('Yoʻq')].map((l, i) => (
                 <Tap key={l} onPress={() => setVote(i === 0 ? 1 : 2)} label={l}
                   style={{ height: 36, minWidth: 56, borderRadius: 18, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: P.line }}>
@@ -61,10 +61,10 @@ function Item({ x, q, on, first, cat, onToggle }: { x: Q; q: string; on: boolean
               ))}
             </View>
           ) : vote === 1 ? (
-            <Text style={{ fontFamily: TF.accent, fontSize: 15, color: P.coffee }}>{t('Rahmat — bilib turamiz.')}</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{t('Rahmat — bilib turamiz.')}</Text>
           ) : (
             <View style={{ gap: 10 }}>
-              <Text style={{ fontFamily: TF.accent, fontSize: 15, color: P.meta }}>{t('Kechirasiz. Odam bilan gaplashing:')}</Text>
+              <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.meta }}>{t('Kechirasiz. Odam bilan gaplashing:')}</Text>
               <Btn kind="outline" label={t('Kotibiyatga yozish')} icon="message-circle" height={44} onPress={() => router.push('/chat')} showArrow={false} />
             </View>
           )}
@@ -125,7 +125,7 @@ export default function Faq() {
               <Tap key={g} onPress={() => setGroup(i)} role="tab" selected={on} label={g}
                 style={{ flexGrow: 1, paddingHorizontal: 10, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4, backgroundColor: on ? P.white : 'transparent', boxShadow: on ? '0 1px 3px rgba(46,33,26,.12)' : undefined }}>
                 <Text numberOfLines={1} style={{ fontFamily: on ? TF.bodySemi : TF.bodyMed, fontSize: 12, color: on ? P.ink : P.ink2 }}>{g}</Text>
-                {!!q && <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.meta }}>{count(i)}</Text>}
+                {!!q && <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, color: P.meta }}>{count(i)}</Text>}
               </Tap>
             );
           })}
@@ -141,26 +141,26 @@ export default function Faq() {
           </Animated.View>
         ) : (
           <Animated.View entering={FadeIn.duration(200)} style={{ marginTop: 16, marginHorizontal: PAD, padding: 22, borderRadius: 24, backgroundColor: P.white, alignItems: 'center', gap: 12 }}>
-            <Text style={{ fontFamily: TF.accent, fontSize: 19, color: P.ink }}>{t('Bunday savol hali yoʻq')}</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 16.5, color: P.ink }}>{t('Bunday savol hali yoʻq')}</Text>
             <Btn kind="outline" label={t('Savolni kotibiyatga yuborish')} icon="send" height={46} onPress={() => router.push('/chat')} showArrow={false} />
           </Animated.View>
         )}
 
         {/* live person */}
         <View style={{ marginTop: 22, marginHorizontal: PAD, borderRadius: 26, overflow: 'hidden', padding: 18, gap: 14 }}>
-          <Fill colors={G.premium} />
+          <Fill color={G.premium} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: P.latte }}>
               <Text style={{ fontFamily: TF.display, fontSize: 22, color: P.ink }}>b.</Text>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1.2, color: P.latte }}>{t('TIRIK ODAM BILAN')}</Text>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, color: P.latte }}>{t('TIRIK ODAM BILAN')}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#8DBF8B' }} />
                 <Text style={{ fontFamily: TF.bodyMed, fontSize: 14, color: P.onDark }}>{t('Kotibiyat · onlayn')}</Text>
               </View>
             </View>
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.onDark3 }}>{PHONE_TEXT}</Text>
+            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.onDark3 }}>{PHONE_TEXT}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Btn kind="latte" label={t('Chatga yozish')} icon="message-circle" height={48} onPress={() => router.push('/chat')} style={{ flex: 1 }} showArrow={false} />

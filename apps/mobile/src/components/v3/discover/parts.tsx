@@ -1,7 +1,6 @@
-/** Shared pieces of the discovery screens: gradient tile, day ring, heart, highlighted text, snackbar. */
+/** Shared pieces of the discovery screens: day ring, heart, highlighted text, snackbar. */
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Heart as HeartIcon } from 'lucide-react-native';
@@ -34,18 +33,10 @@ export const priceShort = (d: Pick<Door, 'type' | 'amount'>, t: T) => (d.type ==
 export const pricePin = (d: Pick<Door, 'type' | 'amount'>, t: T) =>
   d.type === 'premium' ? t('{n} mln', { n: dec(d.amount) }) : d.amount < 1e6 ? t('+{n} ming', { n: fmt(d.amount / 1000) }) : t('+{n} mln', { n: dec(d.amount) });
 
-export const START = { x: 0.2, y: 0 };
-export const END = { x: 0.8, y: 1 };
-const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const;
 
-/** Mocha (premium) / caramel (job) gradient block. */
-export function Grad({ dark, colors, style, children }: { dark: boolean; colors?: readonly [string, string]; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
-  return (
-    <View style={[{ overflow: 'hidden' }, style]}>
-      <LinearGradient colors={colors ?? G.card(dark)} start={START} end={END} style={FILL} />
-      {children}
-    </View>
-  );
+/** Mocha (premium) / caramel (job) flat block. */
+export function Grad({ dark, color, style, children }: { dark: boolean; color?: string; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  return <View style={[{ overflow: 'hidden', backgroundColor: color ?? G.card(dark) }, style]}>{children}</View>;
 }
 
 /** Day ring of a door in the right colours for its card. */
@@ -94,7 +85,7 @@ export function Hit({ text, q, style }: { text: string; q: string; style?: Style
 export const has = (text: string, q: string) => !!q && text.toLowerCase().includes(q.toLowerCase());
 
 export function Kicker({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text numberOfLines={1} style={[{ fontFamily: TF.bodyBold, fontSize: 12, letterSpacing: 0.96, color: P.meta }, style]}>{children}</Text>;
+  return <Text numberOfLines={1} style={[{ fontFamily: TF.bodyBold, fontSize: 12, letterSpacing: 0.2, color: P.meta }, style]}>{children}</Text>;
 }
 
 /** Filter count bubble on a round button. */

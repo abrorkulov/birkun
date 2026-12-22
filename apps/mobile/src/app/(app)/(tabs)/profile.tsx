@@ -11,6 +11,8 @@ import { Card, IconBtn, Row, Skeleton, Status, Tap, Title } from '@/components/v
 import { Avatar, Fill, GroupLabel, levelOf, PAD, short, useRefresh } from '@/components/v3/profile/kit';
 import { bigWord } from '@/components/v3/work/helpers';
 import { fitSize } from '@/components/v3/auth/words';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Disc';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -179,9 +181,9 @@ export default function Profile() {
         {u.unreadChat > 0 && !!lastAdmin && (
           <Animated.View entering={FadeInDown.duration(240)} style={{ marginTop: 12, marginHorizontal: PAD }}>
             <Tap onPress={() => router.push('/chat')} label={t('Kotibiyatdan yangi javob')} style={{ borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-              <Fill colors={G.job} />
+              <Fill color={G.job} />
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: TF.accent, fontSize: 20, color: P.latte }}>b.</Text>
+                <Text style={{ fontFamily: TF.displayMed, fontSize: 17, color: P.latte }}>b.</Text>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.walnut }}>{t('Kotibiyatdan yangi javob')}</Text>
@@ -205,7 +207,7 @@ export default function Profile() {
           <Icon name="log-out" size={17} color={P.ink} />
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{t('Hisobdan chiqish')}</Text>
         </Tap>
-        <Text style={{ marginTop: 16, textAlign: 'center', fontFamily: TF.mono, fontSize: 11, color: P.meta }}>
+        <Text style={{ marginTop: 16, textAlign: 'center', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>
           {t('Aʼzo № {n} · {city} · {y} yildan', { n: memberNo(u.phone), city: t(u.city || 'Toshkent'), y: new Date(u.createdAt).getFullYear() })}
         </Text>
       </ScrollView>
@@ -220,22 +222,22 @@ function Fan({ pages, w, t }: { pages: Ticket[]; w: number; t: ReturnType<typeof
   const step = Math.min(92, (w - 54 - 8 - 100) / 2);
   const slotLeft = shown.length === 3 ? w - 54 : shown.length * step + 24;
   const dashed = { position: 'absolute', top: 18, height: 142, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: P.onDark3, alignItems: 'center', justifyContent: 'center', gap: 4 } as const;
-  const jobs = shown.filter((x) => x.kind === 'job').map((x) => x.id);
   return (
     <View style={{ height: 184, marginTop: 18, marginHorizontal: PAD }}>
       {shown.map((x, i) => {
-        const second = x.kind === 'job' && jobs.indexOf(x.id) === 1; // two caramel pages in a row would blur together
-        const dark = x.kind === 'premium' || second;
+        const kind = discOf(x.door.icon);
+        const g = GROUND[kind];
         return (
           <Animated.View key={x.id} entering={FadeInDown.delay(i * 70).duration(300)} style={{ position: 'absolute', left: i * step, top: FAN[i].top }}>
             <View style={{ transform: [{ rotate: FAN[i].r }] }}>
               <Tap onPress={() => router.push(`/${x.kind === 'premium' ? 'pticket' : 'jticket'}/${x.id}`)} label={`${bigWord(x.door)} · ${x.dateLabel}`}
                 style={{ width: 100, height: 150, borderRadius: 20, overflow: 'hidden', padding: 12, justifyContent: 'space-between', boxShadow: '0 16px 26px -16px rgba(46,33,26,.6)' }}>
-                <Fill colors={second ? ['#8A6143', '#5A3E2C'] : G.card(x.kind === 'premium')} />
-                <Text numberOfLines={2} style={{ fontFamily: TF.bodyBold, fontSize: 9, letterSpacing: 0.7, color: second ? '#F3DDBF' : dark ? P.latte : P.walnut, textTransform: 'uppercase' }}>
+                <Fill color={g.bg} />
+                <View style={{ position: 'absolute', right: -16, top: 44 }}><Disc kind={kind} size={80} /></View>
+                <Text numberOfLines={2} style={{ fontFamily: TF.bodyBold, fontSize: 10, lineHeight: 13, color: g.ink }}>
                   {x.status === 'active' ? `${t('Kutmoqda')}\n${x.dateLabel}` : x.dateLabel}
                 </Text>
-                <Text numberOfLines={1} style={{ fontFamily: TF.display, fontSize: fitSize(t(bigWord(x.door)), 70, 18), letterSpacing: -0.4, color: dark ? P.onDark : P.ink }}>{t(bigWord(x.door))}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: TF.display, fontSize: fitSize(t(bigWord(x.door)), 70, 18), letterSpacing: -0.4, color: g.ink }}>{t(bigWord(x.door))}</Text>
               </Tap>
             </View>
           </Animated.View>
@@ -244,7 +246,7 @@ function Fan({ pages, w, t }: { pages: Ticket[]; w: number; t: ReturnType<typeof
       {more > 0 ? (
         <Tap onPress={() => router.push('/history')} label={t('Hammasi')} style={[dashed, { left: slotLeft, width: 54 }]}>
           <Text style={{ fontFamily: TF.displayMed, fontSize: 20, color: P.coffee }}>+</Text>
-          <Text style={{ fontFamily: TF.monoMed, fontSize: 12, color: P.ink }}>{more}</Text>
+          <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink }}>{more}</Text>
         </Tap>
       ) : (
         <Tap onPress={() => router.navigate('/catalog')} label={t('Yangi hayot tanlash')} style={[dashed, { left: slotLeft, right: 0 }]}>

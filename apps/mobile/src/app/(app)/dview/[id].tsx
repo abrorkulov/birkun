@@ -52,7 +52,7 @@ export default function DView() {
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
       <StatusBar style="dark" />
-      <Header right={<Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{`№ ${id.slice(-6).toUpperCase()}`}</Text>}>
+      <Header right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{`№ ${id.slice(-6).toUpperCase()}`}</Text>}>
         <Crumb top={t('Soʻrovlar')} />
       </Header>
       <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: BAR_SPACE + (st?.open ? 60 : 10) }} showsVerticalScrollIndicator={false}>
@@ -69,7 +69,7 @@ export default function DView() {
         ) : (<>
           {/* title + stamp */}
           <Animated.View entering={FadeInDown.duration(240)} style={{ marginTop: 18, marginHorizontal: PAD, gap: 10 }}>
-            <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1.2, color: P.meta }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, color: P.meta }}>
               {`${t(d.kind).toUpperCase()} · ${dshort(d.createdAt, t).toUpperCase()}`}
             </Text>
             <Text style={{ fontFamily: TF.display, fontSize: d.title.length > 26 ? 27 : 32, lineHeight: d.title.length > 26 ? 31 : 35, letterSpacing: -0.9, color: P.ink }}>{d.title}</Text>
@@ -96,13 +96,13 @@ export default function DView() {
             return (
               <Animated.View entering={FadeInDown.delay(60).duration(240)}
                 style={{ marginTop: 18, marginHorizontal: PAD, borderRadius: 26, overflow: 'hidden', padding: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-                <Fill colors={G.premium} />
+                <Fill color={G.premium} />
                 <Ring size={76} stroke={4} value={left / H24} color={P.latte} track="rgba(231,203,169,.18)">
-                  <Text style={{ fontFamily: TF.monoMed, fontSize: 16, color: P.onDark }}>{`${h}:${String(m).padStart(2, '0')}`}</Text>
+                  <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 16, color: P.onDark }}>{`${h}:${String(m).padStart(2, '0')}`}</Text>
                   <Text style={{ fontFamily: TF.body, fontSize: 10, color: P.onDark2 }}>{t('qoldi')}</Text>
                 </Ring>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1.2, color: P.latte }}>{t('24 SOATLIK KAFOLAT')}</Text>
+                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, color: P.latte }}>{t('24 SOATLIK KAFOLAT')}</Text>
                   <Text style={{ fontFamily: TF.displayMed, fontSize: 17, lineHeight: 22, color: P.onDark }}>
                     {left ? t('Kotibiyat arizangizni 24 soat ichida koʻrib chiqadi.') : t('Muddat oʻtdi — kotibiyat tez orada javob beradi.')}
                   </Text>
@@ -124,7 +124,7 @@ export default function DView() {
                     {(!end || st.open) && <View style={{ position: 'absolute', top: 18, bottom: 0, width: 1, backgroundColor: P.line }} />}
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2, paddingBottom: end && !st.open ? 0 : 16 }}>
-                    <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{l.at}</Text>
+                    <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{l.at}</Text>
                     <Text style={{ fontFamily: end ? TF.bodySemi : TF.body, fontSize: 14, lineHeight: 20, color: P.ink }}>{t(l.t)}</Text>
                   </View>
                 </View>
@@ -135,7 +135,7 @@ export default function DView() {
                 <View style={{ width: 16, alignItems: 'center' }}>
                   <View style={{ width: 10, height: 10, marginTop: 4, borderRadius: 5, borderWidth: 1.5, borderColor: P.terra }} />
                 </View>
-                <Text style={{ flex: 1, fontFamily: TF.accent, fontSize: 15, color: P.meta }}>{t('Kotibiyat qarori kutilmoqda…')}</Text>
+                <Text style={{ flex: 1, fontFamily: TF.displayMed, fontSize: 13, color: P.meta }}>{t('Kotibiyat qarori kutilmoqda…')}</Text>
               </View>
             )}
           </View>
@@ -143,14 +143,14 @@ export default function DView() {
           {/* the user's words */}
           <GroupLabel style={{ marginTop: 26 }}>{t('Siz yozdingiz')}</GroupLabel>
           <View style={{ marginHorizontal: PAD, borderRadius: 24, backgroundColor: P.linen, padding: 18, gap: 14 }}>
-            <Text style={{ fontFamily: TF.accent, fontSize: 19, lineHeight: 26, color: P.ink }}>“{d.text}”</Text>
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 16.5, lineHeight: 26, color: P.ink }}>“{d.text}”</Text>
             {!!d.attachment && (
               <Tap onPress={() => setView(d.attachment ?? null)} label={t('Rasmni koʻrish')} scale={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Image source={{ uri: d.attachment }} style={{ width: 64, height: 64, borderRadius: 14 }} contentFit="cover" />
                 <View style={{ flex: 1, gap: 3 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Icon name="paperclip" size={13} color={P.meta} />
-                    <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1, color: P.meta }}>{t('ILOVA')}</Text>
+                    <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, color: P.meta }}>{t('ILOVA')}</Text>
                   </View>
                   <Text style={{ fontFamily: TF.body, fontSize: 14, color: P.ink2 }}>{t('Kattalashtirish uchun bosing')}</Text>
                 </View>

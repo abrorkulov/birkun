@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { DayRing, Empty, Header, Segmented, Skeleton, Status, Tap, hours } from '@/components/v3';
-import { Blink, Coin, Grad, Orb } from '@/components/v3/premium/parts';
+import { Blink, Coin, Grad } from '@/components/v3/premium/parts';
 import { iniOf, profName, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
 import { dRom, letterNo } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
@@ -36,14 +36,14 @@ function Envelope({ l }: { l: Letter }) {
           <Path d={`M0 178 ${w * 0.37} 96M${w} 178 ${w * 0.63} 96`} stroke="rgba(231,203,169,.08)" fill="none" />
         </Svg>
       </View>
-      <Text style={{ position: 'absolute', left: 18, top: 16, fontFamily: TF.mono, fontSize: 11, color: '#B9A48F' }}>{l.decidedAt ? dRom(new Date(l.decidedAt)) : ''}</Text>
+      <Text style={{ position: 'absolute', left: 18, top: 16, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: '#B9A48F' }}>{l.decidedAt ? dRom(new Date(l.decidedAt)) : ''}</Text>
       <View style={{ position: 'absolute', right: 16, top: 12, width: 34, height: 40, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(231,203,169,.4)', alignItems: 'center', justifyContent: 'center' }}>
         <DayRing from={from} to={end > from ? end : end + 24} size={22} stroke={3} />
       </View>
       <Animated.View style={[{ position: 'absolute', top: 54, left: w / 2 - 28, width: 56, height: 56 }, breathe]}>
-        <Orb size={56} cx={0.4} cy={0.35} r={0.7} stops={[['#D29468', 0], ['#B5764A', 0.55], ['#8E5634', 1]]} />
+        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: P.terra }} />
         <View style={{ position: 'absolute', left: 8, top: 8, width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(247,242,234,.45)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: TF.accent, fontSize: 19, color: P.onDark }}>{iniOf(d.master)}</Text>
+          <Text style={{ fontFamily: TF.displayMed, fontSize: 16.5, color: P.onDark }}>{iniOf(d.master)}</Text>
         </View>
       </Animated.View>
       <View style={{ position: 'absolute', left: 18, right: 16, bottom: 14, flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
@@ -101,7 +101,7 @@ function SentCard({ l, now }: { l: Letter; now: number }) {
           <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{l.door.master}</Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Xat № {n}', { n: letterNo(l.id) })} · {profName(t, l.door.prof)}</Text>
         </View>
-        <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{D.dm(l.createdAt)}</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{D.dm(l.createdAt)}</Text>
       </View>
       <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Blink ms={800}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: P.coffee }} /></Blink>
@@ -145,7 +145,7 @@ export default function Letters() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <Text style={{ fontFamily: TF.display, fontSize: 34, letterSpacing: -1.3, color: P.ink }}>
-            {head}<Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{tail}</Text>
+            {head}{tail}
           </Text>
           {unopened.length > 0 && (
             <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: `0 1px 0 ${P.hairline}` }}>
@@ -172,7 +172,7 @@ export default function Letters() {
           ) : (
             <View style={{ marginTop: 16, gap: 10 }}>
               {unopened.map((l) => <Envelope key={l.id} l={l} />)}
-              {opened.length > 0 && <Text style={{ marginTop: 8, fontFamily: TF.bodySemi, fontSize: 12, letterSpacing: 0.6, color: P.meta }}>{t('OCHILGAN')}</Text>}
+              {opened.length > 0 && <Text style={{ marginTop: 8, fontFamily: TF.bodySemi, fontSize: 12, letterSpacing: 0.2, color: P.meta }}>{t('OCHILGAN')}</Text>}
               {opened.map((l) => <OpenedRow key={l.id} l={l} />)}
               <Text style={{ marginTop: 10, textAlign: 'center', fontFamily: TF.body, fontSize: 13, color: P.meta }}>{t('Javob tanlov tugagach bir kun ichida keladi')}</Text>
             </View>

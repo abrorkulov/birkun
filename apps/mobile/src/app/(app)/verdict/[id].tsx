@@ -43,8 +43,8 @@ function Similar({ door }: { door: Door }) {
         return (
           <Tap key={d.id} onPress={() => router.push(job ? `/job/${d.id}` : `/exp/${d.id}`)} label={d.title}
             style={{ flex: 1, height: 112, borderRadius: 22, padding: 12, overflow: 'hidden', backgroundColor: i === 1 && !job ? P.walnut : P.mocha3 }}>
-            {(job || i !== 1) && <Grad colors={job ? G.coffee : G.premium} />}
-            <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 9, letterSpacing: 1, color: job ? P.ink2 : P.latte }}>{profName(t, d.prof).toUpperCase()}</Text>
+            {(job || i !== 1) && <Grad color={job ? G.coffee : G.premium} />}
+            <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 9, letterSpacing: 0.2, color: job ? P.ink2 : P.latte }}>{profName(t, d.prof).toUpperCase()}</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 6, fontFamily: TF.display, fontSize: 21, letterSpacing: -0.6, color: ink }}>{doorWords(d, t).big}</Text>
             <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 11, color: job ? P.ink2 : P.onDark3 }}>{first ? D.day(first) : d.dateLabel}</Text>
             <View style={{ flex: 1 }} />
@@ -85,7 +85,7 @@ export default function Verdict() {
   const top = (date?: string) => (
     <View style={{ paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <IconBtn icon="x" label={t('Yopish')} onPress={toMail} />
-      {!!date && <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{date}</Text>}
+      {!!date && <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{date}</Text>}
     </View>
   );
 
@@ -127,7 +127,7 @@ export default function Verdict() {
           <SafeTop>{top(`${dRom(at)} · ${hhmm(at)}`)}</SafeTop>
           <Animated.View entering={FadeIn.duration(300)} style={{ paddingHorizontal: 22, marginTop: 18 }}>
             <Text style={{ fontFamily: TF.display, fontSize: 36, letterSpacing: -1.4, color: P.ink }}>
-              {t('Javob')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('keldi')}</Text>
+              {t('Javob')} {t('keldi')}
             </Text>
             <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: TF.body, fontSize: 15, color: P.ink2 }}>{t('{m}dan', { m: S.master })}</Text>
           </Animated.View>
@@ -158,7 +158,7 @@ export default function Verdict() {
         <SafeTop>{top(`${dRom(at)} · ${hhmm(at)}`)}</SafeTop>
         <View style={{ paddingHorizontal: 22, marginTop: 18 }}>
           <Text style={{ fontFamily: TF.display, fontSize: 36, letterSpacing: -1.4, color: P.ink }}>
-            {t('Hali')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('emas')}</Text>
+            {t('Hali')} {t('emas')}
           </Text>
           <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: TF.body, fontSize: 15, color: P.ink2 }}>{t('{m}dan', { m: S.master })}</Text>
         </View>
@@ -193,7 +193,7 @@ export default function Verdict() {
 
         <View style={{ marginHorizontal: 22, marginTop: 26, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text style={{ fontFamily: TF.display, fontSize: 20, letterSpacing: -0.6, color: P.ink }}>
-            {t('Sizga oʻxshash')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('eshiklar')}</Text>
+            {t('Sizga oʻxshash')} {t('eshiklar')}
           </Text>
           <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('xatingiz asosida')}</Text>
         </View>

@@ -3,7 +3,6 @@ import { Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'rea
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
@@ -19,11 +18,11 @@ import { K, useCards, useLetter, useMe, useQuote, useTickets } from '@/lib/queri
 import type { Card } from '@/lib/types';
 import { useUI } from '@/store/ui';
 
-const FACE: Record<string, [string, string]> = {
-  Uzcard: ['#6F4E37', '#3A2A20'],
-  Humo: ['#B98A62', '#6F4E37'],
-  Visa: ['#2E211A', '#000000'],
-  Click: ['#5A3E2C', '#241912'],
+const FACE: Record<string, string> = {
+  Uzcard: '#5B3D2A',
+  Humo: '#9A6B44',
+  Visa: '#21140D',
+  Click: '#3D271B',
 };
 
 /** Translate a quote line; the promo line ("Promo CODE · −5%") keeps its code. */
@@ -43,14 +42,13 @@ function CardStack({ list, cur, mainId, onNext }: { list: Card[]; cur: Card; mai
   return (
     <View style={{ height: 206, marginTop: 22 }}>
       {list.length > 1 && (
-        <LinearGradient colors={FACE[next.brand] ?? FACE.Uzcard} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }}
-          style={{ position: 'absolute', left: 18, right: 18, top: 0, height: 180, borderRadius: 24, opacity: 0.55 }} />
+        <View style={{ backgroundColor: FACE[next.brand] ?? FACE.Uzcard, position: 'absolute', left: 18, right: 18, top: 0, height: 180, borderRadius: 24, opacity: 0.55 }} />
       )}
       <Tap onPress={list.length > 1 ? onNext : undefined} disabled={list.length < 2} scale={0.98}
         label={`${cur.brand} ${cur.last4}${list.length > 1 ? `. ${t('Bosing — almashtirish')}` : ''}`}
         style={{ position: 'absolute', left: 0, right: 0, top: 18, height: 188, borderRadius: 26, overflow: 'hidden', boxShadow: '0 24px 34px -20px rgba(46,33,26,.8)' }}>
         <Animated.View key={cur.id} entering={FadeIn.duration(250)} style={{ flex: 1, padding: 20 }}>
-          <LinearGradient colors={face} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          <View style={{ backgroundColor: face, position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           <View style={{ position: 'absolute', right: -40, top: -60, width: 200, height: 200, borderRadius: 100, borderWidth: 30, borderColor: 'rgba(255,255,255,.07)' }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontFamily: TF.display, fontSize: 22, color: P.onDark }}>{cur.brand}</Text>
@@ -62,8 +60,8 @@ function CardStack({ list, cur, mainId, onNext }: { list: Card[]; cur: Card; mai
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, color: P.onDark2 }}>{t('Asosiy karta')}</Text>
             ) : null}
           </View>
-          <LinearGradient colors={['#F3DDBF', '#C8A27C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ marginTop: 24, width: 40, height: 30, borderRadius: 6 }} />
-          <Text style={{ position: 'absolute', left: 20, bottom: 18, fontFamily: TF.mono, fontSize: 17, letterSpacing: 2, color: P.onDark }}>
+          <View style={{ backgroundColor: P.latte, marginTop: 24, width: 40, height: 30, borderRadius: 6 }} />
+          <Text style={{ position: 'absolute', left: 20, bottom: 18, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 17, letterSpacing: 0.2, color: P.onDark }}>
             {cur.brand === 'Click' ? t('telefon') : `•••• •••• •••• ${cur.last4}`}
           </Text>
         </Animated.View>
@@ -151,7 +149,7 @@ export default function Pay() {
             <Icon name="check" size={48} color={P.latte} />
           </Animated.View>
           <Animated.Text entering={FadeIn.delay(200)} style={{ marginTop: 26, textAlign: 'center', fontFamily: TF.display, fontSize: 38, letterSpacing: -1.4, color: P.ink }}>
-            {t('Hammasi')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('tayyor')}</Text>
+            {t('Hammasi')} {t('tayyor')}
           </Animated.Text>
           <Animated.Text entering={FadeIn.delay(300)} style={{ marginTop: 10, textAlign: 'center', fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink2 }}>
             {t('{sum} soʻm seyfda. Chiptangiz va kalendar eslatmasi tayyor.', { sum: fmt(done.total) })}
@@ -231,7 +229,7 @@ export default function Pay() {
           <Text adjustsFontSizeToFit numberOfLines={1} style={{ fontFamily: TF.display, fontSize: 48, letterSpacing: -1.8, color: P.ink }}>{fmt(q.total)}</Text>
           <Text style={{ fontFamily: TF.displaySemi, fontSize: 20, color: P.ink2 }}> {t('soʻm')}</Text>
         </View>
-        {q.discount > 0 && <Text style={{ textAlign: 'center', fontFamily: TF.mono, fontSize: 12, color: P.meta, textDecorationLine: 'line-through' }}>{fmt(q.total + q.discount)}</Text>}
+        {q.discount > 0 && <Text style={{ textAlign: 'center', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta, textDecorationLine: 'line-through' }}>{fmt(q.total + q.discount)}</Text>}
         <Text style={{ marginTop: 4, textAlign: 'center', fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.ink2 }}>{breakdown}</Text>
 
         {cards.isLoading ? <Skeleton h={188} r={26} style={{ marginTop: 40 }} /> : cur ? (
@@ -249,7 +247,7 @@ export default function Pay() {
         {appliedCode ? (
           <View style={{ marginTop: 12, height: 52, borderRadius: 26, borderWidth: 1, borderColor: P.coffee, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 18, paddingRight: 6 }}>
             <View style={{ width: 18, height: 18, flexShrink: 0 }}><Icon name="ticket-percent" size={18} color={P.coffee} /></View>
-            <Text style={{ flex: 1, fontFamily: TF.monoMed, fontSize: 14, letterSpacing: 1, color: P.ink }}>{appliedCode}</Text>
+            <Text style={{ flex: 1, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 14, letterSpacing: 0.2, color: P.ink }}>{appliedCode}</Text>
             <Tap onPress={() => unpromo.mutate()} disabled={unpromo.isPending} label={t('Olib tashlash')} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: P.linen, justifyContent: 'center' }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{t('Olib tashlash')}</Text>
             </Tap>
@@ -260,7 +258,7 @@ export default function Pay() {
             <TextInput value={code} onChangeText={(v) => setCode(v.toUpperCase())} placeholder={t('Promo-kod')} placeholderTextColor={P.meta}
               autoCapitalize="characters" autoCorrect={false} maxLength={24} returnKeyType="done" accessibilityLabel={t('Promo-kod')}
               onSubmitEditing={() => code.trim() && promo.mutate(code.trim())}
-              style={[{ flex: 1, minWidth: 0, width: 0, height: 50, fontFamily: code ? TF.monoMed : TF.body, fontSize: 14, letterSpacing: code ? 1 : 0, color: P.ink }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]} />
+              style={[{ flex: 1, minWidth: 0, width: 0, height: 50, fontFamily: code ? TF.bodySemi : TF.body, fontSize: 14, letterSpacing: code ? 1 : 0, color: P.ink }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]} />
             <Tap onPress={() => code.trim() && promo.mutate(code.trim())} disabled={!code.trim() || promo.isPending} label={t('Qoʻllash')}
               style={{ flexShrink: 0, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: code.trim() ? P.ink : P.faint, justifyContent: 'center' }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.onDark }}>{promo.isPending ? '…' : t('Qoʻllash')}</Text>

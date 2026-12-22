@@ -170,14 +170,14 @@ function Item({ n, when, unread, hero }: { n: Notification; when: string; unread
     <Tap onPress={link ? () => router.push(link as never) : undefined} disabled={!link} scale={0.985}
       label={[title, body, when, unread ? t('Yangi') : ''].filter(Boolean).join(', ')}
       style={{ borderRadius: 24, overflow: 'hidden', padding: 14, flexDirection: 'row', gap: 12, backgroundColor: P.white, boxShadow: hero ? '0 18px 30px -20px rgba(46,33,26,.7)' : `0 1px 0 ${P.hairline}` }}>
-      {hero && <Fill colors={G.premium} />}
+      {hero && <Fill color={G.premium} />}
       <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: hero ? 'rgba(247,242,234,.14)' : P.linen }}>
         <Icon name={ICON[n.kind] ?? 'bell'} size={19} color={hero ? P.onDark : P.coffee} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <Text numberOfLines={3} style={{ flex: 1, fontFamily: TF.bodySemi, fontSize: 15, lineHeight: 20, color: hero ? P.onDark : P.ink }}>{title}</Text>
-          <Text style={{ fontFamily: TF.mono, fontSize: 11, lineHeight: 20, color: hero ? P.onDark3 : P.meta }}>{when}</Text>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, lineHeight: 20, color: hero ? P.onDark3 : P.meta }}>{when}</Text>
           {unread && <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: P.terra }} />}
         </View>
         {!!body && <Text numberOfLines={3} style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 18.5, color: hero ? P.onDark2 : P.ink2 }}>{body}</Text>}

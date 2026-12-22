@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
@@ -10,6 +9,8 @@ import { Btn, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/componen
 import { ActionTile, Dashes, LiveDot, Meter, PassCode } from '@/components/v3/premium/parts';
 import { profName, splitMs, useClock, useDates, usePremium } from '@/components/v3/premium/helpers';
 import { doorWords } from '@/components/v3/auth/words';
+import { discOf } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { addToCalendar, openMaps, parseUzDate, shareText } from '@/lib/actions';
@@ -30,7 +31,7 @@ function Countdown({ target, from, prof }: { target: number; from: number; prof:
       </Meter>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.onDark }}>{t('{p} kunigacha', { p: prof })}</Text>
-        <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.onDark2 }}>{t('{d}k · {h}s · {m}d', { d, h, m })}</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.onDark2 }}>{t('{d}k · {h}s · {m}d', { d, h, m })}</Text>
       </View>
       <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: P.latte, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <LiveDot color={P.ink} size={6} />
@@ -118,15 +119,15 @@ export default function PTicket() {
 
         {/* the ticket */}
         <Animated.View entering={FadeInDown.duration(320)} style={{ marginTop: 14, borderRadius: 30, overflow: 'hidden', boxShadow: '0 30px 40px -24px rgba(46,33,26,.7)' }}>
-          <LinearGradient colors={['#6F4E37', '#2E211A']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ opacity: past ? 0.8 : 1 }}>
-            <View style={{ position: 'absolute', right: -60, top: -70, width: 230, height: 230, borderRadius: 70, borderWidth: 34, borderColor: 'rgba(247,242,234,.06)', transform: [{ rotate: '18deg' }] }} />
+          <View style={{ backgroundColor: P.ink, opacity: past ? 0.8 : 1 }}>
+            <View style={{ position: 'absolute', right: -64, top: -64, opacity: past ? 0.6 : 1 }}><Disc kind={discOf(D.icon)} size={210} /></View>
             <View style={{ padding: 22, paddingBottom: 20 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ fontFamily: TF.display, fontSize: 20, color: P.onDark }}>birkun<Text style={{ color: P.latte }}>.</Text></Text>
-              <Text style={{ fontFamily: TF.mono, fontSize: 12, letterSpacing: 1, color: P.onDark2 }}>{T0.serial}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, letterSpacing: 0.2, color: P.onDark2 }}>{T0.serial}</Text>
             </View>
             <FitText style={{ marginTop: 26, fontFamily: TF.display, fontSize: 54, lineHeight: 58, letterSpacing: -2, color: P.onDark }}>{big}</FitText>
-            {!!tail && <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 28, lineHeight: 32, color: P.latte }}>{tail}</Text>}
+            {!!tail && <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 24, lineHeight: 32, color: P.latte }}>{tail}</Text>}
             <View style={{ marginTop: 22, flexDirection: 'row', gap: 10 }}>
               {([[t('Sana'), dateShort], [t('Yigʻilish'), T0.time], [t('Joy'), D.place]] as const).map(([k, v]) => (
                 <View key={k} style={{ flex: k === t('Joy') ? 1.4 : 1, minWidth: 0 }}>
@@ -149,7 +150,7 @@ export default function PTicket() {
                 : t('Darvozada koʻrsating. Usta {m} sizni kutadi.', { m: D.masterShort })}
             </Text>
           </View>
-          </LinearGradient>
+          </View>
         </Animated.View>
 
         {past && !cancelled ? (
@@ -166,7 +167,7 @@ export default function PTicket() {
           <View style={{ marginTop: 14, borderRadius: 24, padding: 18, backgroundColor: P.linen }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Tayyorgarlik')}</Text>
-              <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.ink2 }}>{done.length} / {items.length}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink2 }}>{done.length} / {items.length}</Text>
             </View>
             <View style={{ marginTop: 6 }}>
               {items.map((it, i) => {

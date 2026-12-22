@@ -103,11 +103,11 @@ export default function Promocode() {
           ) : (<>
             {/* own invite code */}
             <Animated.View entering={FadeInDown.duration(280)} style={{ marginTop: 16, marginHorizontal: PAD, borderRadius: 28, overflow: 'hidden', padding: 18, boxShadow: '0 22px 34px -22px rgba(46,33,26,.7)' }}>
-              <Fill colors={G.premium} />
+              <Fill color={G.premium} />
               <View pointerEvents="none" style={{ position: 'absolute', right: -56, top: -56, width: 210, height: 210, borderRadius: 105, borderWidth: 26, borderColor: 'rgba(231,203,169,.07)' }} />
-              <Text style={{ fontFamily: TF.mono, fontSize: 11, letterSpacing: 1.3, color: P.caramelB, textTransform: 'uppercase' }}>{t('Taklif kodingiz')}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, letterSpacing: 0.2, color: P.caramelB, textTransform: 'uppercase' }}>{t('Taklif kodingiz')}</Text>
               <View style={{ marginTop: 10, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(231,203,169,.45)', padding: 7, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit selectable style={{ flex: 1, fontFamily: TF.monoMed, fontSize: mine.length > 11 ? Math.max(12, Math.floor(170 / mine.length)) : 21, letterSpacing: mine.length > 11 ? 0.3 : 0.8, color: P.onDark }}>{mine}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit selectable style={{ flex: 1, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: mine.length > 11 ? Math.max(12, Math.floor(170 / mine.length)) : 21, letterSpacing: mine.length > 11 ? 0.3 : 0.8, color: P.onDark }}>{mine}</Text>
                 <Tap onPress={copy} label={t('Nusxalash')} style={{ height: 44, borderRadius: 16, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: copied ? P.bone : P.latte }}>
                   <Icon name={copied ? 'check' : 'copy'} size={15} color={P.ink} />
                   <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{copied ? t('Nusxalandi') : t('Nusxalash')}</Text>
@@ -142,7 +142,7 @@ export default function Promocode() {
                   returnKeyType="done"
                   onSubmitEditing={() => onApply()}
                   maxLength={32}
-                  style={{ flex: 1, minWidth: 0, height: 47, padding: 0, paddingRight: 10, fontFamily: TF.monoMed, fontSize: 16, color: P.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null) }}
+                  style={{ flex: 1, minWidth: 0, height: 47, padding: 0, paddingRight: 10, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 16, color: P.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null) }}
                 />
               </View>
               <Tap onPress={() => onApply()} label={t('Qoʻllash')} disabled={apply.isPending} style={{ height: 50, minWidth: 92, borderRadius: 18, paddingHorizontal: 16, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
@@ -154,7 +154,7 @@ export default function Promocode() {
               <Animated.View key={p.code} entering={FadeIn.duration(220)} style={{ marginTop: 10, marginHorizontal: PAD, borderRadius: 22, backgroundColor: P.white, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: `inset 0 0 0 1.5px ${P.coffee}` }}>
                 <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={17} color={P.latte} /></View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: TF.monoMed, fontSize: 14, letterSpacing: 0.4, color: P.ink }}>{p.code}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 14, letterSpacing: 0.4, color: P.ink }}>{p.code}</Text>
                   <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.ink2 }}>{p.sub}</Text>
                 </View>
                 <Tap onPress={() => onRemove(p.code)} label={t('Olib tashlash')} style={{ height: 44, borderRadius: 16, paddingHorizontal: 12, backgroundColor: P.linen, justifyContent: 'center' }}>
@@ -165,9 +165,9 @@ export default function Promocode() {
 
             {!u.promo && (
               <View style={{ marginTop: 10, marginHorizontal: PAD, borderRadius: 22, overflow: 'hidden', padding: 10, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Fill colors={G.job} />
+                <Fill color={G.job} />
                 <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={{ fontFamily: TF.monoMed, fontSize: 14, letterSpacing: 0.6, color: P.ink }}>{WELCOME}</Text>
+                  <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 14, letterSpacing: 0.2, color: P.ink }}>{WELCOME}</Text>
                   <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.walnut }}>{t('Yangi aʼzolarga · premium kunga −5%')}</Text>
                 </View>
                 <Tap onPress={() => onApply(WELCOME)} label={t('Ishlatish')} disabled={apply.isPending} style={{ height: 44, borderRadius: 16, paddingHorizontal: 16, backgroundColor: P.bone, justifyContent: 'center' }}>

@@ -2,18 +2,19 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeIn, FadeInUp, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Icon } from '@/components/Icon';
 import { IconBtn, Status, Tap } from '@/components/v3';
-import { Grad, Heart, PAD, Ring, doorWords, fitSize, priceShort } from '@/components/v3/discover/parts';
+import { Heart, PAD, doorWords, fitSize, priceShort } from '@/components/v3/discover/parts';
 import { useT } from '@/i18n';
 import { shareText } from '@/lib/actions';
 import { initials } from '@/lib/format';
 import { useFrame } from '@/lib/frame';
 import { useDoor } from '@/lib/queries';
 import type { Door } from '@/lib/types';
+import { discOf } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 
 const MS = 5500;
@@ -63,7 +64,6 @@ function Player({ d, onClose }: { d: Door; onClose: () => void }) {
   const [paused, setPaused] = useState(false);
   const [done, setDone] = useState(false);
   const p = useSharedValue(0);
-  const dark = d.type === 'premium';
   const w = doorWords(d, t);
   const s = slides[Math.min(i, n - 1)];
 
@@ -93,10 +93,8 @@ function Player({ d, onClose }: { d: Door; onClose: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.ink }}>
-      <Grad dark={dark} colors={dark ? [P.walnut, P.ink] : undefined} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-        {d.imageUrl && <Image source={{ uri: d.imageUrl }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.35 }} />}
-        <LinearGradient colors={['rgba(46,33,26,.55)', 'rgba(46,33,26,0)', 'rgba(46,33,26,.75)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-      </Grad>
+      <View pointerEvents="none" style={{ position: 'absolute', right: -W * 0.3, top: ins.top + 96 }}><Disc kind={discOf(d.icon)} size={W * 0.95} /></View>
+      {d.imageUrl && <Image source={{ uri: d.imageUrl }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.35 }} />}
 
       {/* tap zones: left = back, right = next, hold = pause */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: ins.top + 80, bottom: 200, flexDirection: 'row' }}>
@@ -126,17 +124,12 @@ function Player({ d, onClose }: { d: Door; onClose: () => void }) {
         </View>
       </View>
 
-      <View pointerEvents="none" style={{ flex: 1, justifyContent: 'center', paddingHorizontal: PAD, gap: 18 }}>
-        <Animated.View key={`k${i}`} entering={FadeIn.duration(260)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Ring d={d} size={44} stroke={4}>
-            <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.onDark }}>{Math.min(i, n - 1) + 1}/{n}</Text>
-          </Ring>
-          <Text style={{ fontFamily: TF.monoMed, fontSize: 12.5, letterSpacing: 1.2, color: P.latte }}>{s.kick}</Text>
-        </Animated.View>
-        <Animated.Text key={`b${i}`} entering={FadeInUp.duration(320)} style={{ fontFamily: s.quote ? TF.accent : TF.display, fontSize: size, lineHeight: size * 1.08, letterSpacing: s.quote ? 0 : -1.2, color: P.onDark }}>
+      <View pointerEvents="none" style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: PAD, paddingBottom: 18, gap: 10 }}>
+        <Animated.Text key={`k${i}`} entering={FadeIn.duration(260)} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.latte }}>{s.kick}</Animated.Text>
+        <Animated.Text key={`b${i}`} entering={FadeInUp.duration(320)} style={{ fontFamily: s.quote ? TF.displayMed : TF.display, fontSize: size, lineHeight: size * 1.08, letterSpacing: s.quote ? 0 : -1.2, color: P.onDark }}>
           {s.big}
         </Animated.Text>
-        <Animated.Text key={`s${i}`} entering={FadeIn.delay(120).duration(300)} style={{ fontFamily: TF.accent, fontSize: 19, color: P.onDark2 }}>
+        <Animated.Text key={`s${i}`} entering={FadeIn.delay(120).duration(300)} style={{ fontFamily: TF.displayMed, fontSize: 16.5, color: P.onDark2 }}>
           {s.sub}
         </Animated.Text>
       </View>
@@ -150,10 +143,10 @@ function Player({ d, onClose }: { d: Door; onClose: () => void }) {
         <Tap onPress={() => router.replace(w.href)} label={t('Shu eshik yana ochiq')} scale={0.985}
           style={{ borderRadius: 26, backgroundColor: P.bone, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.8, color: P.meta }}>{t('SHU ESHIK YANA OCHIQ')}</Text>
+            <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: P.meta }}>{t('SHU ESHIK YANA OCHIQ')}</Text>
             <Text numberOfLines={1}>
               <Text style={{ fontFamily: TF.displaySemi, fontSize: 17, color: P.ink }}>{w.big}</Text>
-              <Text style={{ fontFamily: TF.accent, fontSize: 15, color: P.coffee }}>{' '}{w.small}</Text>
+              <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' '}{w.small}</Text>
             </Text>
             <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.dateLabel} · {priceShort(d, t)}</Text>
           </View>

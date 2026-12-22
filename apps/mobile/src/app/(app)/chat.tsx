@@ -158,8 +158,8 @@ export default function Chat() {
         <View style={{ paddingTop: ins.top + 8, paddingHorizontal: PAD, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: P.hairline }}>
           <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
           <View style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            <Fill colors={G.premium} />
-            <Text style={{ fontFamily: TF.accent, fontSize: 22, lineHeight: 26, color: P.latte }}>b.</Text>
+            <Fill color={G.premium} />
+            <Text style={{ fontFamily: TF.displayMed, fontSize: 19, lineHeight: 26, color: P.latte }}>b.</Text>
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
             <Text accessibilityRole="header" style={{ fontFamily: TF.bodySemi, fontSize: 16, color: P.ink }}>{t('Kotibiyat')}</Text>
@@ -216,13 +216,13 @@ export default function Chat() {
                 <Animated.View key={m.id} entering={i > bubbles.length - 4 ? FadeInUp.duration(220) : undefined} style={{ gap: 8, marginTop: near(m, prev) ? -4 : 0 }}>
                   {sep && (
                     <View style={{ alignSelf: 'center', height: 26, borderRadius: 13, paddingHorizontal: 12, marginVertical: 6, justifyContent: 'center', backgroundColor: P.linen }}>
-                      <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.6, color: P.ink2 }}>{dayLabel(m.at)}</Text>
+                      <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, color: P.ink2 }}>{dayLabel(m.at)}</Text>
                     </View>
                   )}
                   {m.from === 'system' ? (
                     <View style={{ marginVertical: 6, marginHorizontal: 24, gap: 3 }}>
-                      <Text style={{ fontFamily: TF.accent, fontSize: 16, lineHeight: 21, color: P.ink2, textAlign: 'center' }}>{t(m.text)}</Text>
-                      <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.meta, textAlign: 'center' }}>{hm(m.at)} · {t('avtomatik javob')}</Text>
+                      <Text style={{ fontFamily: TF.displayMed, fontSize: 14, lineHeight: 21, color: P.ink2, textAlign: 'center' }}>{t(m.text)}</Text>
+                      <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, color: P.meta, textAlign: 'center' }}>{hm(m.at)} · {t('avtomatik javob')}</Text>
                     </View>
                   ) : (
                     <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
@@ -248,7 +248,7 @@ export default function Chat() {
                         </View>
                       ) : last && (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 }}>
-                          <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.meta }}>{mine ? hm(m.at) : `${t('Kotibiyat')} · ${hm(m.at)}`}</Text>
+                          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, color: P.meta }}>{mine ? hm(m.at) : `${t('Kotibiyat')} · ${hm(m.at)}`}</Text>
                           {mine && <Icon name={m.state === 'sending' ? 'hourglass' : 'check'} size={11} color={m.state === 'sending' ? P.meta : P.coffee} />}
                         </View>
                       )}

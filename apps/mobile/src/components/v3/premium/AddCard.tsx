@@ -49,13 +49,13 @@ export function AddCardV3({ onAdded, onCancel }: { onAdded: (c: Card) => void; o
   });
   return (
     <Animated.View entering={FadeInDown.duration(220)} style={{ marginTop: 10, borderRadius: 24, padding: 16, backgroundColor: P.white, gap: 10, boxShadow: `0 1px 0 ${P.hairline}` }}>
-      <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1, color: P.meta }}>{t('YANGI KARTA')}</Text>
+      <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.meta }}>{t('YANGI KARTA')}</Text>
       <View>
         <Text style={{ fontFamily: TF.bodyMed, fontSize: 12, color: P.ink2, marginBottom: 6 }}>{t('Karta raqami')}</Text>
         <View style={field(tried && !!numErr)}>
           <Icon name="credit-card" size={17} color={P.coffee} />
           <TextInput value={fmtCard(num)} onChangeText={setNum} keyboardType="number-pad" maxLength={19} placeholder="8600 0000 0000 0000" placeholderTextColor={P.faint}
-            accessibilityLabel={t('Karta raqami')} style={[{ flex: 1, height: 48, fontFamily: TF.mono, fontSize: 15, letterSpacing: 1, color: P.ink }, webInput]} />
+            accessibilityLabel={t('Karta raqami')} style={[{ flex: 1, height: 48, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 15, letterSpacing: 0.2, color: P.ink }, webInput]} />
           {!!brand && <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.coffee }}>{brand}</Text>}
         </View>
         {tried && !!numErr && <Text style={{ marginTop: 4, fontFamily: TF.body, fontSize: 12, color: P.danger }}>{t(numErr)}</Text>}
@@ -64,7 +64,7 @@ export function AddCardV3({ onAdded, onCancel }: { onAdded: (c: Card) => void; o
         <Text style={{ fontFamily: TF.bodyMed, fontSize: 12, color: P.ink2, marginBottom: 6 }}>{t('Amal qilish muddati')}</Text>
         <View style={[field(tried && !!eErr), { width: 140 }]}>
           <TextInput value={fmtExp(exp)} onChangeText={setExp} keyboardType="number-pad" maxLength={5} placeholder={t('OO/YY')} placeholderTextColor={P.faint}
-            accessibilityLabel={t('Amal qilish muddati')} style={[{ flex: 1, height: 48, fontFamily: TF.mono, fontSize: 15, letterSpacing: 1, color: P.ink }, webInput]} />
+            accessibilityLabel={t('Amal qilish muddati')} style={[{ flex: 1, height: 48, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 15, letterSpacing: 0.2, color: P.ink }, webInput]} />
         </View>
         {tried && !!eErr && <Text style={{ marginTop: 4, fontFamily: TF.body, fontSize: 12, color: P.danger }}>{t(eErr)}</Text>}
       </View>

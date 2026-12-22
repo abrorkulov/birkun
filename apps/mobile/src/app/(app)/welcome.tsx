@@ -5,7 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Skeleton, Status, Tap } from '@/components/v3';
 import { Brand, Cta } from '@/components/v3/auth/kit';
-import { Confetti, DeckCard } from '@/components/v3/auth/Deck';
+import { Strip } from '@/components/v3/disc/Disc';
+import { useFrame } from '@/lib/frame';
 import { flushInterests, interestsOf, rankDoors, useInterests } from '@/components/v3/auth/interests';
 import { doorWords } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
@@ -16,6 +17,7 @@ import { useDoors, useMe } from '@/lib/queries';
 export default function Welcome() {
   const t = useT();
   const ins = useSafeAreaInsets();
+  const { width: W } = useFrame();
   const me = useMe();
   const doors = useDoors();
   const local = useInterests((s) => s.picks);
@@ -25,11 +27,10 @@ export default function Welcome() {
   useEffect(() => { flushInterests(); }, []);
 
   const interests = interestsOf(me.data, local);
-  // the best match sits in the middle of the fan
+  // best match first
   const [a, b, c] = rankDoors(doors.data ?? [], interests);
-  const deck = b && c ? [b, a, c] : [a, b].filter(Boolean);
-  const mid = deck.length === 3 ? 1 : 0;
-  const cur = deck.find((d) => d.id === picked) ?? deck[mid];
+  const deck = [a, b, c].filter(Boolean);
+  const cur = deck.find((d) => d.id === picked) ?? deck[0];
   const words = cur && doorWords(cur, t);
   const no = (me.data?.phone ?? '').replace(/\D/g, '').slice(-4) || '0000';
   const name = me.data?.name;
@@ -46,33 +47,29 @@ export default function Welcome() {
       <StatusBar style="dark" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: 12 }} showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={P.coffee} colors={[P.coffee]} />}>
-        <Confetti />
         <View style={{ minHeight: 44, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Brand size={18} text="BirKun" dot={false} />
-          <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: P.linen, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: P.coffee }} />
-            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.walnut }}>{t('AʼZO № {n}', { n: no })}</Text>
-          </View>
+          <Brand />
+          <Text style={{ fontFamily: TF.bodyMed, fontSize: 14, color: P.ink2 }}>{t('Aʼzo № {n}', { n: no })}</Text>
         </View>
 
         <Text accessibilityRole="header" style={{ marginTop: 18, marginHorizontal: 22, fontFamily: TF.display, fontSize: 40, lineHeight: 42, letterSpacing: -1.6, color: P.ink }}>
           {t('Xush kelibsiz')}{name ? ',\n' : ''}
-          {!!name && <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{name}</Text>}
+          {name}
         </Text>
         {(deck.length > 0 || doors.isLoading) && (
           <Text style={{ marginTop: 12, marginHorizontal: 22, fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink2 }}>
             {interests.length
-              ? t('Qiziqishlaringizga qarab uchta eshik tanladik. Birini bosing — u yuqoriga chiqadi.')
-              : t('Boshlash uchun uchta eshik tanladik. Birini bosing — u yuqoriga chiqadi.')}
+              ? t('Qiziqishlaringizga qarab uchta eshik tanladik. Qaysi biridan boshlaysiz?')
+              : t('Boshlash uchun uchta eshik tanladik. Qaysi biridan boshlaysiz?')}
           </Text>
         )}
 
-        <View style={{ height: 350, marginTop: 14 }}>
-          {deck.map((d, i) => (
-            <DeckCard key={d.id} door={d} words={doorWords(d, t)} slot={i - mid} on={d.id === cur?.id} alt={i !== mid} onPress={() => setPicked(d.id)} />
+        <View style={{ marginTop: 20, marginHorizontal: 19, gap: 4 }} accessibilityRole="radiogroup">
+          {deck.map((d) => (
+            <Strip key={d.id} door={d} width={W - 50} role="radio" on={d.id === cur?.id} onPress={() => setPicked(d.id)} />
           ))}
           {!deck.length && (doors.isLoading ? (
-            <View style={{ alignItems: 'center', paddingTop: 24 }}><Skeleton w={184} h={290} r={28} /></View>
+            <View style={{ gap: 10 }}><Skeleton h={112} r={24} /><Skeleton h={112} r={24} /><Skeleton h={112} r={24} /></View>
           ) : doors.isError ? (
             <Status error={doors.error} onRetry={() => doors.refetch()} />
           ) : (
@@ -82,16 +79,6 @@ export default function Welcome() {
           ))}
         </View>
 
-        {interests.length > 0 && (
-          <View style={{ marginHorizontal: 22, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Siz tanlagansiz:')}</Text>
-            {[...interests.slice(0, 3).map((k) => t(k)), ...(interests.length > 3 ? [`+${interests.length - 3}`] : [])].map((k) => (
-              <View key={k} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: 'center', backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
-                <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.walnut }}>{k}</Text>
-              </View>
-            ))}
-          </View>
-        )}
       </ScrollView>
 
       <View style={{ paddingHorizontal: 22, paddingTop: 6, paddingBottom: Math.max(ins.bottom, 12) + 8 }}>

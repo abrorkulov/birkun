@@ -145,7 +145,7 @@ export default function History() {
             const net = xs.reduce((s, o) => s + earnedOf(o) - spentOf(o), 0);
             return (
               <Animated.View key={k} entering={FadeInDown.delay(40 + gi * 40).duration(240)}>
-                <GroupLabel style={{ marginTop: 24 }} right={<Text style={{ fontFamily: TF.mono, fontSize: 12, color: net < 0 ? P.danger : P.ink }}>{`${net < 0 ? '−' : net > 0 ? '+' : ''}${fmt(Math.abs(net))}`}</Text>}>
+                <GroupLabel style={{ marginTop: 24 }} right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: net < 0 ? P.danger : P.ink }}>{`${net < 0 ? '−' : net > 0 ? '+' : ''}${fmt(Math.abs(net))}`}</Text>}>
                   {monthLabel(k)}
                 </GroupLabel>
                 <View style={CARD}>
@@ -171,7 +171,7 @@ export default function History() {
                           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{card ? `${date} · ${card.brand} ${cardNum(card)}` : date}</Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                          <Text style={{ fontFamily: TF.monoMed, fontSize: 14, color: pay ? (refunded ? P.meta : P.danger) : P.ink, textDecorationLine: refunded ? 'line-through' : 'none' }}>
+                          <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 14, color: pay ? (refunded ? P.meta : P.danger) : P.ink, textDecorationLine: refunded ? 'line-through' : 'none' }}>
                             {(pay ? '−' : '+') + fmt(o.amount)}
                           </Text>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -235,13 +235,13 @@ function NextDay({ x, at }: { x: Ticket; at: Date }) {
     <Animated.View entering={FadeInDown.duration(240)} style={{ marginTop: 18, marginHorizontal: PAD }}>
       <Tap onPress={() => router.push(x.kind === 'premium' ? `/pticket/${x.id}` : `/jticket/${x.id}`)} label={x.door.title}
         style={{ borderRadius: 28, overflow: 'hidden', padding: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <Fill colors={x.kind === 'premium' ? G.premium : G.card(true)} />
+        <Fill color={G.premium} />
         <Ring size={76} stroke={4} value={1 - Math.min(days, 30) / 30} color={P.latte} track="rgba(231,203,169,.18)">
           <Text style={{ fontFamily: TF.display, fontSize: 26, lineHeight: 28, color: P.onDark }}>{days}</Text>
           <Text style={{ fontFamily: TF.body, fontSize: 10, color: P.onDark2 }}>{days ? t('kun qoldi') : t('bugun')}</Text>
         </Ring>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1.2, color: P.latte }}>{t('KEYINGI KUNINGIZ')}</Text>
+          <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, color: P.latte }}>{t('KEYINGI KUNINGIZ')}</Text>
           <Text numberOfLines={2} style={{ fontFamily: TF.displaySemi, fontSize: 24, lineHeight: 27, letterSpacing: -0.6, color: P.onDark }}>{t(bigWord(x.door)) || x.door.title}</Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark2 }}>{`${x.dateLabel} · ${x.time} · ${x.door.city}`}</Text>
         </View>

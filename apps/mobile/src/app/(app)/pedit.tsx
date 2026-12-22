@@ -192,11 +192,11 @@ function Form({ u }: { u: User }) {
 
           {/* what the master sees */}
           <Animated.View entering={FadeInDown.delay(40).duration(240)} style={{ marginTop: 20, marginHorizontal: PAD, borderRadius: 24, overflow: 'hidden', paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Fill colors={G.premium} />
+            <Fill color={G.premium} />
             <View pointerEvents="none" style={{ position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: 75, borderWidth: 22, borderColor: 'rgba(231,203,169,.07)' }} />
             <Avatar uri={avatar} name={fullName} size={40} />
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 1.2, color: P.latte }}>{t('USTA SIZNI SHUNDAY KOʻRADI')}</Text>
+              <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: P.latte }}>{t('USTA SIZNI SHUNDAY KOʻRADI')}</Text>
               <Text numberOfLines={1} style={{ fontFamily: TF.displaySemi, fontSize: 19, color: P.onDark }}>{publicName}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Icon name="eye-off" size={13} color={P.onDark2} />
@@ -243,7 +243,7 @@ function Form({ u }: { u: User }) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text style={LABEL}>{t('Hozirgi kasbingiz')}</Text>
                   <View style={{ height: 18, borderRadius: 9, paddingHorizontal: 7, justifyContent: 'center', backgroundColor: P.linen }}>
-                    <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.6, color: P.coffee }}>{t('SIR')}</Text>
+                    <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: P.coffee }}>{t('SIR')}</Text>
                   </View>
                 </View>
                 <TextInput value={profession} onChangeText={setProfession} maxLength={120} secureTextEntry={!showProf && !!profession}
@@ -263,7 +263,7 @@ function Form({ u }: { u: User }) {
           <View style={[CARD, { marginTop: 14, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={LABEL}>{t('Telefon raqami')}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: TF.monoMed, fontSize: 14, color: P.ink }}>{phoneFmt(u.phone)}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 14, color: P.ink }}>{phoneFmt(u.phone)}</Text>
             </View>
             <Tap onPress={() => router.push('/chat')} label={t('Kotibiyat orqali')} style={{ height: 32, borderRadius: 16, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: P.linen }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{t('Kotibiyat orqali')}</Text>
@@ -274,7 +274,7 @@ function Form({ u }: { u: User }) {
           <View style={[CARD, { marginTop: 14, padding: 16, gap: 8 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={LABEL}>{t('Oʻzim haqimda')}</Text>
-              <Text style={{ fontFamily: TF.mono, fontSize: 11, color: about.length > ABOUT_MAX - 30 ? P.terra : P.meta }}>{about.length}/{ABOUT_MAX}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: about.length > ABOUT_MAX - 30 ? P.terra : P.meta }}>{about.length}/{ABOUT_MAX}</Text>
             </View>
             <TextInput value={about} onChangeText={setAbout} maxLength={ABOUT_MAX} multiline accessibilityLabel={t('Oʻzim haqimda')}
               onFocus={() => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250)}

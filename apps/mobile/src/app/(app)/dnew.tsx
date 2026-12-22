@@ -23,7 +23,7 @@ function Step({ n, title, done, right }: { n: number; title: string; done: boole
   return (
     <View style={{ marginTop: 24, marginBottom: 10, marginHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? P.ink : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: P.line }}>
-        <Text style={{ fontFamily: TF.monoMed, fontSize: 11, color: done ? P.latte : P.meta }}>{n}</Text>
+        <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 11, color: done ? P.latte : P.meta }}>{n}</Text>
       </View>
       <Text style={{ flex: 1, fontFamily: TF.displaySemi, fontSize: 18, letterSpacing: -0.3, color: P.ink }}>{title}</Text>
       {right}
@@ -92,7 +92,7 @@ export default function DNew() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
         <Header right={list.length ? (
           <Ring size={48} stroke={3} value={done / 4} color={P.ink} track={P.line}>
-            <Text style={{ fontFamily: TF.monoMed, fontSize: 12, color: P.ink }}>{`${done}/4`}</Text>
+            <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink }}>{`${done}/4`}</Text>
           </Ring>
         ) : undefined}>
           <Crumb top={t('Nizo va qaytarish')} title={t('Yangi soʻrov')} />
@@ -109,11 +109,11 @@ export default function DNew() {
             <Status error={orders.error} onRetry={() => orders.refetch()} />
           ) : list.length === 0 ? (
             <Animated.View entering={FadeInDown.duration(240)} style={[CARD, { marginTop: 18, padding: 20, gap: 12 }]}>
-              <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('KOTIBIYATGA · № {n}', { n: no })}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{t('KOTIBIYATGA · № {n}', { n: no })}</Text>
               <Text style={{ fontFamily: TF.displayMed, fontSize: 20, lineHeight: 26, color: P.ink }}>
                 {t('Sizda hali toʻlov yoki smena yoʻq. Ariza faqat aniq buyurtma boʻyicha yoziladi.')}
               </Text>
-              <Text style={{ fontFamily: TF.accent, fontSize: 15, lineHeight: 21, color: P.meta }}>{t('Savolingiz boʻlsa — kotibiyatga yozing.')}</Text>
+              <Text style={{ fontFamily: TF.displayMed, fontSize: 13, lineHeight: 21, color: P.meta }}>{t('Savolingiz boʻlsa — kotibiyatga yozing.')}</Text>
               <View style={{ marginTop: 4, flexDirection: 'row', gap: 10 }}>
                 <Btn kind="outline" label={t('Chat')} icon="message-circle" onPress={() => router.push('/chat')} style={{ flex: 1 }} showArrow={false} height={48} />
                 <Btn label={t('Katalogga')} onPress={() => router.navigate('/catalog')} style={{ flex: 1 }} height={48} />
@@ -121,7 +121,7 @@ export default function DNew() {
             </Animated.View>
           ) : (
             <Animated.View entering={FadeInDown.duration(240)}>
-              <Text style={{ marginTop: 10, marginHorizontal: PAD, fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('KOTIBIYATGA · № {n}', { n: no })}</Text>
+              <Text style={{ marginTop: 10, marginHorizontal: PAD, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{t('KOTIBIYATGA · № {n}', { n: no })}</Text>
 
               {/* 1 · order */}
               <Step n={1} title={t('Qaysi kun haqida?')} done={!!order} />
@@ -134,7 +134,7 @@ export default function DNew() {
                       <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 1.5, borderColor: on ? P.ink : P.faint }} />
                       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                         <Text numberOfLines={2} style={{ fontFamily: on ? TF.bodySemi : TF.bodyMed, fontSize: 15, lineHeight: 19, color: P.ink }}>{o.title}</Text>
-                        <Text numberOfLines={1} style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>
+                        <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>
                           {`${t(o.kind === 'payment' ? 'Premium' : 'Ish kuni')} · ${o.sub.split(' · ')[1] ?? ''} · ${fmt(o.amount)} ${t('soʻm')}`}
                         </Text>
                       </View>
@@ -159,7 +159,7 @@ export default function DNew() {
 
               {/* 3 · text */}
               <Step n={3} title={t('Batafsil yozing')} done={textOk}
-                right={<Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{`${text.length}/1000`}</Text>} />
+                right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{`${text.length}/1000`}</Text>} />
               <View style={[CARD, { padding: 16, borderWidth: tried && !textOk ? 1.5 : 0, borderColor: P.terra }]}>
                 <TextInput value={text} onChangeText={setText} multiline maxLength={1000} textAlignVertical="top"
                   placeholder={t('Qisqa va aniq yozing: qachon, nima, qancha…')} placeholderTextColor={P.faint}
@@ -179,7 +179,7 @@ export default function DNew() {
                   onPick={attach} onRemove={() => setAttachment(null)} onView={() => setView(attachment)} />
               </View>
 
-              <Text style={{ marginTop: 18, marginHorizontal: PAD + 4, fontFamily: TF.accent, fontSize: 14, lineHeight: 20, color: P.meta }}>
+              <Text style={{ marginTop: 18, marginHorizontal: PAD + 4, fontFamily: TF.displayMed, fontSize: 14, lineHeight: 20, color: P.meta }}>
                 {t('Pul qaytarilsa, 1–3 bank kunida kartangizga tushadi. Qaror shu yerda va chatda koʻrinadi.')}
               </Text>
             </Animated.View>

@@ -166,7 +166,7 @@ export default function Form() {
 
           <View style={{ gap: 8 }}>
             <Input label={t('Bir kun kim boʻlib koʻrmoqchisiz?')} value={dream} onChangeText={setDream} placeholder={t('Orzuingizdagi kasb')} maxLength={200} onFocus={() => reveal(310)}
-              style={{ fontFamily: TF.accent, fontSize: 20 }} />
+              style={{ fontFamily: TF.displayMed, fontSize: 17 }} />
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               {IDEAS.map((k) => {
                 const on = [k.toLowerCase(), t(k).toLowerCase()].includes(dream.trim().toLowerCase());

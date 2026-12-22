@@ -15,11 +15,11 @@ import type { Card, User } from '@/lib/types';
 import { useUI } from '@/store/ui';
 
 /** Card face per brand: gradient, text colour, orb and tag tint. */
-const FACE: Record<string, { bg: readonly [string, string]; ink: string; orb: string; tag: string }> = {
-  Uzcard: { bg: ['#7A563D', '#3A2A20'], ink: P.onDark, orb: 'rgba(247,242,234,.07)', tag: 'rgba(247,242,234,.16)' },
-  Humo: { bg: ['#D7B48C', '#A87A55'], ink: P.ink, orb: 'rgba(46,33,26,.07)', tag: 'rgba(46,33,26,.12)' },
-  Visa: { bg: ['#2E211A', '#120C09'], ink: '#F3E6D6', orb: 'rgba(231,203,169,.08)', tag: 'rgba(231,203,169,.16)' },
-  none: { bg: ['#E9DED0', '#D8C9B5'], ink: P.ink, orb: 'rgba(46,33,26,.06)', tag: 'rgba(46,33,26,.1)' },
+const FACE: Record<string, { bg: string; ink: string; orb: string; tag: string }> = {
+  Uzcard: { bg: '#5B3D2A', ink: P.onDark, orb: 'rgba(247,242,234,.07)', tag: 'rgba(247,242,234,.16)' },
+  Humo: { bg: '#CFA878', ink: P.ink, orb: 'rgba(46,33,26,.07)', tag: 'rgba(46,33,26,.12)' },
+  Visa: { bg: '#21140D', ink: '#F3E6D6', orb: 'rgba(231,203,169,.08)', tag: 'rgba(231,203,169,.16)' },
+  none: { bg: '#E2D4BF', ink: P.ink, orb: 'rgba(46,33,26,.06)', tag: 'rgba(46,33,26,.1)' },
 };
 const faceOf = (brand: string | null) => FACE[brand ?? 'none'] ?? FACE.none;
 /** Same rule as the API (apps/api/src/lib/util.ts brandOf). */
@@ -50,7 +50,7 @@ function Face({ brand, title, number, name, exp, tags, height = H, numSize = 17 
   const f = faceOf(brand);
   return (
     <View style={{ height, borderRadius: 26, overflow: 'hidden', paddingVertical: 18, paddingHorizontal: 20, justifyContent: 'space-between' }}>
-      <Fill colors={f.bg} />
+      <Fill color={f.bg} />
       <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -70, width: 220, height: 220, borderRadius: 110, borderWidth: 30, borderColor: f.orb }} />
       <View pointerEvents="none" style={{ position: 'absolute', right: 40, bottom: -90, width: 160, height: 160, borderRadius: 80, borderWidth: 1, borderColor: f.orb }} />
       <View>
@@ -59,14 +59,14 @@ function Face({ brand, title, number, name, exp, tags, height = H, numSize = 17 
           <View style={{ flexDirection: 'row', gap: 6 }}>{tags.map((x) => <Tag key={x} label={x} bg={f.tag} ink={f.ink} />)}</View>
         </View>
         <View style={{ marginTop: 26, width: 40, height: 30, borderRadius: 7, overflow: 'hidden' }}>
-          <Fill colors={['#F3DDBF', '#C8A27C']} />
+          <Fill color={P.latte} />
         </View>
       </View>
       <View style={{ gap: 6 }}>
-        <Text numberOfLines={1} style={{ fontFamily: TF.monoMed, fontSize: numSize, letterSpacing: 1.6, color: f.ink }}>{number}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: numSize, letterSpacing: 0.2, color: f.ink }}>{number}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: f.ink, opacity: 0.75 }}>{name}</Text>
-          {!!exp && <Text style={{ fontFamily: TF.mono, fontSize: 12, color: f.ink }}>{exp}</Text>}
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, textTransform: 'uppercase', color: f.ink, opacity: 0.75 }}>{name}</Text>
+          {!!exp && <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: f.ink }}>{exp}</Text>}
         </View>
       </View>
     </View>
@@ -154,7 +154,7 @@ export default function Cards() {
       <View style={{ flex: 1, backgroundColor: P.bone }}>
         <StatusBar style="dark" />
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
-          <Header onBack={closeForm} right={<Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{digits.length}/16</Text>}>
+          <Header onBack={closeForm} right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{digits.length}/16</Text>}>
             <Crumb top={t('Toʻlov usullari')} title={t('Yangi karta')} />
           </Header>
           <ScrollView contentContainerStyle={{ paddingTop: 18, paddingBottom: BAR_SPACE + 10 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -168,7 +168,7 @@ export default function Cards() {
                 <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Karta raqami')}</Text>
                 <TextInput value={num} onChangeText={(s) => setNum(groupNum(s))} placeholder="8600 0000 0000 0000" placeholderTextColor={P.faint}
                   keyboardType="number-pad" maxLength={19} autoFocus autoComplete="cc-number" textContentType="creditCardNumber" accessibilityLabel={t('Karta raqami')}
-                  style={{ padding: 0, fontFamily: TF.monoMed, fontSize: 17, letterSpacing: 1, color: P.ink, ...WEB_INPUT }} />
+                  style={{ padding: 0, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 17, letterSpacing: 0.2, color: P.ink, ...WEB_INPUT }} />
                 {dup && <Text style={{ fontFamily: TF.bodyMed, fontSize: 12, color: P.terra }}>{t('Bu karta allaqachon qoʻshilgan')}</Text>}
               </View>
               <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: P.lineSoft }}>
@@ -176,7 +176,7 @@ export default function Cards() {
                   <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Amal qilish muddati')}</Text>
                   <TextInput value={exp} onChangeText={(s) => setExp(fmtExp(s))} placeholder="12/28" placeholderTextColor={P.faint}
                     keyboardType="number-pad" maxLength={5} autoComplete="cc-exp" accessibilityLabel={t('Amal qilish muddati')} onSubmitEditing={submitAdd}
-                    style={{ padding: 0, fontFamily: TF.monoMed, fontSize: 17, color: expFull && expErr ? P.danger : P.ink, ...WEB_INPUT }} />
+                    style={{ padding: 0, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 17, color: expFull && expErr ? P.danger : P.ink, ...WEB_INPUT }} />
                 </View>
                 <View style={{ width: 1, backgroundColor: P.lineSoft }} />
                 <View style={{ flex: 1, minHeight: 70, paddingHorizontal: 16, paddingVertical: 12, gap: 6 }}>
@@ -203,7 +203,7 @@ export default function Cards() {
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
       <StatusBar style="dark" />
-      <Header right={list.length ? <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{t('{n} ta karta', { n: list.length })}</Text> : undefined}>
+      <Header right={list.length ? <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{t('{n} ta karta', { n: list.length })}</Text> : undefined}>
         <Crumb top={t('Pasport')} title={t('Toʻlov usullari')} />
       </Header>
       <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingTop: 18, paddingBottom: BAR_SPACE + 10 }} showsVerticalScrollIndicator={false}>
@@ -295,7 +295,7 @@ function Radio({ c, on, onPress }: { c: Card; on: boolean; onPress: () => void }
         <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{c.brand}</Text>
         <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: on ? 5 : 1.5, borderColor: on ? P.ink : P.faint }} />
       </View>
-      <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>•• {c.last4}</Text>
+      <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>•• {c.last4}</Text>
     </Tap>
   );
 }

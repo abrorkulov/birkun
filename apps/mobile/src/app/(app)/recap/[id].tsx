@@ -24,7 +24,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 const THEMES = [
   { name: 'Mokko', bg: G.premium, ink: P.onDark, acc: P.latte, sub: P.onDark3, line: 'rgba(247,242,234,.16)', arc: 'rgba(231,203,169,.16)', dot: P.mocha2 },
   { name: 'Karamel', bg: G.job, ink: P.ink, acc: P.walnut, sub: '#4E3D31', line: 'rgba(46,33,26,.16)', arc: 'rgba(46,33,26,.1)', dot: P.caramelB },
-  { name: 'Suyak', bg: [P.white, P.white] as const, ink: P.ink, acc: P.coffee, sub: P.ink2, line: P.line, arc: P.hairline, dot: P.white },
+  { name: 'Suyak', bg: P.white, ink: P.ink, acc: P.coffee, sub: P.ink2, line: P.line, arc: P.hairline, dot: P.white },
 ];
 
 /** Round post-office stamp with text running along the circle. */
@@ -35,12 +35,12 @@ function Stamp({ color, day, mon, year }: { color: string; day: number; mon: str
         <Defs><Path id="recapStamp" d="M41 70 a29 29 0 1 1 0.01 0" /></Defs>
         <Circle cx={41} cy={41} r={39} stroke={color} strokeWidth={1.4} fill="none" />
         <Circle cx={41} cy={41} r={21} stroke={color} strokeWidth={1} fill="none" />
-        <SvgText fill={color} fontSize={7.2} fontFamily={TF.monoMed} letterSpacing={0.5}>
+        <SvgText fill={color} fontSize={7.2} fontFamily={TF.bodySemi} letterSpacing={0.5}>
           <TextPath href="#recapStamp">{`KUN ALMASHINUVI · BIRKUN · ${year} ·`}</TextPath>
         </SvgText>
       </Svg>
       <Text style={{ fontFamily: TF.display, fontSize: 16, lineHeight: 18, color }}>{day}</Text>
-      <Text style={{ fontFamily: TF.monoMed, fontSize: 8, letterSpacing: 0.8, color }}>{mon}</Text>
+      <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 8, letterSpacing: 0.2, color }}>{mon}</Text>
     </View>
   );
 }
@@ -145,16 +145,16 @@ export default function Recap() {
       >
         <Animated.View entering={FadeInDown.duration(320)} style={{ width: '100%', maxWidth: 300, minHeight: 520, borderRadius: 28, boxShadow: '0 30px 50px -24px rgba(46,33,26,.6)' }}>
           <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden', padding: 24, borderWidth: th.name === 'Suyak' ? 1 : 0, borderColor: P.hairline }}>
-            <Fill colors={th.bg} />
+            <Fill color={th.bg} />
             <View pointerEvents="none" style={{ position: 'absolute', right: -120, top: 330, width: 240, height: 200, borderRadius: 120, borderWidth: 15, borderColor: th.arc }} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ fontFamily: TF.display, fontSize: 17, letterSpacing: -0.6, color: th.ink }}>birkun.</Text>
-              <Text style={{ fontFamily: TF.mono, fontSize: 10, letterSpacing: 1.6, color: th.sub }}>{t('XOTIRA')} № {p2(no)}</Text>
+              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, letterSpacing: 0.2, color: th.sub }}>{t('XOTIRA')} № {p2(no)}</Text>
             </View>
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1.8, color: th.sub, marginTop: 20 }}>{t('BIR KUN —')}</Text>
+            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: th.sub, marginTop: 20 }}>{t('BIR KUN —')}</Text>
             <FitText style={{ fontFamily: TF.display, fontSize: 58, lineHeight: 64, letterSpacing: -3, color: th.ink }}>{big}</FitText>
-            <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 21, lineHeight: 25, color: th.acc }}>{small}</Text>
-            <Text numberOfLines={2} style={{ fontFamily: TF.mono, fontSize: 10.5, lineHeight: 15, color: th.sub, marginTop: 9 }}>{date} · {d.startTime} – {d.endTime} · {cityName(d.city)}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 18, lineHeight: 25, color: th.acc }}>{small}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10.5, lineHeight: 15, color: th.sub, marginTop: 9 }}>{date} · {d.startTime} – {d.endTime} · {cityName(d.city)}</Text>
 
             <View style={{ flexDirection: 'row', gap: 12, marginTop: 14, paddingVertical: 13, borderTopWidth: 1, borderBottomWidth: 1, borderColor: th.line }}>
               {stats.map((s, i) => (
@@ -167,7 +167,7 @@ export default function Recap() {
             <View style={{ gap: 7, marginTop: 13 }}>
               {d.plan.slice(0, 3).map((x, i) => (
                 <View key={x.t + x.n} style={{ flexDirection: 'row', gap: 10 }}>
-                  <Text style={{ fontFamily: TF.mono, fontSize: 10, lineHeight: 18, color: th.acc }}>{p2(i + 1)}</Text>
+                  <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, lineHeight: 18, color: th.acc }}>{p2(i + 1)}</Text>
                   <Text numberOfLines={2} style={{ flex: 1, fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: th.ink }}>{x.n}</Text>
                 </View>
               ))}
@@ -176,8 +176,8 @@ export default function Recap() {
             <View style={{ flex: 1, minHeight: 16 }} />
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
               <View style={{ flex: 1, gap: 4 }}>
-                {!!quote && <Text numberOfLines={4} style={{ fontFamily: TF.accent, fontSize: 16, lineHeight: 20, color: th.ink }}>“{quote}”</Text>}
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.accent, fontSize: 21, lineHeight: 26, color: th.acc }}>{cityName(d.sign || d.masterShort)}</Text>
+                {!!quote && <Text numberOfLines={4} style={{ fontFamily: TF.displayMed, fontSize: 14, lineHeight: 20, color: th.ink }}>“{quote}”</Text>}
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.displayMed, fontSize: 18, lineHeight: 26, color: th.acc }}>{cityName(d.sign || d.masterShort)}</Text>
               </View>
               <Stamp color={th.acc} day={day.d} mon={t(MONTHS[day.m]).slice(0, 3).toUpperCase()} year={day.y} />
             </View>
