@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useStill } from '@/lib/motion';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Meter, Quote } from '@/components/v3/premium/parts';
 import { checkLetter, flexLine, useDates, usePremium } from '@/components/v3/premium/helpers';
@@ -97,10 +98,11 @@ export default function LetterScreen() {
   if (!S || sent) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="road" />
         <StatusBar style="dark" />
         <Header />
         {sent ? (
-          <Empty title={t('Bu ustaga xatingiz allaqachon yuborilgan')} text={t('Har bir ustaga faqat bitta xat yoziladi. Xatingiz holatini kuzating.')}
+          <Empty scene="mail" title={t('Bu ustaga xatingiz allaqachon yuborilgan')} text={t('Har bir ustaga faqat bitta xat yoziladi. Xatingiz holatini kuzating.')}
             action={t('Xatni koʻrish')} onAction={() => router.replace(`/sealed/${sent.id}`)} style={{ flex: 1, justifyContent: 'center' }} />
         ) : door.isLoading ? (
           <View style={{ padding: 22, gap: 14 }}>

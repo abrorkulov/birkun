@@ -4,12 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Header, IconBtn, Skeleton, Status, Steps, Tap } from '@/components/v3';
 import { achievements, SET_SIZE } from '@/components/v3/work/achievements';
-import { bigWord, hoursText, toCatalog } from '@/components/v3/work/helpers';
+import { bigWord, dayHours, hoursText, toCatalog } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
 import { dayText } from '@/components/v3/auth/words';
-import { discOf } from '@/components/v3/disc/art';
+import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc, RollIn } from '@/components/v3/disc/Drawing';
 import { useCountUp } from '@/components/v3/disc/scenes';
 import { P, TF } from '@/theme/v3';
@@ -35,6 +36,7 @@ export default function Wage() {
   if (!b) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="ikat" />
         <StatusBar style="dark" />
         <Header back={false}><IconBtn icon="x" onPress={goBack} label={t('Yopish')} /></Header>
         {q.isLoading ? (
@@ -50,6 +52,8 @@ export default function Wage() {
   }
 
   const d = b.door;
+  const kind = discOf(d.icon);
+  const g = GROUND[kind];
   const r = b.receipt;
   const done = b.status === 'done';
   const off = b.status === 'cancelled';
@@ -66,13 +70,14 @@ export default function Wage() {
       : card ? t('{card} ga tushadi', { card: cardName }) : t('kartani qoʻshing');
   const stage = done ? (b.paidOut && card ? 4 : 3) : 1;
   const lines = [
-    { c: P.ink, k: t('Ish haqi · {n} soat', { n: hoursText(d.hours) }), v: `+${fmt(r.wage)}`, n: r.wage },
+    { c: P.ink, k: t('Ish haqi · {n} soat', { n: hoursText(dayHours(d)) }), v: `+${fmt(r.wage)}`, n: r.wage },
     { c: '#C8A27C', k: t('Usta bonusi'), note: done ? '' : t('usta tasdiqlasa'), v: `+${fmt(r.bonus)}`, n: r.bonus },
     { c: P.line, k: t('BirKun xizmati · 5%'), v: `−${fmt(r.fee)}`, n: r.fee },
   ];
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="ikat" />
       <StatusBar style="dark" />
       <Header back={false} right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{dayText(d.dateLabel, t).replace(/^[^,]*,\s*/, '')} · {d.endTime}</Text>}>
         <IconBtn icon="x" onPress={goBack} label={t('Yopish')} />
@@ -82,12 +87,13 @@ export default function Wage() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); cards.refetch(); tickets.refetch(); }} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        <Animated.View entering={FadeInDown.duration(280)} style={{ gap: 2, marginBottom: 8 }}>
-          <Text style={{ fontFamily: TF.body, fontSize: 14, lineHeight: 19, color: P.ink2 }}>{kicker}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 60, lineHeight: 66, letterSpacing: -3, color: off ? P.faint : P.ink, textDecorationLine: off ? 'line-through' : 'none' }}>
+        <Animated.View entering={FadeInDown.duration(280)} style={{ borderRadius: 30, overflow: 'hidden', backgroundColor: off ? P.linen : g.bg, padding: 20, paddingTop: 128 }}>
+          <View style={{ position: 'absolute', right: -44, top: -56, opacity: off ? 0.4 : 1 }}><Disc kind={kind} size={214} live={off ? undefined : 'loop'} /></View>
+          <Text style={{ fontFamily: TF.body, fontSize: 14, lineHeight: 19, color: off ? P.ink2 : g.soft }}>{kicker}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 60, lineHeight: 66, letterSpacing: -3, color: off ? P.faint : g.ink, textDecorationLine: off ? 'line-through' : 'none' }}>
             {off ? '' : '+'}{fmt(sum)}
           </Text>
-          <Text style={{ fontFamily: TF.displayMed, fontSize: 18, lineHeight: 26, color: P.coffee }}>{off ? under : `${t('soʻm')} ${under}`}</Text>
+          <Text style={{ fontFamily: TF.displayMed, fontSize: 18, lineHeight: 26, color: off ? P.coffee : g.ink }}>{off ? under : `${t('soʻm')} ${under}`}</Text>
         </Animated.View>
 
         {!off && (

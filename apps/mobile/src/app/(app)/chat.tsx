@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { KB_BEHAVIOR } from '@/lib/account';
 import { tap } from '@/lib/haptics';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { Fill, ImageViewer, PAD } from '@/components/v3/profile/kit';
 import { bigWord, shiftWindow } from '@/components/v3/work/helpers';
@@ -153,6 +154,7 @@ export default function Chat() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="things" />
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
         {/* header */}

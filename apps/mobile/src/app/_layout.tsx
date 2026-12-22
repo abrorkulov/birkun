@@ -17,10 +17,11 @@ import { AppFrame } from '@/lib/frame';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Web: <input>/<textarea>/<svg> icons are position:static, so absolutely positioned gradient backgrounds
-// (Linear/PaperBg) painted before them would cover the typed text. Lift them into the stacking order.
+// painted before them would cover the typed text. Lift them into the stacking order.
+// Scroll bars are hidden as on a phone: on a desktop they take 15px that the layout does not know about.
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const st = document.createElement('style');
-  st.textContent = 'input,textarea{position:relative;outline:none} svg{position:relative}';
+  st.textContent = 'input,textarea{position:relative;outline:none} svg{position:relative} *{scrollbar-width:none} *::-webkit-scrollbar{display:none}';
   document.head.appendChild(st);
 }
 

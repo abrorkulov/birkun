@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, FadeIn, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { useStill } from '@/lib/motion';
 import { useQueryClient } from '@tanstack/react-query';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { NoFace, YesFace } from '@/components/v3/premium/parts';
 import { profName } from '@/components/v3/premium/helpers';
@@ -97,6 +98,7 @@ export default function Reply() {
   if (!L) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top + 8 }}>
+        <Backdrop kind="road" />
         <StatusBar style="dark" />
         <View style={{ paddingHorizontal: 22 }}><IconBtn icon="x" label={t('Yopish')} onPress={close} /></View>
         {q.isLoading ? (
@@ -124,6 +126,7 @@ export default function Reply() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top + 8, overflow: 'hidden' }}>
+      <Backdrop kind="road" />
       <StatusBar style="dark" />
       <View style={{ zIndex: 1, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconBtn icon="x" label={t('Yopish')} onPress={close} />

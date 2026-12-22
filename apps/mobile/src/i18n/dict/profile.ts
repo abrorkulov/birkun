@@ -85,8 +85,8 @@ const pack: Pack = {
     'Pul 1–3 kunda kartada': 'Деньги на карте за 1–3 дня',
     'YANGI SOʻROV': 'НОВЫЙ ЗАПРОС',
     'MENING SOʻROVLARIM': 'МОИ ЗАПРОСЫ',
-    'Hozircha soʻrovlar yoʻq. Muammo boʻlsa — yuqoridagi tugma orqali ariza yozing.':
-      'Запросов пока нет. Если что-то случится — напишите заявление кнопкой выше.',
+    'Hozircha soʻrovlar yoʻq. Muammo boʻlsa — pastdagi tugma orqali ariza yozing.':
+      'Запросов пока нет. Если что-то случится — напишите заявление кнопкой ниже.',
     'YUBORILDI': 'ОТПРАВЛЕН',
     'KOʻRILMOQDA': 'НА РАССМОТРЕНИИ',
     'QAYTARILDI': 'ВОЗВРАЩЕНО',
@@ -421,8 +421,8 @@ const pack: Pack = {
     'Pul 1–3 kunda kartada': 'Money on card in 1–3 days',
     'YANGI SOʻROV': 'NEW REQUEST',
     'MENING SOʻROVLARIM': 'MY REQUESTS',
-    'Hozircha soʻrovlar yoʻq. Muammo boʻlsa — yuqoridagi tugma orqali ariza yozing.':
-      'No requests yet. If something goes wrong — file one with the button above.',
+    'Hozircha soʻrovlar yoʻq. Muammo boʻlsa — pastdagi tugma orqali ariza yozing.':
+      'No requests yet. If something goes wrong — file one with the button below.',
     'YUBORILDI': 'SENT',
     'KOʻRILMOQDA': 'IN REVIEW',
     'QAYTARILDI': 'REFUNDED',

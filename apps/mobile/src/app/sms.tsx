@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { IconBtn, Tap, Title } from '@/components/v3';
 import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { flushInterests } from '@/components/v3/auth/interests';
@@ -147,6 +148,7 @@ export default function Sms() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="road" />
       <StatusBar style="dark" />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={change} />

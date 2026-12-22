@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Btn, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/components/v3';
 import { ActionTile, Dashes, LiveDot, Meter, PassCode } from '@/components/v3/premium/parts';
 import { profName, splitMs, useClock, useDates } from '@/components/v3/premium/helpers';
@@ -71,6 +72,7 @@ export default function PTicket() {
   if (!T0) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="city" />
         <StatusBar style="dark" />
         {head()}
         {q.isLoading ? (
@@ -103,6 +105,7 @@ export default function PTicket() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="city" />
       <StatusBar style="dark" />
       {head(<IconBtn icon="share" label={t('Ulashish')} onPress={share} />)}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48 }} showsVerticalScrollIndicator={false}

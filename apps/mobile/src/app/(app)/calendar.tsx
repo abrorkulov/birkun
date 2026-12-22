@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Btn, IconBtn, Pill, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { matches } from '@/lib/search';
 import { Grad, Kicker, PAD, doorWords, priceShort } from '@/components/v3/discover/parts';
@@ -69,6 +70,7 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="city" />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/catalog'))} />
         <View style={{ flex: 1 }}>

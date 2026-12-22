@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Empty, Header, Pill, Segmented, Skeleton, Status, Tap, Title, Toggle } from '@/components/v3';
 import { Compare } from '@/components/v3/discover/Compare';
 import { Heart, PAD, doorWords, priceShort } from '@/components/v3/discover/parts';
@@ -34,6 +35,7 @@ export default function Saved() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="city" />
       <Header right={nWatch ? <Pill label={t('{n} ta kuzatuv', { n: nWatch })} tone="latte" /> : undefined} />
       <ScrollView
         style={{ flex: 1 }}
@@ -74,6 +76,7 @@ export default function Saved() {
           <Status error={q.error} onRetry={() => q.refetch()} />
         ) : list.length === 0 ? (
           <Empty
+            scene="saved"
             title={all.length ? t('Bu boʻlimda saqlangan eshik yoʻq') : t('Hali hech narsa saqlanmagan')}
             text={t('Eshik sahifasidagi yurakchani bosing — u shu yerda kutib turadi.')}
             action={t('Kashf etish')}

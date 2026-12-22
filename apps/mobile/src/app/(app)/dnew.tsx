@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KB_BEHAVIOR, REASONS, memberNo } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { AttachSlot, BAR_SPACE, Crumb, ImageViewer, PAD, Ring } from '@/components/v3/profile/kit';
 import { dayText } from '@/components/v3/auth/words';
@@ -23,7 +24,7 @@ const CARD = { marginHorizontal: PAD, borderRadius: 24, backgroundColor: P.white
 function Step({ n, title, done, right }: { n: number; title: string; done: boolean; right?: React.ReactNode }) {
   return (
     <View style={{ marginTop: 24, marginBottom: 10, marginHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? P.ink : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: P.line }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? P.ink : P.bone, borderWidth: done ? 0 : 1.5, borderColor: P.line }}>
         <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 11, color: done ? P.latte : P.meta }}>{n}</Text>
       </View>
       <Text style={{ flex: 1, fontFamily: TF.displaySemi, fontSize: 18, letterSpacing: -0.3, color: P.ink }}>{title}</Text>
@@ -89,6 +90,7 @@ export default function DNew() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
         <Header right={list.length ? (

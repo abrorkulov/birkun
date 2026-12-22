@@ -8,6 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Tap } from '@/components/v3';
 import { Thumb } from '@/components/v3/disc/Disc';
 import { Disc } from '@/components/v3/disc/Drawing';
+import { CITY, FAR, HILL, SNOW, TOWER, WINDOWS } from '@/components/v3/disc/land';
 import { doorWords, PAD } from '@/components/v3/discover/parts';
 import { span } from '@/components/v3/discover/dates';
 import { useNow } from '@/components/v3/work/helpers';
@@ -30,13 +31,6 @@ const H = 168; // height of the scene
 const GROUND_Y = 86; // the sun's top edge when it touches the horizon: half of it still shows over the roofs
 const BODY = 74;
 
-/** Drawn on a 390 × 168 sheet: mountains, the city, and the hill the page grows out of. */
-const FAR = 'M0 108L28 88L52 98L98 58L128 82L170 46L206 80L236 64L276 98L318 66L352 90L390 72V168H0Z';
-const SNOW = 'M98 58L84 70L93 69L99 76L105 68L112 69ZM170 46L154 60L164 59L171 68L178 59L185 59ZM318 66L306 76L314 76L319 81L325 74L330 75Z';
-const CITY = 'M0 168V118H16V104H34V118H46V96H60V112H70V84H86V112H96V124H106V108Q106 90 122 86V80H124V86Q140 90 140 108V124H150V96H156V92H190V96H196V124H206V108Q206 90 222 86V80H224V86Q240 90 240 108V124H252V102H270V116H286L291 62L292 24H294L295 62L300 116H314V92H330V110H344V100H362V116H376V106H390V168Z';
-const TOWER = 'M284 74Q293 66 302 74L299 82H287Z';
-const WINDOWS = 'M50 102h3v4h-3zM54 109h3v4h-3zM74 90h3v4h-3zM79 98h3v4h-3zM74 106h3v4h-3zM20 109h3v4h-3zM27 109h3v4h-3zM256 108h3v4h-3zM263 108h3v4h-3zM318 98h3v4h-3zM323 106h3v4h-3zM318 114h3v4h-3zM348 106h3v4h-3zM355 112h3v4h-3zM380 112h3v4h-3zM170 110a4 5 0 0 1 8 0v14h-8z';
-const HILL = 'M0 140Q70 120 150 134T300 134T390 126V169H0Z';
 const STARS: [number, number, number][] = [[30, 26, 1.6], [76, 12, 1.1], [120, 34, 1.3], [186, 14, 1.5], [232, 36, 1], [262, 10, 1.4], [330, 30, 1.7], [366, 12, 1.1], [148, 4, 1], [306, 6, 1], [60, 44, 1]];
 
 const hourOf = (ms: number) => { const d = new Date(ms + 5 * 36e5); return d.getUTCHours() + d.getUTCMinutes() / 60; };

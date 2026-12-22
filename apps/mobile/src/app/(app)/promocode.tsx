@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { KB_BEHAVIOR } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Header, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Crumb, DashLine, Fill, PAD, useRefresh } from '@/components/v3/profile/kit';
 import { G, P, TF } from '@/theme/v3';
@@ -87,6 +88,7 @@ export default function Promocode() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="suzani" />
       <StatusBar style="dark" />
       <Header><Crumb top={t('Taklif va promo')} title={t('Doʻstlar')} /></Header>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>

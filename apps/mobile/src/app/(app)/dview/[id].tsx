@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
 import { disputeStatus, dshort } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { BAR_SPACE, BoxStamp, Crumb, Fill, GroupLabel, ImageViewer, PAD, Ring, useRefresh } from '@/components/v3/profile/kit';
 import { useNow } from '@/components/v3/work/helpers';
@@ -51,6 +52,7 @@ export default function DView() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <Header right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{`№ ${id.slice(-6).toUpperCase()}`}</Text>}>
         <Crumb top={t('Soʻrovlar')} />
@@ -80,8 +82,8 @@ export default function DView() {
                   <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>
                     {st.open ? t('Kutilayotgan toʻlov') : paid ? t('Qaytarilgan summa') : t('Soʻrov summasi')}
                   </Text>
-                  <Text style={{ fontFamily: TF.displaySemi, fontSize: 22, color: bad ? P.faint : P.ink, textDecorationLine: d.status === 'rad' ? 'line-through' : 'none' }}>
-                    {`${fmt(d.amount)} ${t('soʻm')}`}
+                  <Text style={{ fontFamily: TF.displaySemi, fontSize: 22, lineHeight: 26, textAlign: 'right', color: bad ? P.faint : P.ink, textDecorationLine: d.status === 'rad' ? 'line-through' : 'none' }}>
+                    {fmt(d.amount)}<Text style={{ fontFamily: TF.body, fontSize: 13 }}> {t('soʻm')}</Text>
                   </Text>
                 </View>
               )}

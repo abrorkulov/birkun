@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useStill } from '@/lib/motion';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Empty, Header, Segmented, Skeleton, Status, Tap } from '@/components/v3';
 import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc, Thumb } from '@/components/v3/disc/Disc';
@@ -130,6 +131,7 @@ export default function Letters() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="road" />
       <StatusBar style="dark" />
       <Header onBack={() => (router.canGoBack() ? router.back() : router.navigate('/mail'))} />
       <ScrollView
@@ -160,7 +162,7 @@ export default function Letters() {
           <Status error={q.error} onRetry={() => q.refetch()} style={{ marginTop: 40 }} />
         ) : tab === 'in' ? (
           unopened.length + opened.length === 0 ? (
-            <Empty title={t('Hali javob yoʻq')} text={waiting.length ? t('Usta javob berganda shu yerda muhrli konvert paydo boʻladi.') : t('Ustaga xat yozing — javobi shu yerga keladi.')}
+            <Empty scene="letter" title={t('Hali javob yoʻq')} text={waiting.length ? t('Usta javob berganda shu yerda muhrli konvert paydo boʻladi.') : t('Ustaga xat yozing — javobi shu yerga keladi.')}
               action={waiting.length ? t('Yuborilganlar') : t('Eshiklarni koʻrish')} onAction={() => (waiting.length ? setTab('out') : router.navigate('/catalog'))} style={{ marginTop: 30 }} />
           ) : (
             <View style={{ marginTop: 16, gap: 10 }}>
@@ -176,7 +178,7 @@ export default function Letters() {
             <Drafts />
             {waiting.length === 0 && <Text style={{ textAlign: 'center', fontFamily: TF.body, fontSize: 13, color: P.meta, marginVertical: 12 }}>{t('Kutilayotgan xat yoʻq')}</Text>}
             <Tap onPress={() => router.navigate('/catalog')} label={t('Yangi eshikka xat yozish')}
-              style={{ height: 58, borderRadius: 26, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C9B6A2', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              style={{ height: 58, borderRadius: 26, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C9B6A2', backgroundColor: P.bone, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Icon name="plus" size={16} color={P.ink} />
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Yangi eshikka xat yozish')}</Text>
             </Tap>

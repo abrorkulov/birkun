@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Skeleton, Status, Tap } from '@/components/v3';
 import { Brand, Cta } from '@/components/v3/auth/kit';
 import { Strip } from '@/components/v3/disc/Disc';
@@ -44,6 +45,7 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone, overflow: 'hidden' }}>
+      <Backdrop kind="suzani" />
       <StatusBar style="dark" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: 12 }} showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={P.coffee} colors={[P.coffee]} />}>

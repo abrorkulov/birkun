@@ -13,7 +13,7 @@ export const P = {
 
   ink: '#2E211A', // mocha — text, primary buttons, premium cards
   ink2: '#6B5748', // secondary text
-  meta: '#7A6555', // small meta text (passes 4.5:1 on bone)
+  meta: '#705C4D', // small meta text (passes 4.5:1 on bone and on the drawn grounds)
   faint: '#B8A897', // disabled
 
   coffee: '#6F4E37', // brand accent, active marks

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Btn, Empty, IconBtn, Segmented, Skeleton, Status, Tap, FitText } from '@/components/v3';
 import { bigWord, dayHours, hoursText, memoriesOf, phaseOf, shiftWindow, toCatalog, uzParts, useNow, cityName } from '@/components/v3/work/helpers';
 import { Dash, PassCard, WeekStrip } from '@/components/v3/work/parts';
@@ -53,6 +54,7 @@ export default function Tickets() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top }}>
+      <Backdrop kind="city" />
       <StatusBar style="dark" />
       <View style={{ paddingTop: 8, paddingHorizontal: 22, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: TF.display, fontSize: 34, lineHeight: 40, letterSpacing: -1.2, color: P.ink }}>
@@ -81,7 +83,7 @@ export default function Tickets() {
           <WeekStrip tickets={active} now={now} onOpen={openTicket} />
           {active.length === 0 ? (
             <View>
-              <Empty
+              <Empty scene="ticket"
                 title={t('Hali faol chipta yoʻq')}
                 text={t('Premium eshikda usta xatingizni qabul qilsa yoki ish kuniga yozilsangiz — chipta shu yerda paydo boʻladi.')}
                 style={{ paddingVertical: 24 }}
@@ -111,7 +113,7 @@ export default function Tickets() {
             </Tap>
           )}
         </>) : past.length === 0 ? (
-          <Empty title={t('Oʻtgan chiptalar yoʻq')} text={t('Ishlatilgan va bekor qilingan chiptalar shu yerda saqlanadi.')} style={{ flex: 1, justifyContent: 'center' }} />
+          <Empty scene="photo" title={t('Oʻtgan chiptalar yoʻq')} text={t('Ishlatilgan va bekor qilingan chiptalar shu yerda saqlanadi.')} style={{ flex: 1, justifyContent: 'center' }} />
         ) : (<>
           <Lived />
           {past.map((tk, i) => (

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
 import { KB_BEHAVIOR, cardNum } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { BAR_SPACE, Crumb, Fill, GroupLabel, PAD, useRefresh } from '@/components/v3/profile/kit';
 import { Rosette } from '@/components/v3/disc/scenes';
@@ -152,6 +153,7 @@ export default function Cards() {
     const shown = (digits + '•'.repeat(16 - digits.length)).replace(/(.{4})(?=.)/g, '$1 ');
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="ikat" />
         <StatusBar style="dark" />
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
           <Header onBack={closeForm} right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{digits.length}/16</Text>}>
@@ -202,6 +204,7 @@ export default function Cards() {
   /* ---------- list mode ---------- */
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="ikat" />
       <StatusBar style="dark" />
       <Header right={list.length ? <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{t('{n} ta karta', { n: list.length })}</Text> : undefined}>
         <Crumb top={t('Pasport')} title={t('Toʻlov usullari')} />
@@ -215,7 +218,7 @@ export default function Cards() {
         ) : cards.error && !cards.data ? (
           <Status error={cards.error} onRetry={() => cards.refetch()} />
         ) : list.length === 0 ? (
-          <Empty title={t('Karta yoʻq')}
+          <Empty scene="card" title={t('Karta yoʻq')}
             text={t('Hali karta qoʻshilmagan. Premium toʻlovi va ish haqi uchun karta kerak boʻladi.')}
             action={t('Karta qoʻshish')} onAction={() => setOpen(true)} />
         ) : (<>

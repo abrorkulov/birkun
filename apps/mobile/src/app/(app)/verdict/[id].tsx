@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, FitText, IconBtn, Skeleton, Status, Tap, Toggle } from '@/components/v3';
 import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc } from '@/components/v3/disc/Drawing';
@@ -93,6 +94,7 @@ export default function Verdict() {
   if (!L) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="road" />
         <StatusBar style="dark" />
         <SafeTop>{top()}</SafeTop>
         {q.isLoading ? (
@@ -123,6 +125,7 @@ export default function Verdict() {
   if (ok) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="road" />
         <StatusBar style="dark" />
         <ScrollView contentContainerStyle={{ paddingBottom: 170 }} refreshControl={refresh}>
           <SafeTop>{top(`${dRom(at)} · ${hhmm(at)}`)}</SafeTop>
@@ -154,6 +157,7 @@ export default function Verdict() {
   const season = `${t(MON[at.getMonth()]).toUpperCase()} ${at.getFullYear()}`;
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="road" />
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ paddingBottom: 150 }} refreshControl={refresh}>
         <SafeTop>{top(`${dRom(at)} · ${hhmm(at)}`)}</SafeTop>

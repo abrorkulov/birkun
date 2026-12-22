@@ -4,6 +4,7 @@ import Animated, { FadeIn, FadeInDown, interpolate, useAnimatedStyle, useSharedV
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, FitText, Header, Tap, Title } from '@/components/v3';
 import { GROUND } from '@/components/v3/disc/art';
 import { Disc } from '@/components/v3/disc/Drawing';
@@ -206,6 +207,7 @@ export default function How() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="suzani" />
       <StatusBar style="dark" />
       <Header right={<Text style={mono(12, P.meta)}>{t('2 daqiqa oʻqish')}</Text>}>
         <Text style={{ fontFamily: TF.body, fontSize: 14, color: P.ink2 }}>{t('Qanday ishlaydi')}</Text>

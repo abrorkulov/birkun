@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { IconBtn, Tap, Title } from '@/components/v3';
 import { Cta, Mono, StepBar } from '@/components/v3/auth/kit';
 import { MemberCard } from '@/components/v3/auth/MemberCard';
@@ -120,6 +121,7 @@ export default function Form() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: P.bone }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         {canGoBack && <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => router.back()} />}

@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { cardNum } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Empty, Header, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Crumb, Fill, GroupLabel, PAD, Ring, monthTitle, short, useRefresh } from '@/components/v3/profile/kit';
 import { bigWord, shiftWindow, useNow } from '@/components/v3/work/helpers';
@@ -63,6 +64,7 @@ export default function History() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="city" />
       <StatusBar style="dark" />
       <Header><Crumb top={t('Pasport · Tarix')} /></Header>
       <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: 40 + ins.bottom }} showsVerticalScrollIndicator={false}>
@@ -82,7 +84,7 @@ export default function History() {
           <Status error={q.error} onRetry={() => q.refetch()} />
         ) : tab === 0 ? (
           TK.length === 0 ? (
-            <Empty title={t('Chiptalar yoʻq')} text={t('Hali chiptangiz yoʻq. Eshiklar katalogda kutmoqda.')}
+            <Empty scene="ticket" title={t('Chiptalar yoʻq')} text={t('Hali chiptangiz yoʻq. Eshiklar katalogda kutmoqda.')}
               action={t('Katalogga')} onAction={() => router.push('/catalog')} style={{ marginTop: 20 }} />
           ) : (<>
             {next && <NextDay x={next.x} at={next.at} />}
@@ -115,7 +117,7 @@ export default function History() {
             ))}
           </>)
         ) : O.length === 0 ? (
-          <Empty title={t('Toʻlovlar yoʻq')} text={t('Premium toʻlovlari va ish haqi shu yerda koʻrinadi.')}
+          <Empty scene="card" title={t('Toʻlovlar yoʻq')} text={t('Premium toʻlovlari va ish haqi shu yerda koʻrinadi.')}
             action={t('Katalogga')} onAction={() => router.push('/catalog')} style={{ marginTop: 20 }} />
         ) : (<>
           {/* chart */}

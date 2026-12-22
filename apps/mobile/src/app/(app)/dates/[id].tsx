@@ -2,6 +2,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Header, Skeleton, Status, Tap, Toggle } from '@/components/v3';
 import { Grad, StepBar } from '@/components/v3/premium/parts';
 import { profName, useClock, useDates, usePremium } from '@/components/v3/premium/helpers';
@@ -43,6 +44,7 @@ export default function Dates() {
   if (door.isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="ikat" />
         <StatusBar style="dark" />{head}
         <View style={{ padding: 22, gap: 10 }}>
           <Skeleton w={220} h={36} /><Skeleton w="90%" h={16} />
@@ -54,6 +56,7 @@ export default function Dates() {
   if (!S) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="ikat" />
         <StatusBar style="dark" />{head}
         <Status error={door.error ?? new Error('Eshik topilmadi')} onRetry={() => door.refetch()} style={{ marginTop: 40 }} />
       </View>
@@ -71,6 +74,7 @@ export default function Dates() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="ikat" />
       <StatusBar style="dark" />
       {head}
       <ScrollView
@@ -98,7 +102,7 @@ export default function Dates() {
                 <View style={{ flex: 1, minWidth: 0, paddingVertical: 4, gap: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.display, fontSize: 16, letterSpacing: -0.5, color: on ? P.onDark : P.ink }}>{D.full(d)}</Text>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 7 : 1.5, borderColor: on ? P.latte : '#D9C8B3', backgroundColor: on ? P.ink : 'transparent' }} />
+                    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 7 : 1.5, borderColor: on ? P.latte : '#D9C8B3', backgroundColor: on ? P.ink : P.white }} />
                   </View>
                   <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: on ? '#D9C8B3' : P.ink2 }}>{S.startTime} – {S.endTime} · {t('1 oʻrin')}</Text>
                   {Number.isFinite(left) && left >= 0 && (

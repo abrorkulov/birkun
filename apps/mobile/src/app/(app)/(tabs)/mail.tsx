@@ -7,6 +7,7 @@ import Animated, { cancelAnimation, FadeInDown, useAnimatedStyle, useSharedValue
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Empty, Pill, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Drafts, OnTheWay } from '@/components/v3/premium/Desk';
 import { toCatalog } from '@/components/v3/work/helpers';
@@ -96,6 +97,7 @@ export default function Mail() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="road" />
       <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={{ paddingTop: ins.top + 18, paddingHorizontal: 22, paddingBottom: 110 + ins.bottom, flexGrow: 1 }}
@@ -122,10 +124,10 @@ export default function Mail() {
           <Status error={q.error} onRetry={() => q.refetch()} style={{ marginTop: 50 }} />
         ) : !list.length ? (
           tab === 0 ? (
-            <Empty title={t('Hozircha jimjitlik')} text={t('Xatlar, javoblar, chiptalar va kotibiyat xabarlari shu yerda paydo boʻladi.')}
+            <Empty scene="mail" title={t('Hozircha jimjitlik')} text={t('Xatlar, javoblar, chiptalar va kotibiyat xabarlari shu yerda paydo boʻladi.')}
               action={t('Eshiklarni koʻrish')} onAction={() => toCatalog(0)} style={{ marginTop: 40 }} />
           ) : tab === 1 ? (
-            <Empty title={t('Hali xat yoʻq')} text={t('Premium eshikka xat yozsangiz, uning yoʻli va javobi shu yerda koʻrinadi.')}
+            <Empty scene="letter" title={t('Hali xat yoʻq')} text={t('Premium eshikka xat yozsangiz, uning yoʻli va javobi shu yerda koʻrinadi.')}
               action={t('Premium eshiklar')} onAction={() => toCatalog(1)} style={{ marginTop: 40 }} />
           ) : tab === 2 ? (
             <Empty title={t('Yangi xabar yoʻq')} text={t('Kotibiyat javoblari va murojaatlar holati shu yerda koʻrinadi.')}

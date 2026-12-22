@@ -12,6 +12,15 @@ Tokens live in `src/theme/v3.ts`, the drawings and their grounds in `src/compone
 - `GROUND[kind]` (`bg`, `ink`, `soft`) = the ground of a disc and the text on it. Never put other colours on it.
 - `G.premium` (mocha) = you pay. `G.job` (caramel) = you get paid.
 
+## Grounds (`components/v3/Backdrop.tsx`)
+No page stands on an empty sheet. `<Backdrop kind="…" />` is the first child of the screen and draws behind everything:
+- `city` days, tickets, search, sign-in; `road` letters and codes; `suzani` you, masters, how it works; `tiles` settings, forms,
+  disputes; `ikat` money and choosing a date; `things` the chat.
+- Two tones only, one step darker than `bone`, so `ink`, `ink2`, `meta` and `coffee` text stays above 4.5:1 on them. Anything
+  outlined (buttons, dashed boxes) needs a `bone` or `white` fill there.
+- One slow movement per ground, on the UI thread, only while the screen is in front. The bottom 92 pt stay plain.
+- Empty states get a picture of that very emptiness: `<Empty scene="…" />` (`disc/Vignette.tsx`). Without one, the sun rises.
+
 ## Type (`TF`, `TT`)
 - Source Serif 4: headings, big words, letters. One colour per heading, no italics.
 - Inter: body, buttons, labels, times and numbers in rows (`tabular-nums`).
@@ -38,7 +47,7 @@ through `src/lib/haptics.ts`.
   `live="full"` also plays its entrance; tapping a page's hero replays it.
 - `useOpenDoor` + `FlightLayer`: the tapped card grows into the page and its disc rolls to the hero place. `heroSpot` holds
   that place for both, so change it there.
-- `RollIn`: a disc rolls in from the side. `SunScene`: empty states, with `low` for errors. Tab bar: the sun rolls to the current tab.
+- `RollIn`: a disc rolls in from the side. `SunScene`: a rising sun, with `low` for errors. Tab bar: the sun rolls to the current tab.
 - `disc/scenes.tsx`: `PrintOut` (ticket printer), `SealScene` (letter into the envelope), `useCountUp` (money), `Rosette` (bank cards).
 - The sun tells time: `home/Sky` (hour of the day), `work/DayPlan` ("Live it" walks the plan, the card takes the colour of the hour),
   `profile/YearSun` (365 rays). `work/Packing`: the bag fills up. `premium/Desk`: an envelope on its road to the master.

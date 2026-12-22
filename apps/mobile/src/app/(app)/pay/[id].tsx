@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { AddCardV3 } from '@/components/v3/premium/AddCard';
 import { useDates } from '@/components/v3/premium/helpers';
@@ -143,6 +144,7 @@ export default function Pay() {
   if (done) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="ikat" />
         <StatusBar style="dark" />
         <Header back={false} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, paddingBottom: 120 }}>
@@ -168,6 +170,7 @@ export default function Pay() {
     const err = letter.error ?? quote.error;
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="ikat" />
         <StatusBar style="dark" />
         {head}
         {err ? (
@@ -187,6 +190,7 @@ export default function Pay() {
     const tk = (tickets.data ?? []).find((x) => x.letterId === L.id);
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="ikat" />
         <StatusBar style="dark" />
         {head}
         {L.paid ? (
@@ -221,6 +225,7 @@ export default function Pay() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="ikat" />
       <StatusBar style="dark" />
       {head}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: 170 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
@@ -238,7 +243,7 @@ export default function Pay() {
         ) : null}
         {!cards.isLoading && !adding && (
           <Tap onPress={() => setAdding(true)} label={t('Yangi karta qoʻshish')}
-            style={{ marginTop: 12, height: 48, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: P.onDark3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            style={{ marginTop: 12, height: 48, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: P.onDark3, backgroundColor: P.bone, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Icon name="plus" size={16} color={P.ink} />
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Yangi karta qoʻshish')}</Text>
           </Tap>
@@ -254,7 +259,7 @@ export default function Pay() {
             </Tap>
           </View>
         ) : (
-          <View style={{ marginTop: 12, height: 52, borderRadius: 26, borderWidth: 1, borderStyle: 'dashed', borderColor: P.onDark3, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 18, paddingRight: 6 }}>
+          <View style={{ marginTop: 12, height: 52, borderRadius: 26, borderWidth: 1, borderStyle: 'dashed', borderColor: P.onDark3, backgroundColor: P.bone, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 18, paddingRight: 6 }}>
             <View style={{ width: 18, height: 18, flexShrink: 0 }}><Icon name="ticket-percent" size={18} color={P.coffee} /></View>
             <TextInput value={code} onChangeText={(v) => setCode(v.toUpperCase())} placeholder={t('Promo-kod')} placeholderTextColor={P.meta}
               autoCapitalize="characters" autoCorrect={false} maxLength={24} returnKeyType="done" accessibilityLabel={t('Promo-kod')}

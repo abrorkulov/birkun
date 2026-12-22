@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Header, hours, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { discOf } from '@/components/v3/disc/art';
 import { Disc, RollIn } from '@/components/v3/disc/Drawing';
@@ -36,6 +37,7 @@ export default function Master() {
   if (!d) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="suzani" />
         <StatusBar style="dark" />
         <Header onBack={back} />
         {door.isLoading ? (
@@ -77,6 +79,7 @@ export default function Master() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="suzani" />
       <StatusBar style="dark" />
       <Header onBack={back} right={
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -157,7 +160,7 @@ export default function Master() {
         <View style={{ marginTop: 22, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text style={{ fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink }}>{t('Shogirdlar aytadi')}</Text>
         </View>
-        <View style={{ marginTop: 10, borderRadius: 24, padding: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: P.line, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <View style={{ marginTop: 10, borderRadius: 24, padding: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: P.line, backgroundColor: P.bone, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <Icon name="mail-open" size={20} color={P.coffee} />
           <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 13, lineHeight: 19, color: P.ink2 }}>
             {t('Sharhlar shu ustaning birinchi BirKun kunlaridan keyin chiqadi. Birinchisi sizniki boʻlishi mumkin.')}

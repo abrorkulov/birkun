@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { IconBtn, Tap, Title } from '@/components/v3';
 import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { P, TF } from '@/theme/v3';
@@ -129,6 +130,7 @@ export default function Reg() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: P.bone }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <Backdrop kind="city" />
       <StatusBar style="dark" />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />

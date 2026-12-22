@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Icon, type IconName } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Chip, Empty, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { tap } from '@/lib/haptics';
 import { CITIES, SUGGEST, useRecent } from '@/lib/search';
@@ -51,6 +52,7 @@ export default function Results() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top + 8 }}>
+      <Backdrop kind="city" />
       <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/catalog'))} />
         <View style={{ flex: 1, height: 50, borderRadius: 25, borderWidth: 2, borderColor: P.ink, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, gap: 8 }}>
@@ -146,7 +148,7 @@ export default function Results() {
               {list.map((d, i) => <ResultRow key={d.id} d={d} q={q} first={i === 0} onPress={() => open(d)} i={i} />)}
             </View>
           ) : (
-            <Empty title={t('Hech narsa topilmadi')}
+            <Empty scene="search" title={t('Hech narsa topilmadi')}
               text={nFilters ? t('Filtrlar juda tor boʻlishi mumkin') : t('Boshqa soʻz bilan urinib koʻring')}
               action={nFilters ? t('Filtrlarni tozalash') : undefined} onAction={clearAll} />
           )}

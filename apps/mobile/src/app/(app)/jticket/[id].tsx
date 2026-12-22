@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Header, IconBtn, Pill, Skeleton, Status, Tap, Title, FitText } from '@/components/v3';
 import { bigWord, isLiveDay, phaseOf, shiftWindow, smallWord, split, toCatalog, useNow } from '@/components/v3/work/helpers';
 import { Caption, Dash, Fill } from '@/components/v3/work/parts';
@@ -54,6 +55,7 @@ export default function JobTicket() {
   if (!tk || !d) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="city" />
         <StatusBar style="dark" />
         <Header onBack={goBack} />
         {ticket.isLoading ? (
@@ -102,6 +104,7 @@ export default function JobTicket() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="city" />
       <StatusBar style="dark" />
       <Header onBack={goBack} right={<IconBtn icon="share" onPress={share} label={t('Ulashish')} />}>
         <Caption top={t('Bron № {n}', { n: tk.serial })} main={cancelled ? t('Bekor qilingan') : used ? t('Yakunlangan') : t('Tasdiqlangan')} />

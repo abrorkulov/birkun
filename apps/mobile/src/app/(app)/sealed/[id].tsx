@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useStill } from '@/lib/motion';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Blink, LiveDot } from '@/components/v3/premium/parts';
 import { checkLetter, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
@@ -103,6 +104,7 @@ export default function Sealed() {
   if (!L) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="road" />
         <StatusBar style="dark" />
         {head()}
         {q.isLoading ? (
@@ -155,6 +157,7 @@ export default function Sealed() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="road" />
       <StatusBar style="dark" />
       {head(
         <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: P.linen, justifyContent: 'center' }}>

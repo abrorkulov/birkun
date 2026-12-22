@@ -15,6 +15,7 @@ import { tap } from '@/lib/haptics';
 import { P, RR, TF } from '@/theme/v3';
 import { fitSize } from './auth/words';
 import { SunScene } from './disc/Drawing';
+import { Vignette, type Scene } from '@/components/v3/disc/Vignette';
 import { useT } from '@/i18n';
 
 const APress = Animated.createAnimatedComponent(Pressable);
@@ -108,7 +109,7 @@ export function Btn({ label, onPress, kind = 'ink', icon, iconRight = 'arrow-rig
 }) {
   const off = disabled || loading;
   const bg = off && (kind === 'ink' || kind === 'latte' || kind === 'danger') ? P.faint
-    : kind === 'ink' ? P.ink : kind === 'latte' ? P.latte : kind === 'danger' ? P.danger : 'transparent';
+    : kind === 'ink' ? P.ink : kind === 'latte' ? P.latte : kind === 'danger' ? P.danger : kind === 'outline' ? P.bone : 'transparent';
   const fg = kind === 'latte' ? P.ink : kind === 'outline' || kind === 'ghost' ? (off ? P.faint : P.ink) : P.onDark;
   return (
     <Tap onPress={off ? undefined : onPress} disabled={off} label={label} style={[{
@@ -295,12 +296,12 @@ export function Skeleton({ w = '100%', h = 16, r = 10, style }: { w?: number | `
 }
 
 /** Empty state: the sun comes up over the horizon, then heading, hint, optional action. `low` = something went wrong, it stays down. */
-export function Empty({ low, title, text, action, onAction, style }: {
-  low?: boolean; title: string; text?: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>;
+export function Empty({ low, scene, title, text, action, onAction, style }: {
+  low?: boolean; /** picture of this very emptiness; without one, a rising sun */ scene?: Scene; title: string; text?: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>;
 }) {
   return (
     <View style={[{ alignItems: 'center', paddingHorizontal: 32, paddingVertical: 36, gap: 12 }, style]}>
-      <View style={{ marginBottom: 10 }}><SunScene low={low} /></View>
+      <View style={{ marginBottom: 10 }}>{scene ? <Vignette scene={scene} /> : <SunScene low={low} />}</View>
       <Text style={{ fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink, textAlign: 'center' }}>{title}</Text>
       {!!text && <Text style={{ fontFamily: TF.body, fontSize: 14, lineHeight: 20, color: P.ink2, textAlign: 'center' }}>{text}</Text>}
       {!!action && <Btn label={action} onPress={onAction} kind="outline" height={46} style={{ marginTop: 6 }} />}

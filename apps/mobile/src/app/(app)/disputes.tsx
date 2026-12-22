@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Icon } from '@/components/Icon';
 import { disputeStatus, dshort } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { BAR_SPACE, Crumb, DashLine, GroupLabel, PAD, RoundStamp, StatusPill, useRefresh } from '@/components/v3/profile/kit';
 import { P, TF } from '@/theme/v3';
@@ -32,6 +33,7 @@ export default function Disputes() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <Header><Crumb top={t('Pasport · Soʻrovlar')} /></Header>
       <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: BAR_SPACE + 10 }} showsVerticalScrollIndicator={false}>
@@ -72,7 +74,7 @@ export default function Disputes() {
         ) : q.error && !q.data ? (
           <Status error={q.error} onRetry={() => q.refetch()} />
         ) : list.length === 0 ? (
-          <Empty title={t('Soʻrovlar yoʻq')} text={t('Hozircha soʻrovlar yoʻq. Muammo boʻlsa — yuqoridagi tugma orqali ariza yozing.')} />
+          <Empty scene="scales" title={t('Soʻrovlar yoʻq')} text={t('Hozircha soʻrovlar yoʻq. Muammo boʻlsa — pastdagi tugma orqali ariza yozing.')} />
         ) : (<>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAD, gap: 8 }}>
             {filters.map(([label, n], i) => {

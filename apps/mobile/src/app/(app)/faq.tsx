@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Btn, Header, Tap, Title } from '@/components/v3';
 import { Crumb, DashLine, Fill, PAD } from '@/components/v3/profile/kit';
 import { G, P, TF } from '@/theme/v3';
@@ -99,6 +100,7 @@ export default function Faq() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <Header><Crumb top={t('Pasport · Yordam')} /></Header>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 + ins.bottom }} showsVerticalScrollIndicator={false}>

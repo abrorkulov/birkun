@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { memberNo, phoneFmt } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { FitText, Header, IconBtn, Segmented, Skeleton, Status, Tap, Title, Toggle } from '@/components/v3';
 import { Disc } from '@/components/v3/disc/Drawing';
 import { Avatar, Crumb, GroupLabel, PAD, useRefresh } from '@/components/v3/profile/kit';
@@ -16,7 +17,6 @@ import { P, TF } from '@/theme/v3';
 import { LANGS, useT } from '@/i18n';
 import { Ring } from '@/components/v3/profile/Ring';
 import { shareText } from '@/lib/actions';
-import { useFrame } from '@/lib/frame';
 import { api } from '@/lib/api';
 import { K, useAct, useMe } from '@/lib/queries';
 import type { Notif, Priv, User } from '@/lib/types';
@@ -45,7 +45,6 @@ export default function Settings() {
   const confirm = useUI((s) => s.confirm);
   const lang = usePrefs((s) => s.lang);
   const { setLang, setFeel, ticks, calm, startTab } = usePrefs();
-  const { width } = useFrame();
   const me = useMe();
   const refresh = useRefresh(me.refetch);
   const update = useAct(api.me.update, [K.me]);
@@ -111,6 +110,7 @@ export default function Settings() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <Header><Crumb top={t('Pasport · Sozlamalar')} /></Header>
       <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: 40 + ins.bottom }} showsVerticalScrollIndicator={false}>
@@ -172,7 +172,7 @@ export default function Settings() {
           <GroupLabel>{t('Hisob')}</GroupLabel>
           <View style={{ marginHorizontal: PAD, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {links.map((r) => (
-              <Tap key={r.n} onPress={r.go} label={r.n} style={{ width: (width - PAD * 2 - 8) / 2, minHeight: 92, borderRadius: 22, padding: 14, justifyContent: 'space-between', gap: 10, backgroundColor: r.bg }}>
+              <Tap key={r.n} onPress={r.go} label={r.n} style={{ flexBasis: '40%', flexGrow: 1, minHeight: 92, borderRadius: 22, padding: 14, justifyContent: 'space-between', gap: 10, backgroundColor: r.bg }}>
                 <Icon name={r.icon} size={21} color={P.ink} />
                 <Text numberOfLines={2} style={{ fontFamily: TF.bodySemi, fontSize: 14, lineHeight: 18, color: P.ink }}>{r.n}</Text>
               </Tap>

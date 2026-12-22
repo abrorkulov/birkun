@@ -6,6 +6,7 @@ import Animated, { FadeInDown, useAnimatedScrollHandler, useAnimatedStyle, useSh
 import { useStill } from '@/lib/motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Chip, Empty, IconBtn, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc, Strip } from '@/components/v3/disc/Disc';
@@ -54,6 +55,7 @@ export default function Catalog() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="city" />
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -98,7 +100,7 @@ export default function Catalog() {
         ) : doors.error && !doors.data ? (
           <Status error={doors.error} onRetry={() => doors.refetch()} />
         ) : !list.length ? (
-          <Empty title={t('Bu yerda hozircha boʻsh')} text={t('Boshqa yoʻnalishni tanlang yoki qidiruvdan foydalaning')}
+          <Empty scene="search" title={t('Bu yerda hozircha boʻsh')} text={t('Boshqa yoʻnalishni tanlang yoki qidiruvdan foydalaning')}
             action={t('Barchasi')} onAction={() => setCat(0)} />
         ) : (
           <View style={{ paddingHorizontal: PAD, paddingTop: 4, gap: GAP }}>

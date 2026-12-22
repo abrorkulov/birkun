@@ -6,6 +6,7 @@ import { router, usePreventRemove } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
 import { KB_BEHAVIOR, phoneFmt } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Avatar, BAR_SPACE, Crumb, Fill, ImageViewer, PAD, Ring } from '@/components/v3/profile/kit';
 import { G, P, TF } from '@/theme/v3';
@@ -30,6 +31,7 @@ export default function PEdit() {
   if (me.data) return <Form u={me.data} />;
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <Header><Crumb top={t('Pasport')} title={t('Profilni tahrirlash')} /></Header>
       {me.error ? <Status error={me.error} onRetry={() => me.refetch()} /> : (
@@ -143,6 +145,7 @@ function Form({ u }: { u: User }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="tiles" />
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
         <Header right={

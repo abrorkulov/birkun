@@ -8,6 +8,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { cardNum, phoneFmt } from '@/lib/account';
+import { Backdrop } from '@/components/v3/Backdrop';
+import { Vignette } from '@/components/v3/disc/Vignette';
 import { Card, FitText, IconBtn, Row, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { PAD, useRefresh } from '@/components/v3/profile/kit';
 import { Dream, Passport, YearLegend, YearSun } from '@/components/v3/profile/Passport';
@@ -68,6 +70,7 @@ export default function Profile() {
   if (!u) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top + 8, paddingHorizontal: PAD }}>
+        <Backdrop kind="suzani" />
         <StatusBar style="dark" />
         {me.error ? <Status error={me.error} onRetry={() => me.refetch()} style={{ marginTop: 60 }} /> : (
           <View style={{ gap: 18 }}>
@@ -124,6 +127,7 @@ export default function Profile() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="suzani" />
       <StatusBar style="dark" />
       <ScrollView refreshControl={refresh} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: 124 + ins.bottom }}>
         <View style={{ paddingHorizontal: PAD, minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -153,10 +157,10 @@ export default function Profile() {
         <Head title={t('Yashagan hayotlaringiz')} action={TK.length ? t('Hammasi') : undefined} onAction={() => router.push('/history')} style={{ marginBottom: 0 }} />
         {pages.length ? <Shelf pages={pages} w={width} t={t} /> : tickets.isLoading ? <Skeleton h={170} r={20} style={{ margin: PAD, width: 'auto' as never }} /> : (
           <Tap onPress={() => router.navigate('/catalog')} label={t('Birinchi kunni tanlash')} style={{
-            marginTop: 14, marginHorizontal: PAD, height: 172, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', borderColor: P.onDark3,
-            alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 30,
+            marginTop: 14, marginHorizontal: PAD, borderRadius: 26, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}`,
+            alignItems: 'center', gap: 6, paddingHorizontal: 30, paddingTop: 10, paddingBottom: 22, overflow: 'hidden',
           }}>
-            <Icon name="plus" size={22} color={P.coffee} />
+            <View style={{ marginBottom: 6 }}><Vignette scene="saved" /></View>
             <Text style={{ fontFamily: TF.displaySemi, fontSize: 18, color: P.ink }}>{t('Pasport hali boʻsh')}</Text>
             <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.meta, textAlign: 'center' }}>{t('Birinchi yashagan kuningiz shu yerda sahifa boʻlib qoladi.')}</Text>
           </Tap>

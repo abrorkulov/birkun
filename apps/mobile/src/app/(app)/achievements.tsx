@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { Easing, FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useStill } from '@/lib/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { DayRing, FitText, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Thumb } from '@/components/v3/disc/Disc';
 import { doorWords } from '@/components/v3/discover/parts';
@@ -76,6 +77,7 @@ export default function Achievements() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="suzani" />
       <StatusBar style="dark" />
       <Header right={!loading && !failed ? (
         <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: P.linen, justifyContent: 'center' }}>
@@ -94,7 +96,7 @@ export default function Achievements() {
         </View>
       ) : failed ? <Status error={failed.error} onRetry={refetch} style={{ marginTop: 60 }} /> : (<>
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 14, paddingBottom: 200 + ins.bottom }}
+          contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 14, paddingBottom: 60 + ins.bottom }}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={all.some((q) => q.isRefetching)} onRefresh={refetch} tintColor={P.coffee} colors={[P.coffee]} />}
         >
@@ -135,7 +137,7 @@ export default function Achievements() {
                 const on = b.id === sel.id;
                 return (
                   <Tap key={b.id} onPress={() => setPicked(b.id)} selected={on} label={`${t(b.name)}, ${b.got ? t('Olingan') : `${b.have} / ${b.need}`}`}
-                    style={{ flex: 1, height: 102, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 5, backgroundColor: b.got ? P.white : 'transparent', borderWidth: on ? 2 : 1, borderColor: on ? P.ink : b.got ? P.hairline : P.line }}>
+                    style={{ flex: 1, height: 102, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 5, backgroundColor: b.got ? P.white : P.bone, borderWidth: on ? 2 : 1, borderColor: on ? P.ink : b.got ? P.hairline : P.line }}>
                     <Flip on={on}><Emblem b={b} size={50} /></Flip>
                     <Text numberOfLines={2} style={{ textAlign: 'center', fontFamily: TF.bodySemi, fontSize: 12, lineHeight: 15, color: b.got ? P.ink : P.meta }}>{t(b.name)}</Text>
                   </Tap>
@@ -143,6 +145,27 @@ export default function Achievements() {
               })}
             </View>
           ))}
+
+        <Animated.View key={sel.id} entering={FadeInDown.duration(200)} style={{ marginTop: 6, borderRadius: 28, backgroundColor: P.white, padding: 16, flexDirection: 'row', gap: 14, borderWidth: 1, borderColor: P.hairline, boxShadow: `0 1px 0 ${P.hairline}` }}>
+          <Emblem b={sel} size={60} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Text numberOfLines={2} style={{ flex: 1, fontFamily: TF.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.7, color: P.ink }}>{t(sel.name)}</Text>
+              <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: P.linen, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.walnut }}>+{sel.xp} XP</Text>
+              </View>
+            </View>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.coffee }}>
+              {sel.got ? (at ? t('Olingan · {d}', { d: `${at.d}-${t(MONTHS[at.m])}` }) : t('Olingan')) : t('Yoʻlda · {a} / {b}', { a: sel.have, b: sel.need })}
+            </Text>
+            <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.ink2 }}>{t(sel.desc)}</Text>
+            {!sel.got && (
+              <View style={{ height: 6, borderRadius: 3, marginTop: 5, backgroundColor: P.linen, overflow: 'hidden' }}>
+                <View style={{ width: `${(sel.have / sel.need) * 100}%`, height: 6, borderRadius: 3, backgroundColor: P.terra }} />
+              </View>
+            )}
+          </View>
+        </Animated.View>
 
           {goals.length > 0 && (<>
             <Text accessibilityRole="header" style={{ marginTop: 22, marginBottom: 12, fontFamily: TF.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.7, color: P.ink }}>{t('Eng yaqin nishonlar')}</Text>
@@ -166,27 +189,6 @@ export default function Achievements() {
             </View>
           </>)}
         </ScrollView>
-
-        <Animated.View key={sel.id} entering={FadeInUp.duration(200)} style={{ position: 'absolute', left: 22, right: 22, bottom: Math.max(ins.bottom, 12) + 12, borderRadius: 28, backgroundColor: P.white, padding: 16, flexDirection: 'row', gap: 14, borderWidth: 1, borderColor: P.hairline, boxShadow: '0 24px 40px -22px rgba(46,33,26,.45)' }}>
-          <Emblem b={sel} size={60} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <Text numberOfLines={2} style={{ flex: 1, fontFamily: TF.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.7, color: P.ink }}>{t(sel.name)}</Text>
-              <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: P.linen, justifyContent: 'center' }}>
-                <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.walnut }}>+{sel.xp} XP</Text>
-              </View>
-            </View>
-            <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.coffee }}>
-              {sel.got ? (at ? t('Olingan · {d}', { d: `${at.d}-${t(MONTHS[at.m])}` }) : t('Olingan')) : t('Yoʻlda · {a} / {b}', { a: sel.have, b: sel.need })}
-            </Text>
-            <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.ink2 }}>{t(sel.desc)}</Text>
-            {!sel.got && (
-              <View style={{ height: 6, borderRadius: 3, marginTop: 5, backgroundColor: P.linen, overflow: 'hidden' }}>
-                <View style={{ width: `${(sel.have / sel.need) * 100}%`, height: 6, borderRadius: 3, backgroundColor: P.terra }} />
-              </View>
-            )}
-          </View>
-        </Animated.View>
       </>)}
     </View>
   );

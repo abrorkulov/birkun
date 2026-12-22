@@ -7,6 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/Icon';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Empty, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/components/v3';
 import { dayHours, bigWord, hoursText, memoriesOf, MONTHS, shiftWindow, smallWord, uzParts, cityName } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
@@ -74,6 +75,7 @@ export default function Recap() {
   if (!tk || tk.status !== 'used') {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <Backdrop kind="city" />
         <StatusBar style="dark" />
         {top()}
         {q.isLoading ? (
@@ -84,7 +86,7 @@ export default function Recap() {
           <Empty title={t('Bu kun boʻlib oʻtmadi')} text={t('Chipta bekor qilingan, shuning uchun xotira yoʻq.')}
             action={t('Boshqa kun tanlash')} onAction={() => router.navigate('/catalog')} style={{ marginTop: 60 }} />
         ) : (
-          <Empty title={t('Xotira hali yozilmagan')} text={t('Kun oʻtib, usta tasdiqlagach, bu yerda uning posteri paydo boʻladi.')}
+          <Empty scene="photo" title={t('Xotira hali yozilmagan')} text={t('Kun oʻtib, usta tasdiqlagach, bu yerda uning posteri paydo boʻladi.')}
             action={t('Chiptani ochish')} onAction={() => router.replace(tk.kind === 'job' ? `/jticket/${tk.id}` : `/pticket/${tk.id}`)} style={{ marginTop: 60 }} />
         )}
       </View>
@@ -126,6 +128,7 @@ export default function Recap() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="city" />
       <StatusBar style="dark" />
       {top(
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', height: 44, borderRadius: 22, backgroundColor: P.linen, paddingHorizontal: 3, alignItems: 'center' }}>

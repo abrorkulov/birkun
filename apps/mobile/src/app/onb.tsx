@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Backdrop } from '@/components/v3/Backdrop';
 import { Tap, Title } from '@/components/v3';
 import { Cta, StepBar } from '@/components/v3/auth/kit';
 import { INTERESTS, interestsOf, saveInterests, useInterests } from '@/components/v3/auth/interests';
@@ -49,6 +50,7 @@ export default function Onb() {
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <Backdrop kind="suzani" />
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 22, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 }}>
