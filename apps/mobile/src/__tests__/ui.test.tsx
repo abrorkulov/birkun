@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { Btn, Chip, Row, Status, Toggle, Toast } from '@/components/ui';
+import { Btn, Chip, Row, Status, Toggle } from '@/components/v3';
+import { Toast } from '@/components/v3/overlays';
 import { ApiError } from '@/lib/api';
 import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
@@ -75,20 +75,12 @@ describe('Toggle', () => {
 });
 
 describe('Row', () => {
-  it('shows title, sub and badge, and fires onPress', async () => {
+  it('shows title and value, and fires onPress', async () => {
     const onPress = jest.fn();
-    await ui(<Row icon="bell" title="Bildirishnomalar" sub="Yoqilgan" badge={3} onPress={onPress} />);
-    expect(screen.getByText('Bildirishnomalar')).toBeOnTheScreen();
+    await ui(<Row icon="bell" title="Bildirishnomalar" value="Yoqilgan" onPress={onPress} />);
     expect(screen.getByText('Yoqilgan')).toBeOnTheScreen();
-    expect(screen.getByText('3')).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByText('Bildirishnomalar'));
     expect(onPress).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides the badge when it is 0 / missing and renders a custom right slot', async () => {
-    await ui(<Row title="Til" badge={0} right={<Text>Русский</Text>} />);
-    expect(screen.queryByText('0')).not.toBeOnTheScreen();
-    expect(screen.getByText('Русский')).toBeOnTheScreen();
   });
 });
 

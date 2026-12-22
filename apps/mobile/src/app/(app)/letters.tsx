@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { DayRing, Empty, Header, Segmented, Skeleton, Status, Tap, hours } from '@/components/v3';
 import { Blink, Coin, Grad, Orb } from '@/components/v3/premium/parts';
 import { iniOf, profName, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
-import { dRom, letterNo } from '@/components/premium/kit';
+import { dRom, letterNo } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { isDecided, useLetters } from '@/lib/queries';

@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-rea
 import { StatusBar } from 'expo-status-bar';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
-import { KB_BEHAVIOR, cardNum } from '@/components/profile/shared';
+import { KB_BEHAVIOR, cardNum } from '@/lib/account';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { BAR_SPACE, Crumb, Fill, GroupLabel, PAD, useRefresh } from '@/components/v3/profile/kit';
 import { P, TF } from '@/theme/v3';

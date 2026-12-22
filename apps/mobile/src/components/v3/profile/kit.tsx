@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Line, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { disputeStatus } from '@/components/profile/shared';
+import { disputeStatus } from '@/lib/account';
 import { IconBtn, Tap } from '@/components/v3';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';

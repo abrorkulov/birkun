@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { Grad, NoFace, Orb, YesFace } from '@/components/v3/premium/parts';
 import { profName } from '@/components/v3/premium/helpers';
-import { dRom, hhmm, letterNo } from '@/components/premium/kit';
+import { dRom, hhmm, letterNo } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';

@@ -10,7 +10,7 @@ import Svg, { Circle, G as SvgG } from 'react-native-svg';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
-import { tap } from '@/components/ui';
+import { tap } from '@/lib/haptics';
 import { G, P, RR, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 

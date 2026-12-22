@@ -8,23 +8,22 @@ choose you, spend a day beside them (*Premium*).
 apps/
   mobile/   Expo SDK 58 · React Native 0.88 · expo-router · TypeScript · Reanimated 4 · React Query · zustand
   api/      Hono on Vercel · Drizzle ORM · Neon Postgres · zod
-design-ref/ the original HTML design prototype (reference only)
+design-ref/ the first HTML prototype (history only; the app now follows design v3)
 ```
 
 ## What's in the app
 
 | Area | Screens |
 |---|---|
-| First run | Splash with the opening door, language (uz / ru / en), onboarding, registration, SMS code, member form |
-| Today | Five-door hero for Premium / Job days with countdown, your journey (letters in progress), new doors, notifications |
-| Discover | Catalog with illustrated door posters, categories, search with synonyms & recent searches, filters, saved doors |
-| Premium | Experience page → choose a date → write a letter on lined paper → wax seal → verdict envelope (press & hold to open) → payment with cards & promo codes → ticket (calendar, directions, share) |
-| Job day | Shift page → book a seat → ticket (calendar, directions, share, cancel) → wage receipt (wage + master bonus − 5% fee) |
-| You | Profile with photo, tickets & history, payment cards, promo & invite codes, chat with the secretariat (with photos), disputes & refunds (with receipt photos), notifications, settings, FAQ, how it works, master pages |
+| First run | Splash, language (uz / ru / en), onboarding with interests, phone number, code by SMS or Telegram bot, member form, welcome |
+| Today | A deck of life cards for Premium and job days |
+| Discover | Door wall, categories, search, filters, map of Tashkent, calendar, day stories, masters, saved doors |
+| Premium | Door → date → letter → tracking → reply card → payment with cards and promo codes → ticket |
+| Job day | Door → booking → ticket → live shift with a checklist → pay sheet (wage + master bonus − 5% fee) → poster of the day |
+| You | Profile, achievements, history, cards, invite codes, chat with the secretariat, disputes and refunds, settings, FAQ |
 
-The whole UI follows one style guide — [`apps/mobile/STYLE.md`](apps/mobile/STYLE.md) — and a shared kit
-(`src/components/kit.tsx`). On a desktop browser the web build renders inside a phone frame.
-
+Every route is listed in [`apps/mobile/SCREENS.md`](apps/mobile/SCREENS.md); the design (v3, "Kun almashinuvi") is in
+[`apps/mobile/STYLE.md`](apps/mobile/STYLE.md). On a desktop browser the web build renders inside a phone frame.
 
 ## Run it
 
@@ -58,6 +57,13 @@ cd apps/mobile && npx tsc --noEmit  # typecheck
 
 The API deploys to Vercel from `apps/api` (`vercel deploy --prod --cwd apps/api`). The database is Neon Postgres
 (Vercel integration); schema changes are applied with `npm run db:push`.
+
+**Android app** (Expo Application Services): run in `apps/mobile`. `preview` gives an APK to install by link,
+`production` an AAB for Google Play with the version code raised automatically.
+
+```bash
+npx eas-cli@latest build -p android --profile preview
+```
 
 ## Before real users
 

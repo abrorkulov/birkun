@@ -5,7 +5,7 @@ import { useId, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/Icon';
-import { tap } from '@/components/ui';
+import { tap } from '@/lib/haptics';
 import { Tap } from '@/components/v3';
 import { useFrame } from '@/lib/frame';
 import { P, TF } from '@/theme/v3';

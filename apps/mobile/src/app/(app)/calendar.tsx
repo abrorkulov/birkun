@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { Btn, IconBtn, Pill, Skeleton, Status, Tap, Title } from '@/components/v3';
-import { matches } from '@/components/catalog/search';
+import { matches } from '@/lib/search';
 import { Grad, Kicker, PAD, Ring, doorWords, priceShort } from '@/components/v3/discover/parts';
 import { inPrice, usePrice } from '@/components/v3/discover/store';
 import { dayOf, dayTitle, isoOf, monthGrid, monthName, packLanes, span, ticketIso, weekHead } from '@/components/v3/discover/dates';

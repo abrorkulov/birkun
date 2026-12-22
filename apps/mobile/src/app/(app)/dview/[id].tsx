@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
-import { disputeStatus, dshort } from '@/components/profile/shared';
+import { disputeStatus, dshort } from '@/lib/account';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { BAR_SPACE, BoxStamp, Crumb, Fill, GroupLabel, ImageViewer, PAD, Ring, useRefresh } from '@/components/v3/profile/kit';
 import { useNow } from '@/components/v3/work/helpers';

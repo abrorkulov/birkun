@@ -1,4 +1,4 @@
-import { inCat, interleave, matches, nextDays, useRecent } from '@/components/catalog/search';
+import { inCat, interleave, matches, nextDays, useRecent } from '@/lib/search';
 import type { Door } from '@/lib/types';
 
 const door = (p: Partial<Door>): Door => ({

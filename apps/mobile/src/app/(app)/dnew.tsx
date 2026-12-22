@@ -4,7 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KB_BEHAVIOR, REASONS, memberNo } from '@/components/profile/shared';
+import { KB_BEHAVIOR, REASONS, memberNo } from '@/lib/account';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { AttachSlot, BAR_SPACE, Crumb, ImageViewer, PAD, Ring } from '@/components/v3/profile/kit';
 import { P, TF } from '@/theme/v3';

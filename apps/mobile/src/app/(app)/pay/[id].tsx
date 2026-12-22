@@ -10,7 +10,7 @@ import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { AddCardV3 } from '@/components/v3/premium/AddCard';
 import { useDates } from '@/components/v3/premium/helpers';
-import { isConflict } from '@/components/premium/kit';
+import { isConflict } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';

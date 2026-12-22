@@ -4,7 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
 import { Btn } from '@/components/v3';
-import { brandOf, expError, fmtCard, fmtExp } from '@/components/premium/AddCard';
+import { brandOf, expError, fmtCard, fmtExp } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';

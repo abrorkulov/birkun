@@ -4,7 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Icon } from '@/components/Icon';
-import { disputeStatus, dshort } from '@/components/profile/shared';
+import { disputeStatus, dshort } from '@/lib/account';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { BAR_SPACE, Crumb, DashLine, GroupLabel, PAD, RoundStamp, StatusPill, useRefresh } from '@/components/v3/profile/kit';
 import { P, TF } from '@/theme/v3';

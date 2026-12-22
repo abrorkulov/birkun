@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { DayRing, hours } from '@/components/v3';
-import { tap } from '@/components/ui';
+import { tap } from '@/lib/haptics';
 import type { Door } from '@/lib/types';
 import { P, TF } from '@/theme/v3';
 import { Orb } from './kit';

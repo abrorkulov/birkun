@@ -2,7 +2,7 @@
  * Where a door sits on the stylised Tashkent map (viewBox 390 × 844). Doors carry only a text place,
  * so known districts are looked up here; anything else gets a stable spot derived from its id.
  */
-import { doorCity } from '@/components/catalog/search';
+import { doorCity } from '@/lib/search';
 import type { Door } from '@/lib/types';
 
 export const VB = { w: 390, h: 844 };

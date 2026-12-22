@@ -6,7 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { KB_BEHAVIOR } from '@/components/profile/shared';
+import { KB_BEHAVIOR } from '@/lib/account';
 import { Header, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Crumb, DashLine, Fill, PAD, useRefresh } from '@/components/v3/profile/kit';
 import { G, P, TF } from '@/theme/v3';

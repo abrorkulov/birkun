@@ -9,8 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppFonts } from '@/theme/fonts';
 import { queryClient } from '@/lib/queries';
 import { useSession } from '@/store/session';
-import { Toast } from '@/components/ui';
-import { ConfirmSheet } from '@/components/kit';
+import { ConfirmSheet, Toast } from '@/components/v3/overlays';
 import { AppFrame } from '@/lib/frame';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});

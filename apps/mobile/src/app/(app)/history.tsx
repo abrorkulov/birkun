@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { cardNum } from '@/components/profile/shared';
+import { cardNum } from '@/lib/account';
 import { Empty, Header, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Crumb, Fill, GroupLabel, MiniDay, PAD, Ring, monthTitle, short, useRefresh } from '@/components/v3/profile/kit';
 import { bigWord, shiftWindow, useNow } from '@/components/v3/work/helpers';

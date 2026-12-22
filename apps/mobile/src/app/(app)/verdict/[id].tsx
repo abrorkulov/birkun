@@ -10,7 +10,7 @@ import { BottomBar, Btn, IconBtn, Skeleton, Status, Tap, Toggle } from '@/compon
 import { Grad, InfoTile, NoFace, Stamp, YesFace } from '@/components/v3/premium/parts';
 import { dateOf, profName, useDates, useMoney } from '@/components/v3/premium/helpers';
 import { doorWords } from '@/components/v3/auth/words';
-import { MON, dRom, hhmm } from '@/components/premium/kit';
+import { MON, dRom, hhmm } from '@/lib/premium';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';

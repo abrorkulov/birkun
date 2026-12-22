@@ -6,7 +6,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { cardNum, memberNo, phoneFmt } from '@/components/profile/shared';
+import { cardNum, memberNo, phoneFmt } from '@/lib/account';
 import { Card, IconBtn, Row, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Avatar, Fill, GroupLabel, levelOf, PAD, short, useRefresh } from '@/components/v3/profile/kit';
 import { bigWord } from '@/components/v3/work/helpers';

@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router, usePreventRemove } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
-import { KB_BEHAVIOR, phoneFmt } from '@/components/profile/shared';
+import { KB_BEHAVIOR, phoneFmt } from '@/lib/account';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Avatar, BAR_SPACE, Crumb, Fill, ImageViewer, PAD, Ring } from '@/components/v3/profile/kit';
 import { G, P, TF } from '@/theme/v3';

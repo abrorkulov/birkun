@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useT } from '@/i18n';
 import { hours } from '@/components/v3';
-import { MON, MON3 } from '@/components/premium/kit';
+import { MON, MON3 } from '@/lib/premium';
 import type { Door, DoorDate, Letter } from '@/lib/types';
 
 /** Pure helpers and small device-only state shared by the premium journey (door → letter → ticket). */

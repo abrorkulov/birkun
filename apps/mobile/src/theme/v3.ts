@@ -1,8 +1,7 @@
 /**
  * BirKun design v3 — "Kun almashinuvi" (day swap).
- * Source of truth: the design canvas (BirKun — redesign v2), style board "Uslub 2.0".
+ * See STYLE.md.
  * Bone & linen grounds, mocha ink, coffee brand, latte/caramel for job days, terracotta only for "new".
- * Screens migrated to v3 import from here; the old dark theme (./index) stays until every screen has moved.
  */
 export const P = {
   bone: '#F7F2EA', // app background

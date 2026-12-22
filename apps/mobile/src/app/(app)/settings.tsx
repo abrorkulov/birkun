@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
-import { phoneFmt } from '@/components/profile/shared';
+import { phoneFmt } from '@/lib/account';
 import { Header, IconBtn, Segmented, Skeleton, Status, Tap, Title, Toggle } from '@/components/v3';
 import { Crumb, GroupLabel, PAD, useRefresh } from '@/components/v3/profile/kit';
 import { P, TF } from '@/theme/v3';

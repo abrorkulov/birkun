@@ -77,3 +77,23 @@ export function openTelegramBot(bot: string) {
 export function callPhone(phone: string) {
   Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => {});
 }
+
+/** Time until a door's shift/visit starts, from its Uzbek date label. null when unknown or already past. */
+export function untilStart(dateLabel: string, time: string, now = new Date()) {
+  const s = parseUzDate(dateLabel, time, now);
+  if (!s) return null;
+  const ms = s.getTime() - now.getTime();
+  if (ms <= 0) return null;
+  // calendar days in Tashkent (UTC+5), so "Ertaga" means tomorrow, not "within 48 hours"
+  const day = (d: Date) => Math.floor((d.getTime() + 5 * 36e5) / 864e5);
+  return { days: day(s) - day(now), hours: Math.floor(ms / 36e5), at: s };
+}
+
+/** "3 kun qoldi" / "Ertaga" / "5 soat qoldi" — pass the translator. */
+export function untilLabel(t: (s: string, v?: Record<string, string | number>) => string, dateLabel: string, time: string) {
+  const u = untilStart(dateLabel, time);
+  if (!u) return null;
+  if (u.days <= 0) return u.hours <= 0 ? t('Hozir boshlanadi') : t('Bugun · {n} soat qoldi', { n: u.hours });
+  if (u.days === 1) return t('Ertaga');
+  return t('{n} kun qoldi', { n: u.days });
+}

@@ -6,7 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
 import { Chip, Empty, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
-import { CATS, inCat, interleave } from '@/components/catalog/search';
+import { CATS, inCat, interleave } from '@/lib/search';
 import { Count, Grad, Heart, PAD, Ring, doorWords, fitSize, priceShort } from '@/components/v3/discover/parts';
 import { useFilterTotal } from '@/components/v3/discover/store';
 import { useT } from '@/i18n';

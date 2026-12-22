@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Blink, Grad, Halo, LiveDot } from '@/components/v3/premium/parts';
 import { checkLetter, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
-import { dRom, hhmm, letterNo } from '@/components/premium/kit';
+import { dRom, hhmm, letterNo } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { isDecided, useDoor, useLetter } from '@/lib/queries';

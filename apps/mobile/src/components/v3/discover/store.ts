@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CITIES, SORT_NAMES, matches, useFilterCount, useResults } from '@/components/catalog/search';
+import { CITIES, SORT_NAMES, matches, useFilterCount, useResults } from '@/lib/search';
 import type { Door } from '@/lib/types';
 import { useUI } from '@/store/ui';
 import { nextIsoDays } from './dates';

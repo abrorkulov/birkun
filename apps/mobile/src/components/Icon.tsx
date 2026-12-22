@@ -8,7 +8,7 @@ import {
   SlidersHorizontal, Smartphone, Ticket, TicketCheck, TicketPercent, Trash2, User, Users, Utensils, Wallet,
   Wheat, WifiOff, X, Zap, Send, type LucideIcon,
 } from 'lucide-react-native';
-import { C } from '@/theme';
+import { P } from '@/theme/v3';
 
 /** Icon names exactly as used in the design (`icon-<name>` classes). */
 const MAP: Record<string, LucideIcon> = {
@@ -30,7 +30,7 @@ const MAP: Record<string, LucideIcon> = {
 
 export type IconName = keyof typeof MAP | (string & {});
 
-export function Icon({ name, size = 18, color = C.ink, strokeWidth = 1.75 }: {
+export function Icon({ name, size = 18, color = P.ink, strokeWidth = 1.75 }: {
   name: IconName; size?: number; color?: string; strokeWidth?: number;
 }) {
   const Cmp = MAP[name] ?? Info;

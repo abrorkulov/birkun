@@ -35,13 +35,19 @@ jest.mock('react-native-reanimated', () => {
     View: RN.View, Text: RN.Text, Image: RN.Image, ScrollView: RN.ScrollView, FlatList: RN.FlatList,
     createAnimatedComponent: same,
   };
+  // like the real shared value: .value plus .get() / .set(next | (prev) => next)
+  const shared = (init: unknown) => {
+    const sv: any = { value: init, get: () => sv.value };
+    sv.set = (v: unknown) => { sv.value = typeof v === 'function' ? v(sv.value) : v; };
+    return sv;
+  };
   return {
     __esModule: true,
     default: Animated,
     ...Animated,
-    useSharedValue: (v: unknown) => ({ value: v }),
+    useSharedValue: (v: unknown) => shared(v),
     useAnimatedStyle: (fn: () => object) => fn(),
-    useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
+    useDerivedValue: (fn: () => unknown) => shared(fn()),
     useAnimatedScrollHandler: () => () => {},
     withTiming: same, withSpring: same, withRepeat: same, withDelay: (_d: number, v: unknown) => v,
     withSequence: (...a: unknown[]) => a[a.length - 1],

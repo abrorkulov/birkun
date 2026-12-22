@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Heart as HeartIcon } from 'lucide-react-native';
 import { DayRing, Tap } from '@/components/v3';
 import { doorWords, fitSize as baseFit } from '@/components/v3/auth/words';
-import { tap } from '@/components/ui';
+import { tap } from '@/lib/haptics';
 import { useT, type Vars } from '@/i18n';
 import { fmt } from '@/lib/format';
 import { useSaveToggle } from '@/lib/queries';

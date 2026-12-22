@@ -96,6 +96,7 @@ describe('BirKun e2e flow', { skip: ADMIN_KEY ? false : 'ADMIN_KEY is not set (e
         for (const t of ['saved_doors', 'tickets', 'disputes', 'chat_messages', 'user_promos', 'payments', 'bookings', 'cards', 'letters']) {
           await sql.query(`delete from ${t} where user_id = $1`, [s.userId]);
         }
+        await sql.query('delete from promos where owner_id = $1', [s.userId]);
         await sql.query('delete from users where id = $1', [s.userId]);
         await sql.query('delete from otp_codes where phone = $1', ['+998' + s.phone]);
         console.log('# cleanup ok: test user purged');
