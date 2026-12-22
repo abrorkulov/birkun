@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
+import { hours } from '@/components/v3';
 import { parseUzDate } from '@/lib/actions';
 import { cap } from '@/lib/format';
 import { useUI } from '@/store/ui';
@@ -59,6 +60,8 @@ export const earned = (sec: number, wage: number, lenSec: number) =>
 export const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 export const WD = ['Ya', 'Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha'];
 
+/** Length of a door's day in hours. Premium doors come with `hours: 0`, so it is taken from the clock then. */
+export const dayHours = (d: Pick<Door, 'hours' | 'startTime' | 'endTime'>) => d.hours || (hours(d.endTime) - hours(d.startTime) + 24) % 24;
 /** "8" or "8,5" */
 export const hoursText = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 

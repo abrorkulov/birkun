@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/Icon';
 import { Empty, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/components/v3';
-import { bigWord, hoursText, memoriesOf, MONTHS, shiftWindow, smallWord, uzParts, cityName } from '@/components/v3/work/helpers';
+import { dayHours, bigWord, hoursText, memoriesOf, MONTHS, shiftWindow, smallWord, uzParts, cityName } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
 import { dayText } from '@/components/v3/auth/words';
 import { discOf } from '@/components/v3/disc/art';
@@ -103,7 +103,7 @@ export default function Recap() {
   const quote = (d.quote || '').replace(/^[“"«]|[”"»]$/g, '');
   const total = booking.data?.receipt.total;
   const stats = [
-    { v: hoursText(d.hours), k: t('soat') },
+    { v: hoursText(dayHours(d)), k: t('soat') },
     { v: String(d.plan.length), k: t('bosqich') },
     job && total ? { v: fmt(total), k: t('soʻm maosh') } : { v: String(no), k: t('hayot') },
   ];

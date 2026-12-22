@@ -1,7 +1,8 @@
 /** Building blocks of the premium journey in the v3 "Kun almashinuvi" look. */
 import { useEffect, useId, type ReactNode } from 'react';
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import Svg, { Circle, Defs, G as SvgG, Line, Path, Rect, Text as SvgText, TextPath } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/Icon';
 import { BottomBar, Btn, Tap, FitText } from '@/components/v3';
@@ -103,7 +104,7 @@ export function StepBar({ title, sub, label, onPress, disabled, titleSize = 22 }
 
 /** Expanding ring behind a live dot. */
 export function LiveDot({ color = P.latte, size = 8 }: { color?: string; size?: number }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(0);
   useEffect(() => { if (!still) v.set(withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1)); }, [still, v]);
   const a = useAnimatedStyle(() => ({ opacity: still ? 0 : 0.6 * (1 - v.value), transform: [{ scale: 1 + v.value * 1.8 }] }));
@@ -117,7 +118,7 @@ export function LiveDot({ color = P.latte, size = 8 }: { color?: string; size?: 
 
 /** Gentle fade in/out (blinking status dot, text caret). */
 export function Blink({ children, ms = 1000, min = 0.25, style }: { children?: ReactNode; ms?: number; min?: number; style?: StyleProp<ViewStyle> }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(1);
   useEffect(() => { if (!still) v.set(withRepeat(withTiming(min, { duration: ms }), -1, true)); }, [min, ms, still, v]);
   const a = useAnimatedStyle(() => ({ opacity: v.value }));
@@ -138,7 +139,7 @@ export function Stamp({ ring, mid, sub, size = 84, style }: { ring: string; mid:
   const id = `st${useId().replace(/[^a-z0-9]/gi, '')}`;
   const c = size / 2;
   const r = c - 11;
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(still ? 1 : 0);
   useEffect(() => { if (!still) v.set(withDelay(520, withTiming(1, { duration: 210, easing: Easing.in(Easing.quad) }))); }, [still, v]);
   const thump = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 2), transform: [{ rotate: `${-12 - (1 - v.get()) * 22}deg` }, { scale: 2.1 - 1.1 * v.get() }] }));

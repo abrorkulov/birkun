@@ -14,6 +14,9 @@ import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc } from '@/components/v3/disc/Drawing';
 import { PrintOut } from '@/components/v3/disc/scenes';
 import { G, P, TF } from '@/theme/v3';
+import { Ring } from '@/components/v3/profile/Ring';
+import { DayPlan } from '@/components/v3/work/DayPlan';
+import { Packing } from '@/components/v3/work/Packing';
 import { useT } from '@/i18n';
 import { addToCalendar, openMaps, shareText } from '@/lib/actions';
 import { api } from '@/lib/api';
@@ -96,7 +99,6 @@ export default function JobTicket() {
     ? t('Oʻrin boshqalarga ochildi. Joy qolgan boʻlsa, qaytadan yozilishingiz mumkin.')
     : used ? t('Usta ishingizni tasdiqladi — ish haqi varaqasini koʻring.')
       : t('{m} sizni kutadi', { m: d.master });
-  const bring: [IconName, string][] = [['file-text', t('Pasport')], ['shirt', t('Qulay kiyim')], ['qr-code', t('Chipta raqami')]];
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
@@ -189,23 +191,12 @@ export default function JobTicket() {
               <Icon name="chevron-right" size={16} color={P.onDark2} />
             </Tap>
           )}
-          <View style={{ borderRadius: 24, backgroundColor: P.white, padding: 16, gap: 12, boxShadow: `0 1px 0 ${P.hairline}` }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <Text style={{ fontFamily: TF.displaySemi, fontSize: 15, color: P.ink }}>{t('Oʻzingiz bilan oling')}</Text>
-              <Text numberOfLines={2} style={{ flexShrink: 1, textAlign: 'right', fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.meta }}>{d.dress.charAt(0).toLowerCase() + d.dress.slice(1)}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {bring.map(([ic, l]) => (
-                <View key={l} style={{ flex: 1, minHeight: 78, borderRadius: 18, backgroundColor: P.bone, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6, gap: 8 }}>
-                  <Icon name={ic} size={20} color={P.coffee} />
-                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, lineHeight: 15, color: P.ink, textAlign: 'center' }}>{l}</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.ink2 }}>
-              {t('Darvozada chiptadagi kodni koʻrsating. Kechikmang — smena {time} da boshlanadi.', { time: start })}
-            </Text>
-          </View>
+          <Ring quiet />
+          <Packing tk={tk} />
+          <Text style={{ paddingHorizontal: 6, fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.ink2 }}>
+            {t('Darvozada chiptadagi kodni koʻrsating. Kechikmang — smena {time} da boshlanadi.', { time: start })}
+          </Text>
+          {d.plan.length > 0 && <DayPlan d={d} />}
         </>) : cancelled ? (
           <View style={{ borderRadius: 24, backgroundColor: P.linen, padding: 16, flexDirection: 'row', gap: 12 }}>
             <Icon name="check" size={18} color={P.coffee} />

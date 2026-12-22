@@ -3,11 +3,13 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { Icon } from '@/components/Icon';
 import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { discOf, GROUND } from '@/components/v3/disc/art';
 import { DoorHero } from '@/components/v3/disc/Disc';
+import { DayPlan } from '@/components/v3/work/DayPlan';
 import { useFrame } from '@/lib/frame';
 import { Coin, Quote, StepBar } from '@/components/v3/premium/parts';
 import { daySpan, num1, profName, splitMs, useClock, useDates, useMoney } from '@/components/v3/premium/helpers';
@@ -22,7 +24,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 /** Story progress bars: the first one fills, a tap opens the door's story. */
 function StoryBars({ onPress, dark }: { onPress: () => void; dark: boolean }) {
   const t = useT();
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(still ? 1 : 0);
   useEffect(() => { if (!still) v.set(withTiming(1, { duration: 4000, easing: Easing.linear })); }, [still, v]);
   const a = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }));
@@ -168,15 +170,7 @@ export default function Exp() {
             </View>
           </View>
 
-          <Text style={{ marginTop: 24, marginBottom: 10, fontFamily: TF.displaySemi, fontSize: 20, letterSpacing: -0.4, color: P.ink }}>{t('Kun rejasi')}</Text>
-          <View style={{ gap: 6 }}>
-            {S.plan.map((p, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: P.white }}>
-                <Text style={{ width: 44, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 13, lineHeight: 19, color: P.coffee }}>{p.t}</Text>
-                <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, lineHeight: 19, color: P.ink }}>{p.n}</Text>
-              </View>
-            ))}
-          </View>
+          <View style={{ marginTop: 22 }}><DayPlan d={S} /></View>
 
           <Quote label={t('Usta savoli')} quote={S.quote} style={{ marginTop: 16 }} />
 

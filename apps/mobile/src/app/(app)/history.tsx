@@ -9,6 +9,7 @@ import { cardNum } from '@/lib/account';
 import { Empty, Header, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Crumb, Fill, GroupLabel, PAD, Ring, monthTitle, short, useRefresh } from '@/components/v3/profile/kit';
 import { bigWord, shiftWindow, useNow } from '@/components/v3/work/helpers';
+import { Lived } from '@/components/v3/work/Lived';
 import { dayText } from '@/components/v3/auth/words';
 import { Thumb } from '@/components/v3/disc/Disc';
 import { G, P, TF } from '@/theme/v3';
@@ -85,6 +86,7 @@ export default function History() {
               action={t('Katalogga')} onAction={() => router.push('/catalog')} style={{ marginTop: 20 }} />
           ) : (<>
             {next && <NextDay x={next.x} at={next.at} />}
+            <Lived style={{ marginTop: 12, marginHorizontal: PAD }} />
             {tGroups.map(([k, xs], gi) => (
               <Animated.View key={k} entering={FadeInDown.delay(gi * 40).duration(240)}>
                 <GroupLabel style={{ marginTop: 24 }}>{monthLabel(k)}</GroupLabel>

@@ -1,10 +1,10 @@
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Meter, Quote } from '@/components/v3/premium/parts';
@@ -18,6 +18,7 @@ import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { K, useDoor, useLetters } from '@/lib/queries';
 import { useUI } from '@/store/ui';
+import { buzz, knock } from '@/lib/haptics';
 
 const MAX = 1200;
 const MIN = 40;
@@ -59,7 +60,7 @@ export default function LetterScreen() {
   const toggleFlex = usePremium((s) => s.toggleFlex);
   const sealS = useSharedValue(1);
   const sealX = useSharedValue(0);
-  const still = useReducedMotion();
+  const still = useStill();
   const { width: W, height: H } = useFrame();
   const [scene, setScene] = useState<'off' | 'seal' | 'away'>('off');
   const began = useRef(0);
@@ -68,7 +69,7 @@ export default function LetterScreen() {
   const send = useMutation({
     mutationFn: api.letters.send,
     onSuccess: (l) => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      buzz('Success');
       qc.invalidateQueries({ queryKey: K.letters });
       const go = () => { setDraftLetter(id, ''); router.replace(`/sealed/${l.id}`); };
       if (still) { go(); return; }
@@ -86,7 +87,7 @@ export default function LetterScreen() {
         if (ex) router.replace(`/sealed/${ex.id}`);
         return;
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      buzz('Error');
       say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
     },
   });
@@ -127,12 +128,12 @@ export default function LetterScreen() {
   const seal = () => {
     if (send.isPending || scene !== 'off') return;
     if (short) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      buzz('Warning');
       sealX.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(0, { duration: 60 })));
       say(t('Xat kamida 40 belgidan iborat boʻlsin'));
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+    knock('Heavy');
     sealS.set(withSequence(withTiming(0.94, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 8 })));
     const text = body.trim();
     const full = ps && text.length + ps.length + 2 <= MAX ? `${text}\n\n${ps}` : text;

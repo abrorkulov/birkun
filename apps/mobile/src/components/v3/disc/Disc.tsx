@@ -50,6 +50,26 @@ export function Poster({ door, width, height, x, i = 0, live }: { door: Door; wi
   );
 }
 
+/** Small poster for side-scrolling rows. */
+export function Mini({ door, note, width = 148, height = 196 }: { door: Door; note?: string; width?: number; height?: number }) {
+  const t = useT();
+  const kind = discOf(door.icon);
+  const g = GROUND[kind];
+  const w = doorWords(door, t);
+  const D = width * 0.98;
+  const { ref, open } = useOpenDoor(door, { x: width - D * 0.78, y: -D * 0.16, size: D });
+  return (
+    <View ref={ref} collapsable={false}>
+      <Tap onPress={open} label={`${w.big}, ${w.small}, ${w.price}`} scale={0.97} style={{ width, height, borderRadius: 24, overflow: 'hidden', backgroundColor: g.bg, justifyContent: 'flex-end', padding: 14 }}>
+        <View style={{ position: 'absolute', right: -D * 0.22, top: -D * 0.16 }}><Disc kind={kind} size={D} /></View>
+        <Text numberOfLines={1} style={{ fontFamily: TF.display, fontSize: fitSize(w.big, width - 28, 23, -0.7), letterSpacing: -0.7, color: g.ink }}>{w.big}</Text>
+        {!!note && <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontSize: 12, lineHeight: 17, color: g.soft }}>{note}</Text>}
+        <Text numberOfLines={1} style={{ marginTop: 3, fontFamily: TF.bodySemi, fontSize: 13, color: g.ink }}>{w.price}</Text>
+      </Tap>
+    </View>
+  );
+}
+
 /** Wide card: words on the left, the disc running off the right edge. `on` draws a selection ring. */
 export function Strip({ door, height = 112, note, on, role, onPress, width }: {
   door: Door; height?: number; note?: string; on?: boolean; role?: 'radio' | 'button'; /** opens the door when left out */ onPress?: () => void; width: number;

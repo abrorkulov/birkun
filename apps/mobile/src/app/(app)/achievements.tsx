@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { Easing, FadeInDown, FadeInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { DayRing, FitText, Header, Skeleton, Status, Tap } from '@/components/v3';
-import { achievements, type Badge } from '@/components/v3/work/achievements';
+import { Thumb } from '@/components/v3/disc/Disc';
+import { doorWords } from '@/components/v3/discover/parts';
+import { achievements, doorFor, type Badge } from '@/components/v3/work/achievements';
 import { MONTHS, uzParts } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
-import { useLetters, useMe, useSaved, useTickets } from '@/lib/queries';
+import { useDoors, useLetters, useMe, useSaved, useTickets } from '@/lib/queries';
 
+const GOAL = ['#EFC98F', '#DDBE96', '#D3B893'];
 const LATTE = new Set(['sky', 'lives', 'wage']);
 
 /** Badge disc: mocha or latte when earned, dashed outline while locked. */
@@ -30,7 +35,7 @@ function Emblem({ b, size }: { b: Badge; size: number }) {
 
 /** A badge turns over like a tossed coin when it is picked. */
 function Flip({ on, children }: { on: boolean; children: ReactNode }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(0);
   const first = useRef(true);
   useEffect(() => {
@@ -49,6 +54,7 @@ export default function Achievements() {
   const tickets = useTickets();
   const letters = useLetters();
   const saved = useSaved();
+  const doors = useDoors();
   const [picked, setPicked] = useState<string | null>(null);
 
   const all = [tickets, letters, saved];
@@ -63,6 +69,9 @@ export default function Achievements() {
   const k = a.next ? (a.xp - a.from) / (a.next.at - a.from) : 1;
   const sum = [t('{n} hayot', { n: a.lives }), t('{n} xat', { n: a.letters }), t('{n} nishon', { n: a.earned })].join(', ');
   const at = sel.at ? uzParts(sel.at) : null;
+  // closest to done first, then the richest
+  const goals = a.badges.filter((b) => !b.got).sort((x, y) => y.have / y.need - x.have / x.need || y.xp - x.xp).slice(0, 3)
+    .map((b) => ({ b, d: doorFor(b.id, doors.data, tickets.data) }));
   const [n1, n2] = t('Nishon|lar').split('|');
 
   return (
@@ -134,6 +143,28 @@ export default function Achievements() {
               })}
             </View>
           ))}
+
+          {goals.length > 0 && (<>
+            <Text accessibilityRole="header" style={{ marginTop: 22, marginBottom: 12, fontFamily: TF.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.7, color: P.ink }}>{t('Eng yaqin nishonlar')}</Text>
+            <View style={{ gap: 10 }}>
+              {goals.map(({ b, d }, i) => {
+                const w = d && doorWords(d, t);
+                return (
+                  <Animated.View key={b.id} entering={FadeInDown.delay(i * 60).duration(260)}>
+                    <Tap onPress={() => (w ? router.push(w.href) : router.navigate('/catalog'))} label={`${t(b.name)}: ${w ? w.big : t('Eshiklarni koʻrish')}`} scale={0.985}
+                      style={{ minHeight: 84, borderRadius: 24, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: GOAL[i % GOAL.length] }}>
+                      {d ? <Thumb door={d} size={56} /> : <Emblem b={b} size={56} />}
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text numberOfLines={1} style={{ fontFamily: TF.displaySemi, fontSize: 18, letterSpacing: -0.4, color: P.ink }}>{t(b.name)}</Text>
+                        <Text numberOfLines={2} style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 17, color: '#4A2F1B' }}>{w ? t('Yordam beradi: {w}', { w: w.big }) : t(b.desc)}</Text>
+                      </View>
+                      <Text style={{ fontFamily: TF.bodySemi, fontVariant: ['tabular-nums'], fontSize: 13, color: P.ink }}>{b.need > 1 ? `${b.have} / ${b.need}` : `+${b.xp} XP`}</Text>
+                    </Tap>
+                  </Animated.View>
+                );
+              })}
+            </View>
+          </>)}
         </ScrollView>
 
         <Animated.View key={sel.id} entering={FadeInUp.duration(200)} style={{ position: 'absolute', left: 22, right: 22, bottom: Math.max(ins.bottom, 12) + 12, borderRadius: 28, backgroundColor: P.white, padding: 16, flexDirection: 'row', gap: 14, borderWidth: 1, borderColor: P.hairline, boxShadow: '0 24px 40px -22px rgba(46,33,26,.45)' }}>

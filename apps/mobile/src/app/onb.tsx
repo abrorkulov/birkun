@@ -52,7 +52,7 @@ export default function Onb() {
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 22, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 }}>
-          <StepBar n={3} done={2} label={t('Tanishuv')} />
+          <StepBar n={2} done={1} label={t('Tanishuv')} />
           <Tap role="link" onPress={next} label={t('Keyinroq')} style={{ paddingVertical: 8, paddingLeft: 4 }}>
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink2 }}>{t('Keyinroq')}</Text>
           </Tap>

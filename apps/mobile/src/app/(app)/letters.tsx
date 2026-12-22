@@ -3,7 +3,8 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { Icon } from '@/components/Icon';
 import { Empty, Header, Segmented, Skeleton, Status, Tap } from '@/components/v3';
 import { discOf, GROUND } from '@/components/v3/disc/art';
@@ -12,6 +13,7 @@ import { Blink } from '@/components/v3/premium/parts';
 import { profName, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
 import { dRom, letterNo } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
+import { Drafts } from '@/components/v3/premium/Desk';
 import { useT } from '@/i18n';
 import { isDecided, useLetters } from '@/lib/queries';
 import type { Letter } from '@/lib/types';
@@ -19,7 +21,7 @@ import type { Letter } from '@/lib/types';
 /** Sealed envelope of a reply that has not been opened yet; the wax seal is the master's disc. */
 function Envelope({ l }: { l: Letter }) {
   const t = useT();
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(1);
   useEffect(() => { if (!still) v.set(withRepeat(withTiming(1.06, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1, true)); }, [still, v]);
   const breathe = useAnimatedStyle(() => ({ transform: [{ scale: v.value }] }));
@@ -171,6 +173,7 @@ export default function Letters() {
         ) : (
           <View style={{ marginTop: 16, gap: 10 }}>
             {waiting.map((l) => <SentCard key={l.id} l={l} now={now} />)}
+            <Drafts />
             {waiting.length === 0 && <Text style={{ textAlign: 'center', fontFamily: TF.body, fontSize: 13, color: P.meta, marginVertical: 12 }}>{t('Kutilayotgan xat yoʻq')}</Text>}
             <Tap onPress={() => router.navigate('/catalog')} label={t('Yangi eshikka xat yozish')}
               style={{ height: 58, borderRadius: 26, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C9B6A2', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

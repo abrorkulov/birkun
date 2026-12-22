@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Header, hours, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
@@ -15,6 +14,7 @@ import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { shareText } from '@/lib/actions';
 import { useDoor, useLetters, useSaveToggle } from '@/lib/queries';
+import { tap } from '@/lib/haptics';
 
 const SEG = ['#D7B48C', '#2E211A', '#B98A62', '#E7CBA9', '#8A6143', '#E2D6C6'];
 const PALE = ['#EFE2D0', '#B3A294', '#E6D5C3', '#F2E7D9', '#D9C6B4', '#EEE6DA'];
@@ -54,7 +54,7 @@ export default function Master() {
   const prem = d.type === 'premium';
   const sent = (letters.data ?? []).find((l) => l.door.id === d.id);
   const share = () => shareText(t('BirKun · {m} — {title}', { m: d.master, title: d.title }), t('Havola nusxalandi'), d.master);
-  const follow = () => { Haptics.selectionAsync().catch(() => {}); toggleFollow(); };
+  const follow = () => { tap(); toggleFollow(); };
   const creds = (d.signSub || '').split('·').map((s) => s.trim()).filter(Boolean).slice(0, 4);
 
   // the master's day on a 24h ring: each plan step lasts until the next one, the last one until the end time

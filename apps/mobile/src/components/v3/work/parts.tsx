@@ -1,13 +1,13 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, G as SvgG, Line } from 'react-native-svg';
-import { FitText, hours, Tap } from '@/components/v3';
+import { FitText, Tap } from '@/components/v3';
 import { dayText } from '@/components/v3/auth/words';
 import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc } from '@/components/v3/disc/Drawing';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
-import type { Door, Ticket } from '@/lib/types';
+import type { Ticket } from '@/lib/types';
 import { bigWord, shiftWindow, smallWord, split, uzDay, uzParts, WD } from './helpers';
 
 /** Absolute flat fill. */
@@ -103,44 +103,6 @@ export function WeekStrip({ tickets, now, onOpen }: { tickets: Ticket[]; now: nu
             ? <Tap key={day} onPress={() => onOpen(tk)} label={`${p.d} · ${tk.door.title}`} style={{ flex: 1 }}>{cell}</Tap>
             : <View key={day} style={{ flex: 1 }}>{cell}</View>;
         })}
-      </View>
-    </View>
-  );
-}
-
-const SEG = ['#C8A27C', P.coffee, '#B98A62', P.ink];
-
-/** The day plan drawn on a 24-hour track, with a legend. */
-export function PlanTrack({ d }: { d: Door }) {
-  const t = useT();
-  const end = hours(d.endTime) <= hours(d.startTime) ? 24 : hours(d.endTime);
-  const seg = d.plan.map((p, i) => {
-    const from = hours(p.t);
-    const to = i + 1 < d.plan.length ? hours(d.plan[i + 1].t) : end;
-    return { from, to: Math.max(from + 0.5, to), color: SEG[i % SEG.length] };
-  });
-  return (
-    <View style={{ backgroundColor: P.white, borderRadius: 24, padding: 16, gap: 12, boxShadow: `0 1px 0 ${P.hairline}` }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ fontFamily: TF.displaySemi, fontSize: 15, color: P.ink }}>{t('Smena chizigʻi')}</Text>
-        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>00 · 06 · 12 · 18 · 24</Text>
-      </View>
-      <View style={{ height: 34, borderRadius: 10, backgroundColor: P.linen, overflow: 'hidden' }}>
-        {[25, 50, 75].map((x) => <View key={x} style={{ position: 'absolute', left: `${x}%`, top: 0, bottom: 0, width: 1, backgroundColor: P.line }} />)}
-        {seg.map((s, i) => (
-          <View key={i} style={{ position: 'absolute', top: 4, bottom: 4, left: `${(s.from / 24) * 100}%`, width: `${((s.to - s.from) / 24) * 100}%`, paddingRight: 2 }}>
-            <View style={{ flex: 1, borderRadius: 6, backgroundColor: s.color }} />
-          </View>
-        ))}
-      </View>
-      <View style={{ gap: 9 }}>
-        {d.plan.map((p, i) => (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: SEG[i % SEG.length] }} />
-            <Text style={{ width: 42, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{p.t}</Text>
-            <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 13, lineHeight: 17, color: P.ink }}>{p.n}</Text>
-          </View>
-        ))}
       </View>
     </View>
   );

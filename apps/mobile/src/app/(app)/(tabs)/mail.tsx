@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Animated, { cancelAnimation, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/Icon';
 import { Empty, Pill, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
+import { Drafts, OnTheWay } from '@/components/v3/premium/Desk';
 import { toCatalog } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
 import { Thumb } from '@/components/v3/disc/Disc';
@@ -14,6 +16,7 @@ import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { hm } from '@/lib/format';
+import { useStill } from '@/lib/motion';
 import { isDecided, K, useLetters, useMe, useNotifications } from '@/lib/queries';
 import type { Letter, Notification } from '@/lib/types';
 
@@ -106,9 +109,12 @@ export default function Mail() {
         <Segmented items={[t('Hammasi'), t('Xatlar'), t('Chat'), t('Yangi')]} value={tab} onChange={setTab} compact style={{ marginTop: 14, justifyContent: 'space-between' }} />
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-          <Door icon="mail" title={t('Xatlar qutisi')} sub={waiting ? t('{n} javob ochilmagan', { n: waiting }) : t('{n} ta xat', { n: letters.data?.length ?? 0 })} hot={waiting > 0} onPress={() => router.push('/letters')} />
-          <Door icon="message-circle" title={t('Kotibiyat')} sub={chatNew ? t('{n} yangi', { n: chatNew }) : t('Savol yozish')} hot={chatNew > 0} onPress={() => router.push('/chat')} />
+          <Door kind="box" title={t('Xatlar qutisi')} sub={waiting ? t('Yangi javob: {n}', { n: waiting }) : t('{n} ta xat', { n: letters.data?.length ?? 0 })} hot={waiting > 0} onPress={() => router.push('/letters')} />
+          <Door kind="chat" title={t('Kotibiyat')} sub={chatNew ? t('{n} yangi', { n: chatNew }) : t('Savol yozish')} hot={chatNew > 0} onPress={() => router.push('/chat')} />
         </View>
+
+        {tab < 2 && <OnTheWay style={{ marginTop: 12 }} />}
+        {tab < 2 && <Drafts style={{ marginTop: 12 }} />}
 
         {q.isLoading ? (
           <View style={{ gap: 10, marginTop: 20 }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} h={88} r={24} />)}</View>
@@ -143,15 +149,34 @@ export default function Mail() {
   );
 }
 
-/** Shortcut tile above the feed. */
-function Door({ icon, title, sub, hot, onPress }: { icon: IconName; title: string; sub: string; hot: boolean; onPress: () => void }) {
+/** Shortcut tile above the feed; the object on it moves when there is something new. */
+function Door({ kind, title, sub, hot, onPress }: { kind: 'box' | 'chat'; title: string; sub: string; hot: boolean; onPress: () => void }) {
+  const still = useStill();
+  const v = useSharedValue(0);
+  useEffect(() => {
+    if (!hot || still) { v.set(0); return; }
+    v.set(withRepeat(withSequence(withTiming(1, { duration: 260 }), withTiming(-1, { duration: 260 }), withTiming(0, { duration: 260 }), withTiming(0, { duration: 1800 })), -1));
+    return () => cancelAnimation(v);
+  }, [hot, still, v]);
+  const nod = useAnimatedStyle(() => ({ transform: [{ rotate: `${v.get() * 5}deg` }] }));
+  const box = kind === 'box';
   return (
-    <Tap onPress={onPress} label={`${title}, ${sub}`} style={{ flex: 1, minHeight: 56, borderRadius: 20, borderWidth: 1, borderColor: P.line, paddingHorizontal: 13, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Icon name={icon} size={18} color={P.coffee} />
-      <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: hot ? TF.bodySemi : TF.body, fontSize: 12, color: hot ? P.bronze : P.meta }}>{sub}</Text>
-      </View>
+    <Tap onPress={onPress} label={`${title}, ${sub}`} style={{ flex: 1, height: 132, borderRadius: 24, overflow: 'hidden', padding: 14, justifyContent: 'flex-end', backgroundColor: box ? '#D9A066' : '#D3B893' }}>
+      <Animated.View style={[{ position: 'absolute', right: 10, top: 10 }, nod]}>
+        <Svg width={74} height={64} viewBox="0 0 74 64">
+          {box ? (<>
+            <Path d="M20 24V8H54V24" fill="#FBF3E6" /><Path d="M20 8L37 21L54 8" stroke="#B5643C" strokeWidth={2.6} fill="none" strokeLinejoin="round" />
+            <Rect x={6} y={22} width={62} height={38} rx={8} fill="#6A3D24" /><Rect x={16} y={31} width={42} height={5} rx={2.5} fill="#2B1A12" />
+            {hot && <Circle cx={60} cy={22} r={7} fill="#B5432A" />}
+          </>) : (<>
+            <Path d="M8 6H44A7 7 0 0 1 51 13V27A7 7 0 0 1 44 34H22L10 43V34H8A7 7 0 0 1 1 27V13A7 7 0 0 1 8 6Z" fill="#FBF3E6" />
+            <Path d="M34 24H64A7 7 0 0 1 71 31V43A7 7 0 0 1 64 50V59L53 50H34A7 7 0 0 1 27 43V31A7 7 0 0 1 34 24Z" fill="#6A3D24" />
+            {[40, 49, 58].map((x) => <Circle key={x} cx={x} cy={37} r={2.6} fill="#EFA94A" />)}
+          </>)}
+        </Svg>
+      </Animated.View>
+      <Text numberOfLines={1} style={{ fontFamily: TF.displaySemi, fontSize: 18, letterSpacing: -0.4, color: P.ink }}>{title}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: hot ? TF.bodySemi : TF.body, fontSize: 13, color: '#4A2F1B' }}>{sub}</Text>
     </Tap>
   );
 }

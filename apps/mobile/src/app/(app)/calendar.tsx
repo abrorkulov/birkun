@@ -8,13 +8,15 @@ import { Btn, IconBtn, Pill, Skeleton, Status, Tap, Title } from '@/components/v
 import { matches } from '@/lib/search';
 import { Grad, Kicker, PAD, doorWords, priceShort } from '@/components/v3/discover/parts';
 import { inPrice, usePrice } from '@/components/v3/discover/store';
-import { dayOf, dayTitle, isoOf, monthGrid, monthName, packLanes, span, ticketIso, weekHead } from '@/components/v3/discover/dates';
+import { dayOf, dayTitle, isoOf, monthGrid, monthName, packLanes, span, ticketIso, weekday, weekHead } from '@/components/v3/discover/dates';
 import { useT } from '@/i18n';
 import { useFrame } from '@/lib/frame';
 import { useDoors, useTickets } from '@/lib/queries';
 import type { Door, Ticket } from '@/lib/types';
 import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
 import { Thumb } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 
@@ -50,6 +52,7 @@ export default function Calendar() {
   const weeks = monthGrid(ym[0], ym[1]);
   const dayDoors = byDay.get(sel) ?? [];
   const next = [...byDay.keys()].filter((k) => k > sel).sort()[0];
+  const soon = [...byDay.keys()].filter((k) => k > sel && k >= today).sort().slice(0, 8);
   const cell = (W - PAD * 2) / 7;
 
   const shift = (k: number) => setYm(([y, m]) => { const d = new Date(y, m + k, 1); return [d.getFullYear(), d.getMonth()] as const; });
@@ -157,6 +160,24 @@ export default function Calendar() {
                 {next && <Btn kind="outline" height={48} label={t('Eng yaqini: {d}', { d: dayTitle(lang, dayOf(next)) })} onPress={() => go(next)} />}
               </View>
             )}
+
+            {soon.length > 0 && (<>
+              <Text accessibilityRole="header" style={{ marginTop: 12, fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink }}>{t('Keyingi kunlar')}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -PAD }} contentContainerStyle={{ paddingHorizontal: PAD, gap: 10 }}>
+                {soon.map((iso) => {
+                  const xs = byDay.get(iso) ?? [];
+                  const g = GROUND[discOf(xs[0].icon)];
+                  return (
+                    <Tap key={iso} onPress={() => go(iso)} label={`${dayTitle(lang, dayOf(iso))}, ${t('{n} ta eshik', { n: xs.length })}`}
+                      style={{ width: 132, height: 158, borderRadius: 24, overflow: 'hidden', padding: 14, justifyContent: 'flex-end', backgroundColor: g.bg }}>
+                      <View style={{ position: 'absolute', right: -18, top: -18 }}><Disc kind={discOf(xs[0].icon)} size={104} /></View>
+                      <Text style={{ fontFamily: TF.display, fontSize: 30, lineHeight: 34, letterSpacing: -1, color: g.ink }}>{Number(iso.slice(8))}</Text>
+                      <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontSize: 13, color: g.soft }}>{weekday(lang, dayOf(iso))} · {mine.has(iso) ? t('Sizning kuningiz') : t('{n} ta eshik', { n: xs.length })}</Text>
+                    </Tap>
+                  );
+                })}
+              </ScrollView>
+            </>)}
           </Animated.View>
         )}
       </ScrollView>

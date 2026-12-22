@@ -14,11 +14,12 @@ import v3b from './v3b';
 import v3c from './v3c';
 import v3d from './v3d';
 import v3e from './v3e';
+import v3f from './v3f';
 
 type D = Record<string, string>;
 export type Pack = { ru: D; en: D };
 
-const packs: Pack[] = [common, home, auth, catalog, premium, profile, social, v3a, v3b, v3c, v3d, v3e];
+const packs: Pack[] = [common, home, auth, catalog, premium, profile, social, v3a, v3b, v3c, v3d, v3e, v3f];
 
 export const dict: Pack = {
   ru: Object.assign({}, ...packs.map((p) => p.ru)),

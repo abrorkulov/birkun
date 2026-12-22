@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
@@ -25,7 +26,7 @@ const EDGE = 6;
 
 /** The bar's top line is a horizon: half a sun stands on it over the current tab and rolls to the next one. */
 function Sun({ at }: { at: number }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const { width } = useFrame();
   const step = (width - EDGE * 2) / TABS.length;
   const x = useSharedValue(at);

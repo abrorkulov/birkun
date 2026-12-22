@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { Btn, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
@@ -179,7 +180,7 @@ export default function LiveShift() {
 }
 
 function Pulse({ on }: { on: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = useStill();
   const o = useSharedValue(1);
   useEffect(() => { o.set(on && !reduce ? withRepeat(withTiming(0.25, { duration: 900 }), -1, true) : 1); }, [on, reduce, o]);
   const st = useAnimatedStyle(() => ({ opacity: o.value }));

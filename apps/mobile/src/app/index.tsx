@@ -4,14 +4,16 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, FadeInDown, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { scheduleOnRN } from 'react-native-worklets';
+import { Icon } from '@/components/Icon';
 import { FitText, Tap } from '@/components/v3';
 import { flushInterests } from '@/components/v3/auth/interests';
 import { GROUND, type DiscKind } from '@/components/v3/disc/art';
 import { Disc } from '@/components/v3/disc/Disc';
 import { TF } from '@/theme/v3';
-import { useT } from '@/i18n';
+import { LANGS, useT } from '@/i18n';
 import { useFrame } from '@/lib/frame';
 import { authMethodsQuery, queryClient } from '@/lib/queries';
 import { usePrefs, useSession } from '@/store/session';
@@ -36,14 +38,16 @@ function Roller({ j, p, w, d, live }: { j: number; p: SharedValue<number>; w: nu
   return <Animated.View style={[{ position: 'absolute', left: (w - d) / 2, top: 0, width: d, height: d }, st]}><Disc kind={at(j).kind} size={d} live={live ? 'loop' : undefined} /></Animated.View>;
 }
 
-/** Start: signed in → home. Otherwise professions roll by one after another; "Boshlash" starts, "Kirish" is for members. */
+/** Start: signed in → home; language never chosen → /lang. Otherwise professions roll by one after another; "Boshlash" starts, "Kirish" is for members. */
 export default function Splash() {
   const t = useT();
   const ins = useSafeAreaInsets();
   const { width: W, height: H } = useFrame();
   const token = useSession((s) => s.token);
   const seenIntro = usePrefs((s) => s.seenIntro);
-  const still = useReducedMotion();
+  const langPicked = usePrefs((s) => s.langPicked);
+  const lang = usePrefs((s) => s.lang);
+  const still = useStill();
   const [k, setK] = useState(0);
   const p = useSharedValue(0);
 
@@ -56,14 +60,16 @@ export default function Splash() {
 
   // restarts after every change, so a swipe gets its full pause too
   useFocusEffect(useCallback(() => {
-    if (token || still) return;
+    if (token || still || (!langPicked && !seenIntro)) return;
     const id = setTimeout(() => setK(k + 1), 3000);
     return () => clearTimeout(id);
-  }, [k, token, still]));
+  }, [k, token, still, langPicked, seenIntro]));
 
   const ground = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(((p.get() % N) + N) % N, STOPS, GROUNDS) }));
 
-  if (token) return <Redirect href="/home" />;
+  if (token) return <Redirect href={`/${usePrefs.getState().startTab}`} />;
+
+  if (!langPicked && !seenIntro) return <Redirect href="/lang" />;
 
   const cur = at(k);
   const g = GROUND[cur.kind];
@@ -83,6 +89,11 @@ export default function Splash() {
       <StatusBar style={light ? 'light' : 'dark'} />
       <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24 }}>
         <Text style={{ fontFamily: TF.display, fontSize: 22, letterSpacing: -0.7, color: g.ink }}>birkun.</Text>
+        <View style={{ flex: 1 }} />
+        <Tap onPress={() => router.push('/lang')} label={LANGS[lang]} style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10 }}>
+          <Icon name="globe" size={17} color={g.ink} />
+          <Text style={{ fontFamily: TF.bodyMed, fontSize: 15, color: g.ink }}>{['Oʻz', 'Рус', 'Eng'][lang]}</Text>
+        </Tap>
         <Tap role="link" onPress={() => router.push('/reg')} label={t('Kirish')} style={{ height: 44, justifyContent: 'center', paddingLeft: 16 }}>
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 16, color: g.ink }}>{t('Kirish')}</Text>
         </Tap>
@@ -99,14 +110,14 @@ export default function Splash() {
       <View style={{ paddingHorizontal: 24 }}>
         <View accessible accessibilityRole="header" accessibilityLabel={`${t(cur.word)} ${t('bir kunga')}`}>
           <Animated.View key={k} entering={still ? undefined : FadeInDown.delay(260).duration(420)}>
-            <FitText style={{ fontFamily: TF.display, fontSize: 64, lineHeight: 66, letterSpacing: -2.8, color: g.ink }}>{t(cur.word)}</FitText>
+            <FitText style={{ fontFamily: TF.display, fontSize: 64, lineHeight: 80, marginBottom: -14, letterSpacing: -2.8, color: g.ink }}>{t(cur.word)}</FitText>
           </Animated.View>
-          <FitText style={{ fontFamily: TF.display, fontSize: 64, lineHeight: 66, letterSpacing: -2.8, color: g.soft }}>{t('bir kunga')}</FitText>
+          <FitText style={{ fontFamily: TF.display, fontSize: 64, lineHeight: 80, letterSpacing: -2.8, color: g.soft }}>{t('bir kunga')}</FitText>
         </View>
-        <Text style={{ fontFamily: TF.body, fontSize: 16, lineHeight: 23, color: g.ink, marginTop: 14, maxWidth: 340 }}>
+        <Text style={{ fontFamily: TF.body, fontSize: 16, lineHeight: 23, color: g.ink, marginTop: 4, maxWidth: 340 }}>
           {t('Kasbingizni bir kunga almashtiring — usta yonida yoki haqiqiy smenada.')}
         </Text>
-        <Tap onPress={() => router.push(seenIntro ? '/reg' : '/lang')} label={t('Boshlash')} style={{
+        <Tap onPress={() => router.push(seenIntro ? '/reg' : '/onb')} label={t('Boshlash')} style={{
           height: 60, marginTop: 22, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: light ? '#FFF6E6' : '#2B1A12',
         }}>
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 18, color: light ? '#2B1A12' : '#FFF6E6' }}>{t('Boshlash')}</Text>

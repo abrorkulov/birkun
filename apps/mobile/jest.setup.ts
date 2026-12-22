@@ -48,6 +48,8 @@ jest.mock('react-native-reanimated', () => {
     useSharedValue: (v: unknown) => shared(v),
     useAnimatedStyle: (fn: () => object) => fn(),
     useDerivedValue: (fn: () => unknown) => shared(fn()),
+    useAnimatedReaction: () => {},
+    interpolateColor: (_v: number, _i: number[], o: string[]) => o[0],
     useAnimatedScrollHandler: () => () => {},
     useReducedMotion: () => true,
     withTiming: same, withSpring: same, withRepeat: same, withDelay: (_d: number, v: unknown) => v,

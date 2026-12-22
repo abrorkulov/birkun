@@ -31,13 +31,17 @@ Tokens live in `src/theme/v3.ts`, the drawings and their grounds in `src/compone
 - `src/components/v3/{auth,discover,premium,work,profile}`: pieces shared inside one area.
 
 ## Motion
-Motion tells what happened; nothing moves only to decorate. All of it is still when the phone asks for reduced motion.
+Motion tells what happened; nothing moves only to decorate. All of it is still when the phone asks for reduced motion
+or "Living pictures" is off in settings: use `useStill()` (`src/lib/motion.ts`), never `useReducedMotion`. Vibration goes
+through `src/lib/haptics.ts`.
 - `Disc live="loop"`: the drawing lives (the horizon banks, the turbine spins). Only one or two per screen: the front card, the hero.
   `live="full"` also plays its entrance; tapping a page's hero replays it.
 - `useOpenDoor` + `FlightLayer`: the tapped card grows into the page and its disc rolls to the hero place. `heroSpot` holds
   that place for both, so change it there.
 - `RollIn`: a disc rolls in from the side. `SunScene`: empty states, with `low` for errors. Tab bar: the sun rolls to the current tab.
 - `disc/scenes.tsx`: `PrintOut` (ticket printer), `SealScene` (letter into the envelope), `useCountUp` (money), `Rosette` (bank cards).
+- The sun tells time: `home/Sky` (hour of the day), `work/DayPlan` ("Live it" walks the plan, the card takes the colour of the hour),
+  `profile/YearSun` (365 rays). `work/Packing`: the bag fills up. `premium/Desk`: an envelope on its road to the master.
 
 ## Rules
 - Every string goes through `t()` with the Uzbek text as the key; add ru and en in `src/i18n/dict`. A test checks this.

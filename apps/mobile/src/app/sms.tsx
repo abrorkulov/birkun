@@ -5,7 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
 import { IconBtn, Tap, Title } from '@/components/v3';
 import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { flushInterests } from '@/components/v3/auth/interests';
@@ -17,6 +16,7 @@ import { openTelegramBot } from '@/lib/actions';
 import { K, queryClient, useAuthMethods } from '@/lib/queries';
 import { usePrefs, useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
+import { buzz } from '@/lib/haptics';
 
 const RESEND = 60;
 
@@ -73,7 +73,7 @@ export default function Sms() {
     } catch (e) {
       put([]);
       setError(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      buzz('Error');
       shake.set(withSequence(
         withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }),
         withTiming(-6, { duration: 50 }), withTiming(6, { duration: 50 }), withTiming(0, { duration: 50 }),

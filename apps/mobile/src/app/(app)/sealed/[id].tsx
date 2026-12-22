@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Blink, LiveDot } from '@/components/v3/premium/parts';
@@ -18,7 +19,7 @@ type Step = { title: string; time?: string; desc: string; state: 'done' | 'now' 
 
 /** Bar with a light sweeping across it while the master reads. */
 function ScanBar({ state }: { state: 'done' | 'now' | 'todo' }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(0);
   const [w, setW] = useState(0);
   useEffect(() => { if (state === 'now' && !still) v.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) }), -1)); }, [state, still, v]);

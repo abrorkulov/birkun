@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import { View, type ViewInstance } from 'react-native';
 import { router } from 'expo-router';
 import { create } from 'zustand';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFrame } from '@/lib/frame';
@@ -30,7 +31,7 @@ export const heroTop = (job: boolean, inset: number) => (job ? inset + 8 : Math.
 /** Put `ref` on a plain View around the card; `disc` is the drawing's place inside it. */
 export function useOpenDoor(door: Pick<Door, 'id' | 'icon' | 'type'>, disc: { x: number; y: number; size: number }) {
   const ref = useRef<ViewInstance>(null);
-  const still = useReducedMotion();
+  const still = useStill();
   const open = () => {
     const job = door.type === 'job';
     const go = () => router.push(job ? `/job/${door.id}` : `/exp/${door.id}`);

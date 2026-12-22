@@ -5,6 +5,7 @@ import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-re
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { Empty, Header, Pill, Segmented, Skeleton, Status, Tap, Title, Toggle } from '@/components/v3';
+import { Compare } from '@/components/v3/discover/Compare';
 import { Heart, PAD, doorWords, priceShort } from '@/components/v3/discover/parts';
 import { useWatches } from '@/components/v3/discover/store';
 import { useT } from '@/i18n';
@@ -24,6 +25,7 @@ export default function Saved() {
   const ids = useSavedIds();
   const watches = useWatches((s) => s.items);
   const [tab, setTab] = useState(0);
+  const [compare, setCompare] = useState(false);
   // the ids list updates at once on unsave, the full list only after a refetch
   const all = useMemo(() => (q.data ?? []).filter((d) => !ids.data || ids.data.includes(d.id)), [q.data, ids.data]);
   const list = tab === 0 ? all : all.filter((d) => d.type === (tab === 1 ? 'premium' : 'job'));
@@ -53,6 +55,19 @@ export default function Saved() {
           />
         )}
 
+        {all.length > 1 && (
+          <Tap onPress={() => setCompare(true)} label={t('Ikki kunni solishtirish')} style={{ borderRadius: 24, backgroundColor: '#8C5430', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ flexDirection: 'row', width: 82 }}>
+              <Thumb door={all[0]} size={48} /><View style={{ marginLeft: -14 }}><Thumb door={all[1]} size={48} /></View>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontFamily: TF.displaySemi, fontSize: 18, letterSpacing: -0.4, color: '#FBF3E6' }}>{t('Ikki kunni solishtirish')}</Text>
+              <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 17, color: '#F1D9BC' }}>{t('Vaqt, pul va joy yonma-yon')}</Text>
+            </View>
+            <Icon name="arrow-right" size={18} color="#EFA94A" />
+          </Tap>
+        )}
+
         {q.isLoading ? (
           [0, 1, 2].map((i) => <Skeleton key={i} h={150} r={24} />)
         ) : q.error && !q.data ? (
@@ -80,6 +95,7 @@ export default function Saved() {
           </View>
         )}
       </ScrollView>
+      {compare && <Compare doors={all} onClose={() => setCompare(false)} />}
     </View>
   );
 }

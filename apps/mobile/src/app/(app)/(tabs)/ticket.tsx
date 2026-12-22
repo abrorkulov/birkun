@@ -6,8 +6,13 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { Btn, Empty, IconBtn, Segmented, Skeleton, Status, Tap, FitText } from '@/components/v3';
-import { bigWord, hoursText, memoriesOf, phaseOf, shiftWindow, toCatalog, uzParts, useNow, cityName } from '@/components/v3/work/helpers';
+import { bigWord, dayHours, hoursText, memoriesOf, phaseOf, shiftWindow, toCatalog, uzParts, useNow, cityName } from '@/components/v3/work/helpers';
 import { Dash, PassCard, WeekStrip } from '@/components/v3/work/parts';
+import { Lived } from '@/components/v3/work/Lived';
+import { Packing } from '@/components/v3/work/Packing';
+import { Ring } from '@/components/v3/profile/Ring';
+import { Thumb } from '@/components/v3/disc/Disc';
+import { dayText } from '@/components/v3/auth/words';
 import { monthName } from '@/components/v3/discover/dates';
 import { usePrefs } from '@/store/session';
 import { P, TF } from '@/theme/v3';
@@ -91,8 +96,10 @@ export default function Tickets() {
               <PassCard tk={tk} now={now} onPress={() => openTicket(tk)} />
             </Animated.View>
           ))}
+          {active.length > 0 && <Ring quiet />}
+          {active.length > 0 && <Packing tk={active[0]} title={`${t(bigWord(active[0].door))} · ${dayText(active[0].dateLabel, t)}`} />}
           {nextJob && (
-            <Tap onPress={() => router.push(`/shift/${nextJob.id}`)} label={t('Kuni kelganda — jonli rejim')} style={{ borderRadius: 24, backgroundColor: P.linen, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Tap onPress={() => router.push(`/shift/${nextJob.id}`)} label={t('Kuni kelganda — jonli rejim')} style={{ borderRadius: 24, backgroundColor: '#EFC98F', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="timer" size={18} color={P.latte} />
               </View>
@@ -105,11 +112,14 @@ export default function Tickets() {
           )}
         </>) : past.length === 0 ? (
           <Empty title={t('Oʻtgan chiptalar yoʻq')} text={t('Ishlatilgan va bekor qilingan chiptalar shu yerda saqlanadi.')} style={{ flex: 1, justifyContent: 'center' }} />
-        ) : past.map((tk, i) => (
+        ) : (<>
+          <Lived />
+          {past.map((tk, i) => (
           <Animated.View key={tk.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(260)}>
             <PastCard tk={tk} memory={memories.has(tk.id)} />
           </Animated.View>
-        ))}
+          ))}
+        </>)}
       </ScrollView>
     </View>
   );
@@ -123,13 +133,13 @@ function PastCard({ tk, memory }: { tk: Ticket; memory: boolean }) {
   return (
     <View style={{ backgroundColor: P.linen, borderRadius: 24, overflow: 'hidden' }}>
       <Tap onPress={() => openTicket(tk)} label={d.title} scale={0.985} style={{ padding: 16, paddingBottom: 12, flexDirection: 'row', gap: 10 }}>
+        <View style={{ opacity: off ? 0.5 : 1 }}><Thumb door={d} size={60} /></View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.ink2 }}>{d.prof}</Text>
-          <FitText style={{ fontFamily: TF.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.9, color: off ? P.meta : P.ink }}>{bigWord(d)}</FitText>
+          <FitText style={{ fontFamily: TF.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.9, color: off ? P.meta : P.ink }}>{t(bigWord(d))}</FitText>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{[d.master, cityName(d.city)].filter(Boolean).join(' · ')}</Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 8 }}>
-          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{(tk.dateLabel || d.dateLabel).replace(/^[^,]*,\s*/, '')}</Text>
+          <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>{dayText(tk.dateLabel || d.dateLabel, t).replace(/^[^,]*,\s*/, '')}</Text>
           <View style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, borderWidth: 1, borderColor: P.caramelB, justifyContent: 'center' }}>
             <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{pill}</Text>
           </View>
@@ -141,7 +151,7 @@ function PastCard({ tk, memory }: { tk: Ticket; memory: boolean }) {
         label={memory ? t('Kun xotirasi') : t('Tafsilotlar')}
         style={{ minHeight: 48, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
       >
-        <Text style={{ flexShrink: 1, fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{t('{n} soat', { n: hoursText(d.hours) })} · {t('{n} bosqich', { n: d.plan.length })}</Text>
+        <Text style={{ flexShrink: 1, fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{t('{n} soat', { n: hoursText(dayHours(d)) })} · {t('{n} bosqich', { n: d.plan.length })}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.walnut }}>{memory ? t('Kun xotirasi') : t('Tafsilotlar')}</Text>
           <Icon name="arrow-right" size={15} color={P.walnut} />

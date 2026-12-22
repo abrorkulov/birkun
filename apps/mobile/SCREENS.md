@@ -6,8 +6,9 @@ Routes are files in `src/app`. Everything under `(app)` needs a signed-in member
 ## Start and sign-in
 | Route | Screen |
 |---|---|
-| `/` | Splash with a fan of day cards; a signed-in member goes to `/home` |
-| `/lang`, `/onb` | Language; the two kinds of days and the interests picker |
+| `/` | Professions roll by; first launch goes to `/lang`, a signed-in member to the start tab chosen in settings |
+| `/lang` | Three doors, one per language: one tap. First screen of a new phone, also behind the globe on `/` |
+| `/onb` | The two kinds of days and the interests picker |
 | `/reg` | Phone number and optional invite code. Shows SMS and/or Telegram, as `GET /auth/methods` says |
 | `/sms` | 4-digit code; with `?via=telegram` it has "open the bot" and "paste the code" |
 | `/form`, `/welcome` | Member form with a live card; three doors picked by interests |
@@ -15,18 +16,18 @@ Routes are files in `src/app`. Everything under `(app)` needs a signed-in member
 ## Tabs
 | Route | Screen |
 |---|---|
-| `/home` | Bugun: the deck of life cards, Premium or job days |
+| `/home` | Bugun: Tashkent sky at the real hour (pull the sun to see who works then), next day, open doors, roulette, picks, question of the day |
 | `/catalog` | Kashf: door wall with categories; links to the map and calendar |
-| `/ticket` | Chipta: passes with a countdown, next ten days, past days |
-| `/mail` | Pochta: everything that happened, newest first |
-| `/profile` | Siz: lived days, numbers, account sections |
+| `/ticket` | Chipta: passes with a countdown, next ten days, packing list; past days with totals |
+| `/mail` | Pochta: letters on their way, drafts, everything that happened |
+| `/profile` | Siz: passport card that flips, lived days, the year as a sun, dream, account tiles |
 
 ## Discover
 | Route | Screen |
 |---|---|
 | `/results`, `/filters` | Live search with recent queries; filter sheet |
 | `/map`, `/calendar` | Doors on a drawn map; a month of doors with a 24-hour ribbon |
-| `/story/[id]`, `/master/[id]`, `/saved` | The day in slides; the master; bookmarked doors |
+| `/story/[id]`, `/master/[id]`, `/saved` | The day in slides; the master; bookmarked doors and a comparison of two |
 
 ## Premium: door → date → letter → reply → payment → ticket
 | Route | Screen |
@@ -46,3 +47,4 @@ Routes are files in `src/app`. Everything under `(app)` needs a signed-in member
 ## Account and help
 `/pedit` personal data, `/settings`, `/cards`, `/history`, `/promocode`, `/chat`, `/disputes`, `/dnew`, `/dview/[id]`,
 `/faq`, `/how`. `/notifications` redirects to the mail tab.
+`/settings`: language, ticks, animations, start tab, phone reminders (`src/lib/remind.ts`, local, no server), privacy with a preview.

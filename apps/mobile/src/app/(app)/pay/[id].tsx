@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
@@ -18,6 +17,7 @@ import { fmt } from '@/lib/format';
 import { K, useCards, useLetter, useMe, useQuote, useTickets } from '@/lib/queries';
 import type { Card } from '@/lib/types';
 import { useUI } from '@/store/ui';
+import { buzz, tap } from '@/lib/haptics';
 
 const FACE: Record<string, string> = {
   Uzcard: '#5B3D2A',
@@ -112,7 +112,7 @@ export default function Pay() {
   const pay = useMutation({
     mutationFn: api.payments.pay,
     onSuccess: ({ ticket }) => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      buzz('Success');
       setDone({ ticketId: ticket.id, total: quote.data?.total ?? 0 });
       [K.letters, K.letter(id), K.tickets, K.orders, K.me].forEach((k) => qc.invalidateQueries({ queryKey: k }));
       say(t('Toʻlov qabul qilindi — pul BirKun hisobida turadi'));
@@ -124,7 +124,7 @@ export default function Pay() {
         qc.invalidateQueries({ queryKey: K.letter(id) });
         if (tk) { router.replace(`/pticket/${tk.id}`); return; }
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      buzz('Error');
       say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
     },
   });
@@ -210,7 +210,7 @@ export default function Pay() {
   const breakdown = q.lines.map((r) => (r.v < 0 ? `− ${fmt(-r.v)} ${lineLabel(r.k)}` : `${fmt(r.v)} ${lineLabel(r.k).toLowerCase()}`)).join(' + ').replace(/\+ −/g, '−');
   const nextCard = () => {
     if (!cur || list.length < 2) return;
-    Haptics.selectionAsync().catch(() => {});
+    tap();
     setPicked(list[(list.indexOf(cur) + 1) % list.length].id);
   };
   const doPay = () => {

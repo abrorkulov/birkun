@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
@@ -6,10 +7,15 @@ import { router, useFocusEffect } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { cardNum, memberNo, phoneFmt } from '@/lib/account';
-import { Card, IconBtn, Row, Skeleton, Status, Tap, Title } from '@/components/v3';
-import { Avatar, Fill, GroupLabel, levelOf, PAD, short, useRefresh } from '@/components/v3/profile/kit';
-import { bigWord } from '@/components/v3/work/helpers';
+import { cardNum, phoneFmt } from '@/lib/account';
+import { Card, FitText, IconBtn, Row, Skeleton, Status, Tap, Title } from '@/components/v3';
+import { PAD, useRefresh } from '@/components/v3/profile/kit';
+import { Dream, Passport, YearLegend, YearSun } from '@/components/v3/profile/Passport';
+import { Head } from '@/components/v3/home/sections';
+import { achievements } from '@/components/v3/work/achievements';
+import { Thumb } from '@/components/v3/disc/Disc';
+import { useCountUp } from '@/components/v3/disc/scenes';
+import { dayHours, bigWord } from '@/components/v3/work/helpers';
 import { dayText, fitSize } from '@/components/v3/auth/words';
 import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc, RollIn } from '@/components/v3/disc/Drawing';
@@ -17,12 +23,12 @@ import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { useFrame } from '@/lib/frame';
-import { K, useCards, useDisputes, useLetters, useMe, useOrders, useTickets } from '@/lib/queries';
-import type { Ticket } from '@/lib/types';
+import { K, useAct, useCards, useDisputes, useDoors, useLetters, useMe, useSaved, useTickets } from '@/lib/queries';
+import type { Door, Ticket } from '@/lib/types';
 import { useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
 
-/** Pasport — the member's lived days, numbers and every account section. */
+/** Pasport — a card that turns over, lived days, the year as a sun, the dream, and every account section as a picture. */
 export default function Profile() {
   const t = useT();
   const ins = useSafeAreaInsets();
@@ -35,13 +41,15 @@ export default function Profile() {
   const me = useMe();
   const letters = useLetters();
   const tickets = useTickets();
-  const orders = useOrders();
+  const saved = useSaved();
+  const doors = useDoors();
+  const save = useAct(api.me.update, [K.me]);
   const cards = useCards();
   const disputes = useDisputes();
   // same cache as useChat(), but without the 5s polling while the tab sits in the background
   const chat = useQuery({ queryKey: K.chat, queryFn: api.chat.list, enabled: !!token });
 
-  const refresh = useRefresh(me.refetch, letters.refetch, tickets.refetch, orders.refetch, cards.refetch, disputes.refetch, chat.refetch);
+  const refresh = useRefresh(me.refetch, letters.refetch, tickets.refetch, saved.refetch, cards.refetch, disputes.refetch, chat.refetch);
 
   useFocusEffect(useCallback(() => {
     qc.invalidateQueries({ queryKey: K.me });
@@ -50,7 +58,6 @@ export default function Profile() {
 
   const u = me.data;
   const TK = useMemo(() => tickets.data ?? [], [tickets.data]);
-  const O = orders.data ?? [];
 
   // lived days first, then the coming ones: these are the pages of the passport
   const pages = useMemo(() => {
@@ -78,39 +85,26 @@ export default function Profile() {
     );
   }
 
-  const fullName = [u.name, u.surname].filter(Boolean).join(' ') || t('Aʼzo');
-  const level = levelOf(TK, t);
-  // only wages that actually reached the card count as earned
-  const earned = O.filter((o) => o.kind === 'booking' && o.status === 'paid_out').reduce((s, o) => s + o.amount, 0);
+  const level = achievements(TK, letters.data, u.savedCount);
   const activeT = TK.filter((x) => x.status === 'active').length;
   const activeD = (disputes.data ?? []).filter((d) => d.status === 'yangi' || d.status === 'korib').length;
   const lastAdmin = [...(chat.data ?? [])].reverse().find((m) => m.from === 'admin');
   const main = (cards.data ?? []).find((c) => c.id === u.mainCardId);
 
+  const lived = TK.filter((x) => x.status === 'used');
+  const hoursLived = Math.round(lived.reduce((n, x) => n + dayHours(x.door), 0));
+  const coming = pages.find((x) => x.status === 'active');
   const stats = [
-    { v: String(level.lived), k: t('kun yashaldi'), go: () => router.push('/history') },
-    { v: String(letters.data?.length ?? 0), k: t('xat yozildi'), go: () => router.navigate('/mail') },
-    { v: earned ? short(earned, t) : '0', k: t('soʻm topildi'), dark: true, go: () => router.push('/history?tab=1') },
-  ];
-
-  const mine = [
-    { n: t('Chiptalar va tarix'), v: activeT ? t('{n} faol', { n: activeT }) : TK.length ? String(TK.length) : '', go: '/history' },
-    { n: t('Taqvim'), go: '/calendar' },
-    { n: t('Yutuqlar'), v: level.name, go: '/achievements' },
-    { n: t('Saqlanganlar'), v: u.savedCount ? String(u.savedCount) : '', go: '/saved' },
-    { n: t('Bildirishnomalar'), v: u.unreadNotif ? t('{n} ta yangi', { n: u.unreadNotif }) : '', go: '/notifications' },
-    { n: t('Toʻlov usullari'), v: main ? `${main.brand} ${cardNum(main).replace('••••', '••')}` : t('Karta yoʻq'), go: '/cards' },
-    { n: t('Promo va taklif kodi'), v: u.promo?.code ?? u.inviteCode ?? u.ownCode ?? '', go: '/promocode' },
+    { v: hoursLived, k: t('boshqa hayotda soat'), go: () => router.push('/history') },
+    { v: new Set(lived.map((x) => x.door.master)).size, k: t('usta bilan tanish'), go: () => router.push('/history') },
+    { v: letters.data?.length ?? 0, k: t('xat yozildi'), go: () => router.push('/letters') },
   ];
   const help = [
-    { n: t('Kotibiyat bilan chat'), v: u.unreadChat ? t('{n} ta yangi', { n: u.unreadChat }) : '', go: '/chat' },
+    { n: t('Shaxsiy maʼlumotlar'), v: phoneFmt(u.phone), go: '/pedit' },
+    { n: t('Bildirishnomalar'), v: u.unreadNotif ? t('{n} ta yangi', { n: u.unreadNotif }) : '', go: '/notifications' },
     { n: t('Nizo va qaytarish'), v: activeD ? t('{n} ochiq', { n: activeD }) : '', go: '/disputes' },
     { n: t('Savol-javob'), go: '/faq' },
     { n: t('Qanday ishlaydi'), go: '/how' },
-  ];
-  const account = [
-    { n: t('Shaxsiy maʼlumotlar'), v: phoneFmt(u.phone), go: '/pedit' },
-    { n: t('Sozlamalar'), go: '/settings' },
   ];
 
   const logout = () => confirm({
@@ -125,61 +119,25 @@ export default function Profile() {
     },
   });
 
-  const group = (items: { n: string; v?: string; go: string }[]) => (
-    <Card pad={0} style={{ marginHorizontal: PAD }}>
-      {items.map((x, i) => <Row key={x.go} first={!i} title={x.n} value={x.v} onPress={() => router.push(x.go)} />)}
-    </Card>
-  );
+  const inner = width - PAD * 2;
+  const half = (inner - 10) / 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
       <StatusBar style="dark" />
-      <ScrollView refreshControl={refresh} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: 110 + ins.bottom }}>
-        {/* identity */}
-        <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Tap onPress={() => router.push('/pedit')} label={t('Profilni tahrirlash')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Avatar name={fullName} uri={u.avatar} size={64} ring={level.value} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text numberOfLines={1} style={{ fontFamily: TF.displaySemi, fontSize: 24, letterSpacing: -0.6, color: P.ink }}>{fullName}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>
-                {t('{name} · {n}-daraja · {p}%', { name: level.name, n: level.n, p: Math.round(level.value * 100) })}
-              </Text>
-            </View>
-          </Tap>
+      <ScrollView refreshControl={refresh} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: 124 + ins.bottom }}>
+        <View style={{ paddingHorizontal: PAD, minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Title a={t('Pasport')} size={34} style={{ flex: 1 }} />
+          <IconBtn icon="pencil" label={t('Profilni tahrirlash')} onPress={() => router.push('/pedit')} />
           <IconBtn icon="settings" label={t('Sozlamalar')} onPress={() => router.push('/settings')} />
         </View>
 
-        <Title a={t('Yashagan')} i={t('hayotlaringiz')} size={32} style={{ marginTop: 24, marginHorizontal: PAD }} />
-
-        {pages.length ? <Shelf pages={pages} w={width} t={t} /> : tickets.isLoading ? <Skeleton h={170} r={20} style={{ margin: PAD, width: 'auto' as never }} /> : (
-          <Tap onPress={() => router.navigate('/catalog')} label={t('Birinchi kunni tanlash')} style={{
-            marginTop: 18, marginHorizontal: PAD, height: 172, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', borderColor: P.onDark3,
-            alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 30,
-          }}>
-            <Icon name="plus" size={22} color={P.coffee} />
-            <Text style={{ fontFamily: TF.displaySemi, fontSize: 18, color: P.ink }}>{t('Pasport hali boʻsh')}</Text>
-            <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.meta, textAlign: 'center' }}>{t('Birinchi yashagan kuningiz shu yerda sahifa boʻlib qoladi.')}</Text>
-          </Tap>
-        )}
-
-        {/* numbers */}
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 18, marginHorizontal: PAD }}>
-          {stats.map((x) => (
-            <Tap key={x.k} onPress={x.go} label={`${x.v} ${x.k}`} style={{
-              flex: 1, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 12, gap: 4, backgroundColor: x.dark ? P.ink : P.white,
-              boxShadow: x.dark ? undefined : `0 1px 0 ${P.hairline}`,
-            }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: x.v.length > 6 ? 19 : 24, lineHeight: 28, letterSpacing: -0.6, color: x.dark ? P.onDark : P.ink }}>{x.v}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: x.dark ? P.onDark3 : P.ink2 }}>{x.k}</Text>
-            </Tap>
-          ))}
-        </View>
+        <View style={{ marginTop: 14, marginHorizontal: PAD }}><Passport u={u} level={level} width={inner} /></View>
 
         {/* unread secretariat answer */}
         {u.unreadChat > 0 && !!lastAdmin && (
-          <Animated.View entering={FadeInDown.duration(240)} style={{ marginTop: 12, marginHorizontal: PAD }}>
-            <Tap onPress={() => router.push('/chat')} label={t('Kotibiyatdan yangi javob')} style={{ borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-              <Fill color={G.job} />
+          <Animated.View entering={FadeInDown.duration(240)} style={{ marginTop: 10, marginHorizontal: PAD }}>
+            <Tap onPress={() => router.push('/chat')} label={t('Kotibiyatdan yangi javob')} style={{ borderRadius: 22, backgroundColor: G.job, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: TF.displayMed, fontSize: 17, color: P.latte }}>b.</Text>
               </View>
@@ -192,24 +150,89 @@ export default function Profile() {
           </Animated.View>
         )}
 
-        <View style={{ height: 16 }} />
-        {group(mine)}
-        <GroupLabel>{t('Yordam')}</GroupLabel>
-        {group(help)}
-        <GroupLabel>{t('Hisob')}</GroupLabel>
-        {group(account)}
+        <Head title={t('Yashagan hayotlaringiz')} action={TK.length ? t('Hammasi') : undefined} onAction={() => router.push('/history')} style={{ marginBottom: 0 }} />
+        {pages.length ? <Shelf pages={pages} w={width} t={t} /> : tickets.isLoading ? <Skeleton h={170} r={20} style={{ margin: PAD, width: 'auto' as never }} /> : (
+          <Tap onPress={() => router.navigate('/catalog')} label={t('Birinchi kunni tanlash')} style={{
+            marginTop: 14, marginHorizontal: PAD, height: 172, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', borderColor: P.onDark3,
+            alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 30,
+          }}>
+            <Icon name="plus" size={22} color={P.coffee} />
+            <Text style={{ fontFamily: TF.displaySemi, fontSize: 18, color: P.ink }}>{t('Pasport hali boʻsh')}</Text>
+            <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.meta, textAlign: 'center' }}>{t('Birinchi yashagan kuningiz shu yerda sahifa boʻlib qoladi.')}</Text>
+          </Tap>
+        )}
 
-        <Tap onPress={logout} label={t('Hisobdan chiqish')} style={{
-          marginTop: 18, marginHorizontal: PAD, height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: P.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-        }}>
-          <Icon name="log-out" size={17} color={P.ink} />
-          <Text style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{t('Hisobdan chiqish')}</Text>
+        {/* the year */}
+        <Head title={t('Yilingiz')} action={t('Taqvim')} onAction={() => router.push('/calendar')} style={{ marginBottom: 4 }} />
+        <YearSun tickets={TK} size={Math.min(inner, 340)} />
+        <View style={{ marginTop: 4 }}><YearLegend /></View>
+        <View style={{ flexDirection: 'row', marginTop: 22, marginHorizontal: PAD }}>
+          {stats.map((x, i) => (
+            <Tap key={x.k} onPress={x.go} label={`${x.v} ${x.k}`} style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: P.line }}>
+              <Count n={x.v} />
+              <Text numberOfLines={2} style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 17, color: P.ink2 }}>{x.k}</Text>
+            </Tap>
+          ))}
+        </View>
+
+        <View style={{ marginTop: 28, marginHorizontal: PAD }}><Dream u={u} doors={doors.data ?? NONE} onSave={(dream) => save.mutate({ dream })} /></View>
+
+        {/* sections as pictures */}
+        <View style={{ marginTop: 10, marginHorizontal: PAD, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Tile w={half} bg={coming ? GROUND[discOf(coming.door.icon)].bg : '#C9B08E'} ink={coming ? GROUND[discOf(coming.door.icon)].ink : P.ink} title={t('Chiptalar')} value={activeT ? t('{n} faol', { n: activeT }) : t('Hozircha yoʻq')} go="/ticket">
+            <View style={{ position: 'absolute', right: -26, top: -26 }}><Disc kind={coming ? discOf(coming.door.icon) : 'sun'} size={118} /></View>
+          </Tile>
+          <Tile w={half} bg="#2B1A12" ink="#FBF3E6" title={t('Yutuqlar')} value={`${level.earned} / ${level.badges.length}`} go="/achievements">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: 78, gap: 6 }}>
+              {level.badges.map((b) => <View key={b.id} style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: b.got ? '#EFA94A' : 'rgba(251,243,230,.13)' }}>{b.got && <Icon name={b.icon} size={12} color="#2B1A12" />}</View>)}
+            </View>
+          </Tile>
+          <Tile w={half} bg={P.latte} ink={P.ink} title={t('Saqlanganlar')} value={u.savedCount ? t('{n} ta eshik', { n: u.savedCount }) : t('Hozircha yoʻq')} go="/saved">
+            {saved.data?.length ? (
+              <View style={{ flexDirection: 'row' }}>{saved.data.slice(0, 3).map((d, i) => <Thumb key={d.id} door={d} size={54} style={{ marginLeft: i ? -16 : 0, borderWidth: 3, borderColor: P.latte }} />)}</View>
+            ) : <Icon name="heart" size={34} color={P.coffee} />}
+          </Tile>
+          <Tile w={half} bg="#8C5430" ink="#FBF3E6" title={t('Toʻlov')} value={main ? `${main.brand} ${cardNum(main).replace('••••', '••')}` : t('Karta yoʻq')} go="/cards">
+            <View style={{ width: 84, height: 54, borderRadius: 9, backgroundColor: '#F1D9BC', transform: [{ rotate: '-8deg' }], padding: 8, justifyContent: 'space-between' }}>
+              <View style={{ width: 16, height: 12, borderRadius: 3, backgroundColor: '#D9A066' }} />
+              <View style={{ width: 46, height: 5, borderRadius: 3, backgroundColor: '#A9763F' }} />
+            </View>
+          </Tile>
+          <Tile w={half} bg="#D9A066" ink={P.ink} title={t('Doʻstni taklif qilish')} value={u.ownCode ?? u.promo?.code ?? u.inviteCode ?? t('Promo kodlar')} go="/promocode">
+            <Svg width={86} height={56} viewBox="0 0 86 56"><Path d="M6 0H80A6 6 0 0 1 86 6V20A8 8 0 0 0 86 36V50A6 6 0 0 1 80 56H6A6 6 0 0 1 0 50V36A8 8 0 0 0 0 20V6A6 6 0 0 1 6 0Z" fill="#FBF3E6" /><Path d="M60 6V52" stroke="#D9A066" strokeWidth={2} strokeDasharray="4 4" /><Path d="M14 20H46M14 30H38" stroke="#A9593A" strokeWidth={4} strokeLinecap="round" /></Svg>
+          </Tile>
+          <Tile w={half} bg={P.linen} ink={P.ink} title={t('Kotibiyat')} value={u.unreadChat ? t('{n} ta yangi', { n: u.unreadChat }) : t('Savol yozish')} go="/chat">
+            <Svg width={82} height={58} viewBox="0 0 82 58"><Path d="M10 0H44A10 10 0 0 1 54 10V24A10 10 0 0 1 44 34H18L6 43V32A10 10 0 0 1 0 24V10A10 10 0 0 1 10 0Z" fill={P.white} /><Path d="M38 18H72A10 10 0 0 1 82 28V40A10 10 0 0 1 76 49V58L65 50H38A10 10 0 0 1 28 40V28A10 10 0 0 1 38 18Z" fill={P.coffee} /></Svg>
+          </Tile>
+        </View>
+
+        <Card pad={0} style={{ marginTop: 10, marginHorizontal: PAD }}>
+          {help.map((x, i) => <Row key={x.go} first={!i} title={x.n} value={x.v} onPress={() => router.push(x.go)} />)}
+        </Card>
+
+        <Tap onPress={logout} label={t('Hisobdan chiqish')} style={{ marginTop: 10, alignSelf: 'center', height: 52, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Icon name="log-out" size={17} color={P.ink2} />
+          <Text style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink2 }}>{t('Hisobdan chiqish')}</Text>
         </Tap>
-        <Text style={{ marginTop: 16, textAlign: 'center', fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>
-          {t('Aʼzo № {n} · {city} · {y} yildan', { n: memberNo(u.phone), city: t(u.city || 'Toshkent'), y: new Date(u.createdAt).getFullYear() })}
-        </Text>
       </ScrollView>
     </View>
+  );
+}
+
+const NONE: Door[] = [];
+
+const Count = ({ n }: { n: number }) => <Text style={{ fontFamily: TF.display, fontSize: 32, lineHeight: 37, letterSpacing: -1.1, color: P.ink }}>{useCountUp(n)}</Text>;
+
+/** A section of the passport: picture on top, name and state below. */
+function Tile({ w, bg, ink, title, value, go, children }: { w: number; bg: string; ink: string; title: string; value: string; go: string; children: ReactNode }) {
+  return (
+    <Tap onPress={() => (go === '/ticket' ? router.navigate(go) : router.push(go))} label={`${title}, ${value}`} style={{ width: w, height: 158, borderRadius: 26, overflow: 'hidden', backgroundColor: bg, padding: 16, justifyContent: 'space-between' }}>
+      <View style={{ flex: 1 }}>{children}</View>
+      <View>
+        <FitText style={{ fontFamily: TF.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.6, color: ink }}>{title}</FitText>
+        <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontSize: 13, lineHeight: 18, color: ink, opacity: 0.82 }}>{value}</Text>
+      </View>
+    </Tap>
   );
 }
 
@@ -222,7 +245,7 @@ function Shelf({ pages, w, t }: { pages: Ticket[]; w: number; t: ReturnType<type
   const cell = COIN + 14;
   const span = PAD * 2 + (shown.length + 1) * cell;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 20 }} contentContainerStyle={{ paddingHorizontal: PAD }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }} contentContainerStyle={{ paddingHorizontal: PAD }}>
       <View style={{ position: 'absolute', left: -PAD, width: Math.max(w, span), top: COIN, height: 3, borderRadius: 2, backgroundColor: P.ink }} />
       {shown.map((x, i) => {
         const word = t(bigWord(x.door));

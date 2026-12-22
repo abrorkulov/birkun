@@ -2,7 +2,8 @@
 import { memo, useEffect, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { artOf, layersOf, type DiscKind, type Layer, type Shape } from './art';
 
 function Shapes({ list, size }: { list: Shape[]; size: number }) {
@@ -20,7 +21,7 @@ function Shapes({ list, size }: { list: Shape[]; size: number }) {
  * Leave `live` out in lists: a still drawing is a single picture.
  */
 export const Disc = memo(function Disc({ kind, size, live }: { kind: DiscKind; size: number; live?: 'loop' | 'full' }) {
-  const still = useReducedMotion();
+  const still = useStill();
   if (!live || still) return <Shapes list={artOf(kind)} size={size} />;
   return (
     <View pointerEvents="none" style={{ width: size, height: size }}>
@@ -63,7 +64,7 @@ function Moving({ layer: { m, g, at, shapes }, size, intro }: { layer: Layer; si
 
 /** Rolls its child in from the right like a wheel: it turns exactly as far as it travels. */
 export function RollIn({ size, from = 320, delay = 0, style, children }: { size: number; from?: number; delay?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const v = useSharedValue(still ? 0 : 1);
   useEffect(() => { if (!still) v.set(withDelay(delay, withTiming(0, { duration: 900, easing: Easing.out(Easing.cubic) }))); }, [still, delay, v]);
   const st = useAnimatedStyle(() => ({ transform: [{ translateX: v.get() * from }, { rotate: `${(v.get() * from * 360) / (Math.PI * size)}deg` }] }));
@@ -72,7 +73,7 @@ export function RollIn({ size, from = 320, delay = 0, style, children }: { size:
 
 /** The brand sun (kun = day = sun) over a horizon line. `low` leaves only its top visible: nothing here yet, or something went wrong. */
 export function SunScene({ size = 150, low, color = '#E2D6C6' }: { size?: number; low?: boolean; color?: string }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const h = Math.round(size * 0.62);
   const rest = low ? h * 0.52 : h * 0.12;
   const y = useSharedValue(still ? rest : h);

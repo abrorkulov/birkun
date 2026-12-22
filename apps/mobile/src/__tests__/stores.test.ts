@@ -95,7 +95,7 @@ describe('store/session', () => {
     p.setSeenIntro(true);
     p.setReg({ regName: 'Ali', regPhone: '+998901234567' });
     expect(usePrefs.getState()).toMatchObject({
-      lang: 2, seenIntro: true, regName: 'Ali', regPhone: '+998901234567', regInvite: '',
+      lang: 2, langPicked: true, seenIntro: true, regName: 'Ali', regPhone: '+998901234567', regInvite: '',
     });
   });
 });

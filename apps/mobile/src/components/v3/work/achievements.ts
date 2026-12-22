@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/Icon';
-import type { Letter, Ticket } from '@/lib/types';
+import type { Door, Letter, Ticket } from '@/lib/types';
 import { hours } from '@/components/v3';
 import { memoriesOf, shiftWindow } from './helpers';
 
@@ -62,4 +62,22 @@ export function achievements(tickets: Ticket[] = [], letters: Letter[] = [], sav
     level: level + 1, name: LEVELS[level].name, from: LEVELS[level].from,
     next: next ? { level: level + 2, name: next.name, at: next.from } : null,
   };
+}
+
+/** An open door that would earn this badge; undefined when the badge is not about one door. */
+export function doorFor(id: string, doors: Door[] = [], tickets: Ticket[] = []) {
+  const what = (d: Door) => `${d.prof} ${d.codeSub} ${d.title}`;
+  const seen = new Set(memoriesOf(tickets).map((x) => x.door.prof));
+  const free = doors.filter((d) => d.type === 'premium' || d.free > 0);
+  const rule: Record<string, (d: Door) => boolean> = {
+    letter: (d) => d.type === 'premium',
+    sincere: (d) => d.type === 'premium',
+    early: (d) => hours(d.startTime) <= 6,
+    night: (d) => hours(d.endTime) >= 22 || hours(d.endTime) < hours(d.startTime),
+    sky: (d) => SKY.test(what(d)),
+    craft: (d) => CRAFT.test(what(d)),
+    lives: (d) => !seen.has(d.prof),
+    wage: (d) => d.type === 'job',
+  };
+  return rule[id] ? free.find(rule[id]) : undefined;
 }

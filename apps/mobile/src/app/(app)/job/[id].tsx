@@ -10,7 +10,7 @@ import { discOf, GROUND } from '@/components/v3/disc/art';
 import { DoorHero } from '@/components/v3/disc/Disc';
 import { useFrame } from '@/lib/frame';
 import { bigWord, hoursText, shiftWindow, smallWord, toCatalog, useNow } from '@/components/v3/work/helpers';
-import { PlanTrack } from '@/components/v3/work/parts';
+import { DayPlan } from '@/components/v3/work/DayPlan';
 import { dayText } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
@@ -134,7 +134,7 @@ export default function JobDay() {
           </View>
         </View>
 
-        <PlanTrack d={d} />
+        <DayPlan d={d} />
 
         {/* where, when, what to wear */}
         <View style={{ borderRadius: 24, backgroundColor: P.white, paddingHorizontal: 16, boxShadow: `0 1px 0 ${P.hairline}` }}>

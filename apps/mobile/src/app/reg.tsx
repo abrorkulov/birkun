@@ -4,7 +4,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { IconBtn, Tap, Title } from '@/components/v3';
 import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { P, TF } from '@/theme/v3';
@@ -15,6 +14,7 @@ import { K, queryClient, useAuthMethods } from '@/lib/queries';
 import type { User } from '@/lib/types';
 import { usePrefs, useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
+import { buzz } from '@/lib/haptics';
 
 /** "904120412" → "90 412 04 12" */
 const fmtPhone = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
@@ -68,7 +68,7 @@ export default function Reg() {
     const e = phone.length !== 9 ? t('Telefon raqam 9 ta raqamdan iborat boʻlsin') : !CODES.test(phone) ? t('Operator kodi notoʻgʻri') : '';
     setErr(e);
     if (e) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      buzz('Warning');
     }
     return !e;
   };

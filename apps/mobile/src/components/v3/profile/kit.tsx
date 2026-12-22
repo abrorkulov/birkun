@@ -11,7 +11,7 @@ import { IconBtn, Tap } from '@/components/v3';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { fmt, initials } from '@/lib/format';
-import type { DisputeStatus, Ticket } from '@/lib/types';
+import type { DisputeStatus } from '@/lib/types';
 
 export const PAD = 22;
 /** Room to leave under scroll content when a BottomBar with one button is shown. */
@@ -217,19 +217,6 @@ export function StatusPill({ s }: { s: DisputeStatus }) {
       <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, color: k.fg }}>{k.label}</Text>
     </View>
   );
-}
-
-/** Club level from the days actually lived (used tickets). */
-const LEVELS = [
-  { from: 0, next: 1, name: 'Yangi aʼzo' },
-  { from: 1, next: 5, name: 'Kashfiyotchi' },
-  { from: 5, next: 12, name: 'Koʻp hayotli' },
-] as const;
-export function levelOf(tickets: Ticket[], t: T) {
-  const lived = tickets.filter((x) => x.status === 'used').length;
-  const i = LEVELS.reduce((k, l, j) => (lived >= l.from ? j : k), 0);
-  const names = [t('Yangi aʼzo'), t('Kashfiyotchi'), t('Koʻp hayotli')];
-  return { lived, n: i + 1, name: names[i], value: Math.min(1, lived / LEVELS[i].next) };
 }
 
 /** 9 310 000 → "9,31 mln", 320 000 → "320 ming". */

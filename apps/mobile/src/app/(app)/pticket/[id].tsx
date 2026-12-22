@@ -2,15 +2,17 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
 import { Icon } from '@/components/Icon';
 import { Btn, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/components/v3';
 import { ActionTile, Dashes, LiveDot, Meter, PassCode } from '@/components/v3/premium/parts';
-import { profName, splitMs, useClock, useDates, usePremium } from '@/components/v3/premium/helpers';
+import { profName, splitMs, useClock, useDates } from '@/components/v3/premium/helpers';
 import { doorWords } from '@/components/v3/auth/words';
 import { discOf, GROUND } from '@/components/v3/disc/art';
 import { Disc } from '@/components/v3/disc/Drawing';
 import { PrintOut } from '@/components/v3/disc/scenes';
+import { Ring } from '@/components/v3/profile/Ring';
+import { DayPlan } from '@/components/v3/work/DayPlan';
+import { Packing } from '@/components/v3/work/Packing';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { addToCalendar, openMaps, parseUzDate, shareText } from '@/lib/actions';
@@ -47,8 +49,6 @@ export default function PTicket() {
   const t = useT();
   const Dt = useDates();
   const say = useUI((s) => s.say);
-  const packed = usePremium((s) => s.packed[id]);
-  const togglePacked = usePremium((s) => s.togglePacked);
   const q = useTicket(id);
   const T0 = q.data;
   const now = useClock(60000);
@@ -91,9 +91,6 @@ export default function PTicket() {
   const dateShort = Dt.label(T0.dateLabel).replace(/^[^,]+,\s*/, '');
   const kind = discOf(D.icon);
   const g = GROUND[kind];
-  // a dress code the door provides ("… beriladi") is nothing to pack
-  const items = [t('Pasport'), D.dress && !/beriladi$/i.test(D.dress) ? t(D.dress) : t('Qulay, yopiq poyabzal'), t('Suv va yengil tamaddi')];
-  const done = packed ?? [];
   const calendar = () => {
     const ok = addToCalendar({
       title: `BirKun · ${D.title}`, dateLabel: T0.dateLabel, start: T0.time, end: D.endTime, place: D.place,
@@ -165,28 +162,9 @@ export default function PTicket() {
           </View>
         ) : null}
 
-        {!past && (
-          <View style={{ marginTop: 14, borderRadius: 24, padding: 18, backgroundColor: P.linen }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Tayyorgarlik')}</Text>
-              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink2 }}>{done.length} / {items.length}</Text>
-            </View>
-            <View style={{ marginTop: 6 }}>
-              {items.map((it, i) => {
-                const on = done.includes(i);
-                return (
-                  <Tap key={i} onPress={() => { Haptics.selectionAsync().catch(() => {}); togglePacked(id, i); }} label={it} role="checkbox" selected={on} scale={0.99}
-                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? P.ink : 'transparent', borderWidth: on ? 0 : 1.5, borderColor: P.onDark3 }}>
-                      {on && <Icon name="check" size={13} color={P.onDark} />}
-                    </View>
-                    <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, color: on ? P.meta : P.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{it}</Text>
-                  </Tap>
-                );
-              })}
-            </View>
-          </View>
-        )}
+        {!past && <Ring quiet style={{ marginTop: 14 }} />}
+        {!past && <Packing tk={T0} style={{ marginTop: 14 }} />}
+        {!past && D.plan.length > 0 && <View style={{ marginTop: 14 }}><DayPlan d={D} /></View>}
 
         <View style={{ marginTop: 18, flexDirection: 'row', justifyContent: 'center', gap: 26 }}>
           <Tap onPress={() => router.navigate('/ticket')} label={t('Barcha chiptalar')} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>

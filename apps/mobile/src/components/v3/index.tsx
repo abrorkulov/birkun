@@ -4,7 +4,8 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, G as SvgG } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -159,7 +160,7 @@ export function Chip({ label, on, onPress, dot, style }: { label: string; on?: b
 export function Segmented({ items, value, onChange, style, compact }: {
   items: string[]; value: number; onChange: (i: number) => void; style?: StyleProp<ViewStyle>; compact?: boolean;
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const [spots, setSpots] = useState<Record<number, { x: number; w: number }>>({});
   const spot = spots[value];
   const x = useSharedValue(0);

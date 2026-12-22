@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
 import { Chip, Empty, IconBtn, Skeleton, Status, Tap, Title } from '@/components/v3';
@@ -38,7 +39,7 @@ export default function Catalog() {
   const list = all.filter((d) => inCat(d, cat));
   const week = useMemo(() => [...list].filter((d) => d.type === 'premium').sort((a, b) => b.letters - a.letters)[0], [list]);
   const rest = list.filter((d) => d.id !== week?.id);
-  const still = useReducedMotion();
+  const still = useStill();
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { if (!still) y.set(e.contentOffset.y); });
   const colW = (W - PAD * 2 - GAP) / 2;

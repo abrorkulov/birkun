@@ -3,8 +3,8 @@ import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
-import Animated, { Easing, FadeIn, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { NoFace, YesFace } from '@/components/v3/premium/parts';
@@ -18,6 +18,7 @@ import { api } from '@/lib/api';
 import { K, isDecided, useLetter, useMe } from '@/lib/queries';
 import { useUI } from '@/store/ui';
 import { useFrame } from '@/lib/frame';
+import { buzz, knock } from '@/lib/haptics';
 
 /** Javob — the reply arrives as a face-down card with the master's disc on it; tapping flips it and marks it opened. */
 export default function Reply() {
@@ -27,7 +28,7 @@ export default function Reply() {
   const { width: W } = useFrame();
   const qc = useQueryClient();
   const say = useUI((s) => s.say);
-  const still = useReducedMotion();
+  const still = useStill();
   const q = useLetter(id);
   const me = useMe();
   const L = q.data;
@@ -69,13 +70,13 @@ export default function Reply() {
     if (busy.current || !L) return;
     busy.current = true;
     setFlipped(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    knock('Medium');
     rot.set(withTiming(1, { duration: still ? 0 : 750, easing: Easing.inOut(Easing.cubic) }));
     if (L.status === 'accepted') rise.set(withDelay(still ? 0 : 420, withTiming(1, { duration: still ? 0 : 900, easing: Easing.out(Easing.cubic) })));
     const started = Date.now();
     api.letters.open(id).then(
       (nl) => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        buzz('Success');
         qc.setQueryData(K.letter(id), nl);
         qc.invalidateQueries({ queryKey: K.letters });
         // let the face be read for a moment, then the full verdict

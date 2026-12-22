@@ -2,16 +2,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useStill } from '@/lib/motion';
 import { scheduleOnRN } from 'react-native-worklets';
 import { P } from '@/theme/v3';
 import { GROUND, type DiscKind } from './art';
 import { Disc } from './Drawing';
+import { knock } from '@/lib/haptics';
 
 /** The ticket comes out of a slot line by line, like from a printer. */
 export function PrintOut({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const [h, setH] = useState(0);
   const [done, setDone] = useState(still);
   const v = useSharedValue(0);
@@ -54,7 +55,7 @@ export function SealScene({ kind, width, height, away }: { kind: DiscKind; width
     letter.set(withDelay(180, withTiming(1, { duration: 480, easing: Easing.inOut(Easing.cubic) })));
     flap.set(withDelay(640, withTiming(1, { duration: 380, easing: Easing.inOut(Easing.quad) })));
     seal.set(withDelay(1060, withTiming(1, { duration: 240, easing: Easing.in(Easing.quad) })));
-    const thud = setTimeout(() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}); }, 1290);
+    const thud = setTimeout(() => { knock('Heavy'); }, 1290);
     return () => clearTimeout(thud);
   }, [letter, flap, seal]);
   useEffect(() => { if (away) fly.set(withTiming(1, { duration: FLY_MS, easing: Easing.in(Easing.cubic) })); }, [away, fly]);
@@ -104,7 +105,7 @@ export function Rosette({ size, color, style }: { size: number; color: string; s
 
 /** Runs from 0 to `n` once, slowing down at the end. */
 export function useCountUp(n: number, ms = 900) {
-  const still = useReducedMotion();
+  const still = useStill();
   const [k, setK] = useState(still ? 1 : 0);
   useEffect(() => {
     if (still || !n) return;
