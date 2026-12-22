@@ -16,6 +16,7 @@ import type { Door } from '@/lib/types';
 import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
 import { Thumb } from '@/components/v3/disc/Disc';
+import { dayText } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 
 /** Qidiruv — live search with recent queries, highlighted matches and quick picks. */
@@ -145,7 +146,7 @@ export default function Results() {
               {list.map((d, i) => <ResultRow key={d.id} d={d} q={q} first={i === 0} onPress={() => open(d)} i={i} />)}
             </View>
           ) : (
-            <Empty icon="search" title={t('Hech narsa topilmadi')}
+            <Empty title={t('Hech narsa topilmadi')}
               text={nFilters ? t('Filtrlar juda tor boʻlishi mumkin') : t('Boshqa soʻz bilan urinib koʻring')}
               action={nFilters ? t('Filtrlarni tozalash') : undefined} onAction={clearAll} />
           )}
@@ -185,7 +186,7 @@ function ResultRow({ d, q, first, onPress, i }: { d: Door; q: string; first: boo
             <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' · '}{w.small}</Text>
           </Text>
           <Text numberOfLines={1}>
-            <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.dateLabel}{' · '}</Text>
+            <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{dayText(d.dateLabel, t)}{' · '}</Text>
             <Hit text={who} q={q} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }} />
           </Text>
         </View>

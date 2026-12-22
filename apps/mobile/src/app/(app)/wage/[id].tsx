@@ -8,7 +8,11 @@ import { BottomBar, Btn, Header, IconBtn, Skeleton, Status, Steps, Tap } from '@
 import { achievements, SET_SIZE } from '@/components/v3/work/achievements';
 import { bigWord, hoursText, toCatalog } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
-import { G, P, TF } from '@/theme/v3';
+import { dayText } from '@/components/v3/auth/words';
+import { discOf } from '@/components/v3/disc/art';
+import { Disc, RollIn } from '@/components/v3/disc/Drawing';
+import { useCountUp } from '@/components/v3/disc/scenes';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { fmt } from '@/lib/format';
 import { useBooking, useCards, useMe, useTickets } from '@/lib/queries';
@@ -22,6 +26,7 @@ export default function Wage() {
   const ins = useSafeAreaInsets();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const q = useBooking(id);
+  const sum = useCountUp(q.data?.receipt.total ?? 0);
   const cards = useCards();
   const me = useMe();
   const tickets = useTickets();
@@ -69,7 +74,7 @@ export default function Wage() {
   return (
     <View style={{ flex: 1, backgroundColor: P.bone }}>
       <StatusBar style="dark" />
-      <Header back={false} right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{d.dateLabel.replace(/^[^,]*,\s*/, '')} · {d.endTime}</Text>}>
+      <Header back={false} right={<Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{dayText(d.dateLabel, t).replace(/^[^,]*,\s*/, '')} · {d.endTime}</Text>}>
         <IconBtn icon="x" onPress={goBack} label={t('Yopish')} />
       </Header>
       <ScrollView
@@ -80,7 +85,7 @@ export default function Wage() {
         <Animated.View entering={FadeInDown.duration(280)} style={{ gap: 2, marginBottom: 8 }}>
           <Text style={{ fontFamily: TF.body, fontSize: 14, lineHeight: 19, color: P.ink2 }}>{kicker}</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 60, lineHeight: 66, letterSpacing: -3, color: off ? P.faint : P.ink, textDecorationLine: off ? 'line-through' : 'none' }}>
-            {off ? '' : '+'}{fmt(r.total)}
+            {off ? '' : '+'}{fmt(sum)}
           </Text>
           <Text style={{ fontFamily: TF.displayMed, fontSize: 18, lineHeight: 26, color: P.coffee }}>{off ? under : `${t('soʻm')} ${under}`}</Text>
         </Animated.View>
@@ -110,14 +115,10 @@ export default function Wage() {
         {done && !!tk && (
           <Tap onPress={() => router.push(`/recap/${tk.id}`)} label={t('Kun xotirasi')} style={{ borderRadius: 24, overflow: 'hidden', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Fill color={P.coffee} />
-            <View style={{ width: 62, height: 82, borderRadius: 12, overflow: 'hidden', transform: [{ rotate: '-7deg' }], padding: 8, justifyContent: 'space-between' }}>
-              <Fill color={G.job} />
-              <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 9, color: P.walnut }}>№ {String(lives).padStart(2, '0')}</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 13, color: P.ink }}>{bigWord(d)}</Text>
-            </View>
+            <RollIn size={78} delay={500}><Disc kind={discOf(d.icon)} size={78} /></RollIn>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.latte }}>{t('Kolleksiyaga qoʻshildi')}</Text>
-              <Text numberOfLines={2} style={{ fontFamily: TF.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.5, color: P.onDark }}>{t('{n}-hayot: {w}', { n: lives, w: bigWord(d) })}</Text>
+              <Text numberOfLines={2} style={{ fontFamily: TF.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.5, color: P.onDark }}>{t('{n}-hayot: {w}', { n: lives, w: t(bigWord(d)) })}</Text>
               <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.onDark2 }}>
                 {lives < SET_SIZE ? t('Yana {n} ta — “3 hayot” nishoni', { n: SET_SIZE - lives }) : t('“3 hayot” nishoni sizda')}
               </Text>

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/Icon';
 import { IconBtn, Pill, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { Poster, Thumb } from '@/components/v3/disc/Disc';
-import { marked } from '@/components/v3/auth/words';
+import { dayText, marked } from '@/components/v3/auth/words';
 import { PAD, doorWords } from '@/components/v3/discover/parts';
 import { dayLong } from '@/components/v3/discover/dates';
 import { useT } from '@/i18n';
@@ -104,7 +104,7 @@ export default function Home() {
               text={t('Ochish uchun bosing — kartani aylantiring')} onPress={() => router.push(`/reply/${envelope.id}`)} />
           )}
           {active && (
-            <Row left={<Thumb door={active.door} size={44} />} title={t('Chiptangiz tayyor')} text={`${doorWords(active.door, t).big} · ${active.dateLabel} · ${active.time}`}
+            <Row left={<Thumb door={active.door} size={44} />} title={t('Chiptangiz tayyor')} text={`${doorWords(active.door, t).big} · ${dayText(active.dateLabel, t)} · ${active.time}`}
               onPress={() => router.push(active.kind === 'premium' ? `/pticket/${active.id}` : `/jticket/${active.id}`)} />
           )}
           <Row left={<Glyph name="map" />} title={t('Xaritada')} text={t('Toshkentdagi eshiklar')} onPress={() => router.push('/map')} />
@@ -117,9 +117,10 @@ export default function Home() {
 
 const GAP = 12;
 
-/** Posters side by side; the drawn object on each one rolls as you swipe. */
+/** Posters side by side; the drawn object on each one rolls as you swipe, and the front one is alive. */
 function Carousel({ items, start, width, height, onIdx }: { items: Door[]; start: number; width: number; height: number; onIdx: (i: number) => void }) {
-  const t = useT();
+  const focused = useIsFocused();
+  const [front, setFront] = useState(start);
   const step = width + GAP;
   const x = useSharedValue(start);
   const last = useSharedValue(start);
@@ -128,13 +129,13 @@ function Carousel({ items, start, width, height, onIdx }: { items: Door[]; start
   const onScroll = useAnimatedScrollHandler((e) => {
     x.set(e.contentOffset.x / step);
     const i = Math.max(0, Math.min(items.length - 1, Math.round(e.contentOffset.x / step)));
-    if (i !== last.get()) { last.set(i); scheduleOnRN(onIdx, i); }
+    if (i !== last.get()) { last.set(i); scheduleOnRN(setFront, i); scheduleOnRN(onIdx, i); }
   });
   return (
     <Animated.ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" scrollEventThrottle={16} onScroll={onScroll}
       onContentSizeChange={() => { if (!placed.current) { placed.current = true; if (start) ref.current?.scrollTo({ x: start * step, animated: false }); } }}
       contentContainerStyle={{ paddingHorizontal: PAD, gap: GAP }}>
-      {items.map((d, i) => <Poster key={d.id} door={d} width={width} height={height} x={x} i={i} onPress={() => router.push(doorWords(d, t).href)} />)}
+      {items.map((d, i) => <Poster key={d.id} door={d} width={width} height={height} x={x} i={i} live={focused && i === front} />)}
     </Animated.ScrollView>
   );
 }

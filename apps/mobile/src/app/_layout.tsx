@@ -10,6 +10,7 @@ import { useAppFonts } from '@/theme/fonts';
 import { queryClient } from '@/lib/queries';
 import { useSession } from '@/store/session';
 import { ConfirmSheet, Toast } from '@/components/v3/overlays';
+import { FlightLayer } from '@/components/v3/disc/Flight';
 import { AppFrame } from '@/lib/frame';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -40,6 +41,7 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <AppFrame>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F7F2EA' }, animation: 'fade' }} />
+            <FlightLayer />
             <Toast />
             <ConfirmSheet />
           </AppFrame>

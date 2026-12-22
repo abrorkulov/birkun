@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useT } from '@/i18n';
 import { hours } from '@/components/v3';
+import { dayText } from '@/components/v3/auth/words';
 import { MON, MON3 } from '@/lib/premium';
 import type { Door, DoorDate, Letter } from '@/lib/types';
 
@@ -52,7 +53,7 @@ export function useDates() {
     /** door date → "Dushanba, 28-dekabr" */
     full: (d: DoorDate) => { const i = MON3.indexOf(d.m.toLowerCase()); return `${t(d.w)}, ${+d.d}${sep}${t(i < 0 ? d.m.toLowerCase() : MON[i])}`; },
     /** API label "Du, 28-dek" → current language */
-    label: (s: string) => s.replace(/^([^,\s]+),\s*(\d+)-(\S+)$/, (_m, w: string, d: string, m: string) => `${t(w)}, ${d}${sep}${t(m)}`),
+    label: (s: string) => dayText(s, t),
   };
 }
 

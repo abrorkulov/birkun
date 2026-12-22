@@ -10,6 +10,9 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Empty, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/components/v3';
 import { bigWord, hoursText, memoriesOf, MONTHS, shiftWindow, smallWord, uzParts, cityName } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
+import { dayText } from '@/components/v3/auth/words';
+import { discOf } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { shareText } from '@/lib/actions';
@@ -61,7 +64,7 @@ export default function Recap() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconBtn icon="x" onPress={goBack} label={t('Yopish')} />
         <View style={{ flex: 1 }}>
-          {!!tk && <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{tk.dateLabel || tk.door.dateLabel}</Text>}
+          {!!tk && <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{dayText(tk.dateLabel || tk.door.dateLabel, t)}</Text>}
           <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: TF.bodySemi, fontSize: 16, color: P.ink }}>{t('Kun xotirasi')}</Text>
         </View>
       </View>
@@ -78,10 +81,10 @@ export default function Recap() {
         ) : !tk ? (
           <Status error={q.error ?? new Error('Chipta topilmadi')} onRetry={() => q.refetch()} style={{ marginTop: 60 }} />
         ) : tk.status === 'cancelled' ? (
-          <Empty icon="calendar" title={t('Bu kun boʻlib oʻtmadi')} text={t('Chipta bekor qilingan, shuning uchun xotira yoʻq.')}
+          <Empty title={t('Bu kun boʻlib oʻtmadi')} text={t('Chipta bekor qilingan, shuning uchun xotira yoʻq.')}
             action={t('Boshqa kun tanlash')} onAction={() => router.navigate('/catalog')} style={{ marginTop: 60 }} />
         ) : (
-          <Empty icon="hourglass" title={t('Xotira hali yozilmagan')} text={t('Kun oʻtib, usta tasdiqlagach, bu yerda uning posteri paydo boʻladi.')}
+          <Empty title={t('Xotira hali yozilmagan')} text={t('Kun oʻtib, usta tasdiqlagach, bu yerda uning posteri paydo boʻladi.')}
             action={t('Chiptani ochish')} onAction={() => router.replace(tk.kind === 'job' ? `/jticket/${tk.id}` : `/pticket/${tk.id}`)} style={{ marginTop: 60 }} />
         )}
       </View>
@@ -95,8 +98,8 @@ export default function Recap() {
   const no = Math.max(1, memoriesOf(list.data).findIndex((x) => x.id === tk.id) + 1);
   const day = uzParts(w?.start ?? new Date(tk.createdAt));
   const date = `${p2(day.d)}.${p2(day.m + 1)}.${day.y}`;
-  const big = bigWord(d);
-  const small = smallWord(d);
+  const big = t(bigWord(d));
+  const small = t(smallWord(d));
   const quote = (d.quote || '').replace(/^[“"«]|[”"»]$/g, '');
   const total = booking.data?.receipt.total;
   const stats = [
@@ -143,15 +146,14 @@ export default function Recap() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); list.refetch(); booking.refetch(); }} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        <Animated.View entering={FadeInDown.duration(320)} style={{ width: '100%', maxWidth: 300, minHeight: 520, borderRadius: 28, boxShadow: '0 30px 50px -24px rgba(46,33,26,.6)' }}>
+        <Animated.View entering={FadeInDown.duration(320)} style={{ width: '100%', maxWidth: 300, minHeight: 600, borderRadius: 28, boxShadow: '0 30px 50px -24px rgba(46,33,26,.6)' }}>
           <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden', padding: 24, borderWidth: th.name === 'Suyak' ? 1 : 0, borderColor: P.hairline }}>
             <Fill color={th.bg} />
-            <View pointerEvents="none" style={{ position: 'absolute', right: -120, top: 330, width: 240, height: 200, borderRadius: 120, borderWidth: 15, borderColor: th.arc }} />
+            <View style={{ position: 'absolute', right: -56, top: -56 }}><Disc kind={discOf(d.icon)} size={226} live="full" /></View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ fontFamily: TF.display, fontSize: 17, letterSpacing: -0.6, color: th.ink }}>birkun.</Text>
-              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10, letterSpacing: 0.2, color: th.sub }}>{t('XOTIRA')} № {p2(no)}</Text>
             </View>
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: th.sub, marginTop: 20 }}>{t('BIR KUN —')}</Text>
+            <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: th.sub, marginTop: 104 }}>{t('BIR KUN —')}</Text>
             <FitText style={{ fontFamily: TF.display, fontSize: 58, lineHeight: 64, letterSpacing: -3, color: th.ink }}>{big}</FitText>
             <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 18, lineHeight: 25, color: th.acc }}>{small}</Text>
             <Text numberOfLines={2} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 10.5, lineHeight: 15, color: th.sub, marginTop: 9 }}>{date} · {d.startTime} – {d.endTime} · {cityName(d.city)}</Text>

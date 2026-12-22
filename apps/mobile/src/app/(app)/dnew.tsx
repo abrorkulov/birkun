@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KB_BEHAVIOR, REASONS, memberNo } from '@/lib/account';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { AttachSlot, BAR_SPACE, Crumb, ImageViewer, PAD, Ring } from '@/components/v3/profile/kit';
+import { dayText } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -135,7 +136,7 @@ export default function DNew() {
                       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                         <Text numberOfLines={2} style={{ fontFamily: on ? TF.bodySemi : TF.bodyMed, fontSize: 15, lineHeight: 19, color: P.ink }}>{o.title}</Text>
                         <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.meta }}>
-                          {`${t(o.kind === 'payment' ? 'Premium' : 'Ish kuni')} · ${o.sub.split(' · ')[1] ?? ''} · ${fmt(o.amount)} ${t('soʻm')}`}
+                          {[t(o.kind === 'payment' ? 'Premium' : 'Ish kuni'), dayText(o.sub.split(' · ')[1] ?? '', t), `${fmt(o.amount)} ${t('soʻm')}`].filter(Boolean).join(' · ')}
                         </Text>
                       </View>
                     </Tap>

@@ -3,9 +3,12 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Header, hours, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
+import { discOf } from '@/components/v3/disc/art';
+import { Disc, RollIn } from '@/components/v3/disc/Drawing';
+import { useFrame } from '@/lib/frame';
 import { Coin, Quote, SegRing, StatTile } from '@/components/v3/premium/parts';
 import { profName, useDates, useMoney } from '@/components/v3/premium/helpers';
 import { P, TF } from '@/theme/v3';
@@ -18,6 +21,7 @@ const PALE = ['#EFE2D0', '#B3A294', '#E6D5C3', '#F2E7D9', '#D9C6B4', '#EEE6DA'];
 
 /** Usta — the person behind door `id`: who they are, their day, what they will ask you. */
 export default function Master() {
+  const { width: W } = useFrame();
   const t = useT();
   const Dt = useDates();
   const money = useMoney();
@@ -90,14 +94,14 @@ export default function Master() {
         refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); letters.refetch(); }} tintColor={P.coffee} />}>
         {/* identity */}
         <View style={{ alignItems: 'center', paddingTop: 6 }}>
-          <Animated.View entering={ZoomIn.duration(320)} style={{ width: 140, height: 140, borderRadius: 70, borderWidth: 1.5, borderColor: P.latte, alignItems: 'center', justifyContent: 'center' }}>
-            <Coin name={d.master} size={118} />
-            <View accessible accessibilityRole="image" accessibilityLabel={t('Tekshirilgan usta')}
-              style={{ position: 'absolute', right: 4, bottom: 6, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: P.ink, borderWidth: 3, borderColor: P.bone }}>
-              <Icon name="shield-check" size={16} color={P.latte} />
-            </View>
-          </Animated.View>
-          <Text style={{ marginTop: 16, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.coffee }}>{`${profName(t, d.prof)} · ${d.city ? d.city.charAt(0) + d.city.slice(1).toLowerCase() : ''}`.toUpperCase()}</Text>
+          <RollIn size={186} from={W}>
+            <Disc kind={discOf(d.icon)} size={186} live="loop" />
+          </RollIn>
+          <View style={{ marginTop: -44, marginLeft: 128, borderRadius: 34, borderWidth: 4, borderColor: P.bone }}><Coin name={d.master} size={56} /></View>
+          <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <View accessible accessibilityRole="image" accessibilityLabel={t('Tekshirilgan usta')}><Icon name="shield-check" size={16} color={P.coffee} /></View>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.coffee }}>{`${profName(t, d.prof)} · ${d.city ? d.city.charAt(0) + d.city.slice(1).toLowerCase() : ''}`}</Text>
+          </View>
           <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: TF.display, fontSize: 34, lineHeight: 38, letterSpacing: -1.2, color: P.ink }}>{d.master}</Text>
           {!!d.masterSub && <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: TF.displayMed, fontSize: 16.5, lineHeight: 24, color: P.ink2 }}>{d.masterSub}</Text>}
         </View>

@@ -1,46 +1,22 @@
 /** Building blocks of the premium journey in the v3 "Kun almashinuvi" look. */
 import { useEffect, useId, type ReactNode } from 'react';
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, G as SvgG, Line, Path, RadialGradient, Rect, Stop, Text as SvgText, TextPath } from 'react-native-svg';
-import { router } from 'expo-router';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G as SvgG, Line, Path, Rect, Text as SvgText, TextPath } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/Icon';
-import { BottomBar, Btn, IconBtn, Tap, FitText } from '@/components/v3';
+import { BottomBar, Btn, Tap, FitText } from '@/components/v3';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import type { Door, Letter } from '@/lib/types';
+import { discOf } from '../disc/art';
+import { Disc } from '../disc/Drawing';
 import { iniOf } from './helpers';
 
 const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const;
 
-/** Diagonal gradient filling its parent. */
+/** Flat ground filling its parent. */
 export function Grad({ color = G.premium, style }: { color?: string; style?: StyleProp<ViewStyle> }) {
   return <View pointerEvents="none" style={[FILL, { backgroundColor: color }, style]} />;
-}
-
-/** Soft radial ball (door hero, master portrait, flip card). */
-export function Orb({ size, stops, cx = 0.6, cy = 0.4, r = 0.75, style }: {
-  size: number; stops: [string, number][]; cx?: number; cy?: number; r?: number; style?: StyleProp<ViewStyle>;
-}) {
-  const id = `orb${useId().replace(/[^a-z0-9]/gi, '')}`;
-  return (
-    <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
-      <Svg width={size} height={size}>
-        <Defs>
-          <RadialGradient id={id} cx={cx * size} cy={cy * size} r={r * size} fx={cx * size} fy={cy * size} gradientUnits="userSpaceOnUse">
-            {stops.map(([c, o]) => <Stop key={o} offset={o} stopColor={c} />)}
-          </RadialGradient>
-        </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
-
-/** Large faint ring that gives dark cards their depth. */
-export function Halo({ size = 180, w = 28, color = 'rgba(231,203,169,.07)', style }: { size?: number; w?: number; color?: string; style?: StyleProp<ViewStyle> }) {
-  return <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: w, borderColor: color }, style]} />;
 }
 
 /** 24-hour ring split into coloured pieces (butt ends, like the design's conic rings). */
@@ -125,18 +101,6 @@ export function StepBar({ title, sub, label, onPress, disabled, titleSize = 22 }
   );
 }
 
-/** Close + mono date row of a reply. */
-export function CloseRow({ date }: { date?: string }) {
-  const t = useT();
-  const ins = useSafeAreaInsets();
-  return (
-    <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <IconBtn icon="x" label={t('Yopish')} onPress={() => router.navigate('/mail')} />
-      {!!date && <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.ink2 }}>{date}</Text>}
-    </View>
-  );
-}
-
 /** Expanding ring behind a live dot. */
 export function LiveDot({ color = P.latte, size = 8 }: { color?: string; size?: number }) {
   const still = useReducedMotion();
@@ -174,8 +138,12 @@ export function Stamp({ ring, mid, sub, size = 84, style }: { ring: string; mid:
   const id = `st${useId().replace(/[^a-z0-9]/gi, '')}`;
   const c = size / 2;
   const r = c - 11;
+  const still = useReducedMotion();
+  const v = useSharedValue(still ? 1 : 0);
+  useEffect(() => { if (!still) v.set(withDelay(520, withTiming(1, { duration: 210, easing: Easing.in(Easing.quad) }))); }, [still, v]);
+  const thump = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 2), transform: [{ rotate: `${-12 - (1 - v.get()) * 22}deg` }, { scale: 2.1 - 1.1 * v.get() }] }));
   return (
-    <View pointerEvents="none" style={[{ width: size, height: size, transform: [{ rotate: '-12deg' }], alignItems: 'center', justifyContent: 'center' }, style]}>
+    <Animated.View pointerEvents="none" style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style, thump]}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Defs><Path id={id} d={`M ${c} ${c + r} A ${r} ${r} 0 1 1 ${c + 0.1} ${c + r}`} /></Defs>
         <Circle cx={c} cy={c} r={c - 1.5} stroke={P.coffee} strokeWidth={1.5} fill="none" />
@@ -184,7 +152,7 @@ export function Stamp({ ring, mid, sub, size = 84, style }: { ring: string; mid:
       </Svg>
       <Text numberOfLines={1} style={{ fontFamily: TF.displayMed, fontSize: 14, lineHeight: 17, color: P.coffee }}>{mid}</Text>
       <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 8, color: P.coffee }}>{sub}</Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -229,7 +197,8 @@ export function ActionTile({ icon, label, onPress }: { icon: IconName; label: st
 export function YesFace({ l, name, style }: { l: Letter; name: string; style?: StyleProp<ViewStyle> }) {
   const t = useT();
   return (
-    <View style={[{ backgroundColor: P.white, borderRadius: 34, padding: 24, boxShadow: '0 30px 50px -30px rgba(46,33,26,.45)' }, style]}>
+    <View style={[{ backgroundColor: P.white, borderRadius: 34, padding: 24, overflow: 'hidden', boxShadow: '0 30px 50px -30px rgba(46,33,26,.45)' }, style]}>
+      <View style={{ position: 'absolute', right: -34, top: -42 }}><Disc kind={discOf(l.door.icon)} size={116} /></View>
       <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: P.ink }}>
         <Icon name="check" size={14} color={P.latte} />
         <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.onDark }}>{t('QABUL QILINDI')}</Text>

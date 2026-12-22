@@ -8,7 +8,7 @@ import { Brand, Cta } from '@/components/v3/auth/kit';
 import { Strip } from '@/components/v3/disc/Disc';
 import { useFrame } from '@/lib/frame';
 import { flushInterests, interestsOf, rankDoors, useInterests } from '@/components/v3/auth/interests';
-import { doorWords } from '@/components/v3/auth/words';
+import { dayText, doorWords } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { useDoors, useMe } from '@/lib/queries';
@@ -86,7 +86,7 @@ export default function Welcome() {
         {!!words && (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>
-              {t('Hozir tanlangan:')} <Text style={{ fontFamily: TF.bodySemi, color: P.ink }}>{words.big} · {cur?.dateLabel}</Text>
+              {t('Hozir tanlangan:')} <Text style={{ fontFamily: TF.bodySemi, color: P.ink }}>{words.big} · {cur ? dayText(cur.dateLabel, t) : ''}</Text>
             </Text>
             <Tap role="link" onPress={home} label={t('Bosh sahifaga')} style={{ height: 44, justifyContent: 'center' }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Bosh sahifaga')}</Text>

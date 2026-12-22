@@ -5,9 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
-import { Blink, Grad, Halo, LiveDot } from '@/components/v3/premium/parts';
+import { Blink, LiveDot } from '@/components/v3/premium/parts';
 import { checkLetter, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
 import { dRom, hhmm, letterNo } from '@/lib/premium';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { isDecided, useDoor, useLetter } from '@/lib/queries';
@@ -112,6 +114,8 @@ export default function Sealed() {
   }
 
   const S = L.door;
+  const kind = discOf(S.icon);
+  const g = GROUND[kind];
   const created = new Date(L.createdAt);
   const delivered = new Date(+created + 60000);
   const isDelivered = now >= +delivered || L.status !== 'sent';
@@ -120,7 +124,6 @@ export default function Sealed() {
   const daysLeft = by ? Math.max(0, Math.ceil((+by - now) / 864e5)) : null;
   const c = checkLetter(L.body, S.quote);
   const words = L.body.trim().split(/\s+/).filter(Boolean).length;
-  const date = S.dates[L.dateIdx] ?? S.dates[0];
   const stamp = (d: Date) => `${dRom(d)} · ${hhmm(d)}`;
 
   const steps: Step[] = [
@@ -162,15 +165,13 @@ export default function Sealed() {
         contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 14, paddingBottom: 170 }}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={P.coffee} />}
       >
-        <View style={{ borderRadius: 30, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 16, overflow: 'hidden', backgroundColor: P.mocha3, boxShadow: '0 22px 34px -22px rgba(46,33,26,.8)' }}>
-          <Grad />
-          <Halo style={{ right: -50, top: -50 }} />
+        <View style={{ borderRadius: 30, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 16, overflow: 'hidden', backgroundColor: g.bg }}>
+          <View style={{ position: 'absolute', right: -44, top: -44 }}><Disc kind={kind} size={164} live="loop" /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {decided ? <Icon name="mail" size={13} color={P.latte} /> : <LiveDot />}
             <Text style={{ flex: 1, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: P.latte }}>{hero.live}</Text>
-            <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: '#B9A48F' }}>{date ? D.short(date) : S.dateLabel}</Text>
           </View>
-          <Text style={{ marginTop: 12, fontFamily: TF.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.4, color: P.onDark }}>
+          <Text style={{ marginTop: 92, fontFamily: TF.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.4, color: P.onDark }}>
             {hero.a}{hero.i ? ' ' : ''}{hero.i}
           </Text>
           <View style={{ marginTop: 14, flexDirection: 'row', gap: 6 }}>

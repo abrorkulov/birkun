@@ -1,10 +1,9 @@
 /** Shared pieces of the discovery screens: day ring, heart, highlighted text, snackbar. */
-import { useEffect, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { Heart as HeartIcon } from 'lucide-react-native';
-import { DayRing, Tap } from '@/components/v3';
+import { DayRing } from '@/components/v3';
 import { doorWords, fitSize as baseFit } from '@/components/v3/auth/words';
 import { tap } from '@/lib/haptics';
 import { useT, type Vars } from '@/i18n';
@@ -95,25 +94,5 @@ export function Count({ n }: { n: number }) {
     <View pointerEvents="none" style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: P.terra, borderWidth: 2, borderColor: P.bone }}>
       <Text style={{ fontFamily: TF.bodyBold, fontSize: 9, color: P.white }}>{n}</Text>
     </View>
-  );
-}
-
-/** Ink snackbar with one action; leaves by itself after `ms`. */
-export function Snack({ id, text, action, onAction, onDone, ms = 5000 }: { id: string; text: string; action: string; onAction: () => void; onDone: () => void; ms?: number }) {
-  const ins = useSafeAreaInsets();
-  useEffect(() => {
-    const x = setTimeout(onDone, ms);
-    return () => clearTimeout(x);
-    // the timer restarts only for a new message
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, ms]);
-  return (
-    <Animated.View key={id} entering={FadeInDown.duration(240)} exiting={FadeOutDown.duration(180)} accessibilityLiveRegion="polite"
-      style={{ position: 'absolute', left: PAD, right: PAD, bottom: 30 + ins.bottom, height: 56, borderRadius: 28, paddingLeft: 22, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: P.ink, boxShadow: '0 20px 34px -16px rgba(46,33,26,.6)' }}>
-      <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.bodyMed, fontSize: 14, color: P.onDark }}>{text}</Text>
-      <Tap onPress={onAction} label={action} style={{ height: 40, paddingHorizontal: 14, justifyContent: 'center' }}>
-        <Text style={{ fontFamily: TF.bodyBold, fontSize: 14, color: P.latte }}>{action}</Text>
-      </Tap>
-    </Animated.View>
   );
 }

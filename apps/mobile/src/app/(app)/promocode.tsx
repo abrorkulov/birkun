@@ -104,10 +104,9 @@ export default function Promocode() {
             {/* own invite code */}
             <Animated.View entering={FadeInDown.duration(280)} style={{ marginTop: 16, marginHorizontal: PAD, borderRadius: 28, overflow: 'hidden', padding: 18, boxShadow: '0 22px 34px -22px rgba(46,33,26,.7)' }}>
               <Fill color={G.premium} />
-              <View pointerEvents="none" style={{ position: 'absolute', right: -56, top: -56, width: 210, height: 210, borderRadius: 105, borderWidth: 26, borderColor: 'rgba(231,203,169,.07)' }} />
               <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, letterSpacing: 0.2, color: P.caramelB, textTransform: 'uppercase' }}>{t('Taklif kodingiz')}</Text>
               <View style={{ marginTop: 10, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(231,203,169,.45)', padding: 7, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit selectable style={{ flex: 1, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: mine.length > 11 ? Math.max(12, Math.floor(170 / mine.length)) : 21, letterSpacing: mine.length > 11 ? 0.3 : 0.8, color: P.onDark }}>{mine}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit selectable style={{ flex: 1, fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: mine.length > 9 ? Math.max(11, Math.floor(172 / mine.length)) : 20, letterSpacing: 0, color: P.onDark }}>{mine}</Text>
                 <Tap onPress={copy} label={t('Nusxalash')} style={{ height: 44, borderRadius: 16, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: copied ? P.bone : P.latte }}>
                   <Icon name={copied ? 'check' : 'copy'} size={15} color={P.ink} />
                   <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{copied ? t('Nusxalandi') : t('Nusxalash')}</Text>

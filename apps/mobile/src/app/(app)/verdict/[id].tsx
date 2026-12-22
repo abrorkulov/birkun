@@ -6,12 +6,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
-import { BottomBar, Btn, IconBtn, Skeleton, Status, Tap, Toggle } from '@/components/v3';
+import { BottomBar, Btn, FitText, IconBtn, Skeleton, Status, Tap, Toggle } from '@/components/v3';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
 import { Grad, InfoTile, NoFace, Stamp, YesFace } from '@/components/v3/premium/parts';
-import { dateOf, profName, useDates, useMoney } from '@/components/v3/premium/helpers';
+import { dateOf, useDates, useMoney } from '@/components/v3/premium/helpers';
 import { doorWords } from '@/components/v3/auth/words';
-import { MON, dRom, hhmm } from '@/lib/premium';
-import { G, P, TF } from '@/theme/v3';
+import { MON, MON3, dRom, hhmm } from '@/lib/premium';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { K, isDecided, useDoors, useLetter, useLetters, useMe, useSaveToggle, useTickets } from '@/lib/queries';
@@ -32,23 +34,22 @@ function Similar({ door }: { door: Door }) {
     .sort((a, b) => b.s - a.s)
     .slice(0, 3)
     .map((x) => x.d);
-  if (all.isLoading) return <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={112} r={22} style={{ flex: 1 }} />)}</View>;
+  if (all.isLoading) return <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={168} r={22} style={{ flex: 1 }} />)}</View>;
   if (!list.length) return null;
   return (
     <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-      {list.map((d, i) => {
+      {list.map((d) => {
         const job = d.type === 'job';
-        const ink = job ? P.ink : P.onDark;
+        const kind = discOf(d.icon);
+        const g = GROUND[kind];
         const first = d.dates[0];
         return (
           <Tap key={d.id} onPress={() => router.push(job ? `/job/${d.id}` : `/exp/${d.id}`)} label={d.title}
-            style={{ flex: 1, height: 112, borderRadius: 22, padding: 12, overflow: 'hidden', backgroundColor: i === 1 && !job ? P.walnut : P.mocha3 }}>
-            {(job || i !== 1) && <Grad color={job ? G.coffee : G.premium} />}
-            <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 9, letterSpacing: 0.2, color: job ? P.ink2 : P.latte }}>{profName(t, d.prof).toUpperCase()}</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 6, fontFamily: TF.display, fontSize: 21, letterSpacing: -0.6, color: ink }}>{doorWords(d, t).big}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 11, color: job ? P.ink2 : P.onDark3 }}>{first ? D.day(first) : d.dateLabel}</Text>
-            <View style={{ flex: 1 }} />
-            <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: ink }}>{money.mlnShort(d.amount)}</Text>
+            style={{ flex: 1, height: 168, borderRadius: 22, padding: 12, overflow: 'hidden', backgroundColor: g.bg }}>
+            <View style={{ position: 'absolute', right: -26, bottom: -30 }}><Disc kind={kind} size={118} /></View>
+            <FitText style={{ fontFamily: TF.display, fontSize: 21, lineHeight: 25, letterSpacing: -0.6, color: g.ink }}>{doorWords(d, t).big}</FitText>
+            <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 11, color: g.soft }}>{first ? D.day(first) : D.label(d.dateLabel)}</Text>
+            <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: TF.bodySemi, fontSize: 13, color: g.ink }}>{job ? '+' : ''}{money.mlnShort(d.amount)}</Text>
           </Tap>
         );
       })}
@@ -134,7 +135,7 @@ export default function Verdict() {
           <View style={{ paddingHorizontal: 22, marginTop: 20 }}>
             <YesFace l={L} name={full} style={{ minHeight: 360 }} />
             <Animated.View entering={FadeInDown.delay(150).duration(320)} style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
-              <InfoTile top={date ? D.short(date) : S.dateLabel} bottom={`${S.startTime}–${S.endTime} · ${S.place}`} />
+              <InfoTile top={date ? D.short(date) : D.label(S.dateLabel)} bottom={`${S.startTime}–${S.endTime} · ${S.place}`} />
               <InfoTile top={money.mln(S.amount)} bottom={L.paid ? t('Toʻlangan. Chiptangiz tayyor.') : t('Pul seyfda turadi, kun oʻtgach ustaga oʻtadi')} />
             </Animated.View>
           </View>
@@ -168,8 +169,8 @@ export default function Verdict() {
             <Grad />
           </View>
           <View>
-            <NoFace l={L} name={name} style={{ minHeight: 300 }} />
-            <Stamp ring={`${t('HALI EMAS')} · ${season} · BIRKUN ·`} mid={t(MON[at.getMonth()])} sub={String(at.getFullYear())} style={{ position: 'absolute', right: 16, top: 14 }} />
+            <NoFace l={L} name={name} style={{ minHeight: 330 }} />
+            <Stamp ring={`${t('HALI EMAS')} · ${season} · BIRKUN ·`} mid={String(at.getDate())} sub={t(MON3[at.getMonth()])} style={{ position: 'absolute', right: 20, bottom: 66 }} />
           </View>
         </View>
         <View style={{ marginHorizontal: 22, marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 14, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: P.line }}>

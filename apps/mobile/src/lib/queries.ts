@@ -3,7 +3,7 @@ import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
 import { api, ApiError, type DoorQuery } from './api';
-import type { Letter } from './types';
+import type { Door, Letter } from './types';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,7 +41,14 @@ export const useAuthMethods = () => useQuery(authMethodsQuery);
 
 export const useMe = () => useQuery({ queryKey: K.me, queryFn: api.me.get, enabled: authed() });
 export const useDoors = (q: DoorQuery = {}) => useQuery({ queryKey: K.doors(q), queryFn: () => api.doors.list(q) });
-export const useDoor = (id: string) => useQuery({ queryKey: K.door(id), queryFn: () => api.doors.get(id), enabled: !!id });
+/** One door. A list that already holds it fills the page at once while the fresh copy loads. */
+export const useDoor = (id: string) => {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: K.door(id), queryFn: () => api.doors.get(id), enabled: !!id,
+    placeholderData: () => qc.getQueriesData<Door[]>({ queryKey: ['doors'] }).flatMap(([, list]) => list ?? []).find((d) => d.id === id),
+  });
+};
 export const useLetters = () => useQuery({ queryKey: K.letters, queryFn: api.letters.list, enabled: authed() });
 export const useLetter = (id: string) => useQuery({ queryKey: K.letter(id), queryFn: () => api.letters.get(id), enabled: !!id });
 export const useCards = () => useQuery({ queryKey: K.cards, queryFn: api.cards.list, enabled: authed() });

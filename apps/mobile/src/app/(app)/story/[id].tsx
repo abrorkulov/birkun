@@ -15,6 +15,8 @@ import { useDoor } from '@/lib/queries';
 import type { Door } from '@/lib/types';
 import { discOf } from '@/components/v3/disc/art';
 import { Disc } from '@/components/v3/disc/Disc';
+import { dayText } from '@/components/v3/auth/words';
+import { profName } from '@/components/v3/premium/helpers';
 import { P, TF } from '@/theme/v3';
 
 const MS = 5500;
@@ -117,7 +119,7 @@ function Player({ d, onClose }: { d: Door; onClose: () => void }) {
           </View>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.onDark }}>{d.masterShort || d.master}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark3 }}>{d.prof} · {d.dateLabel}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark3 }}>{profName(t, d.prof)} · {dayText(d.dateLabel, t)}</Text>
           </View>
           <IconBtn icon={paused ? 'play' : 'pause'} tone="glass" label={paused ? t('Davom ettirish') : t('Toʻxtatish')} onPress={() => setPaused((x) => !x)} />
           <IconBtn icon="x" tone="glass" label={t('Yopish')} onPress={onClose} />
@@ -148,7 +150,7 @@ function Player({ d, onClose }: { d: Door; onClose: () => void }) {
               <Text style={{ fontFamily: TF.displaySemi, fontSize: 17, color: P.ink }}>{w.big}</Text>
               <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' '}{w.small}</Text>
             </Text>
-            <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.dateLabel} · {priceShort(d, t)}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{dayText(d.dateLabel, t)} · {priceShort(d, t)}</Text>
           </View>
           <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="arrow-up-right" size={19} color={P.onDark} />

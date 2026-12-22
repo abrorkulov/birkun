@@ -34,16 +34,15 @@ export const P = {
 
 /** Font families registered in useAppFonts() (src/theme/fonts.ts). */
 export const TF = {
-  display: 'SourceSerif4_700Bold', // headings, big words on life cards
+  display: 'SourceSerif4_700Bold', // headings, big words, letters
   displayX: 'SourceSerif4_800ExtraBold',
   displaySemi: 'SourceSerif4_600SemiBold',
   displayMed: 'SourceSerif4_500Medium',
-  serif: 'SourceSerif4_400Regular',
-  serifItalic: 'SourceSerif4_400Regular_Italic',
-  body: 'SourceSerif4_400Regular',
-  bodyMed: 'SourceSerif4_500Medium',
-  bodySemi: 'SourceSerif4_600SemiBold',
-  bodyBold: 'SourceSerif4_700Bold',
+  // everything small: labels, buttons, lists, numbers in rows
+  body: 'Inter_400Regular',
+  bodyMed: 'Inter_500Medium',
+  bodySemi: 'Inter_600SemiBold',
+  bodyBold: 'Inter_700Bold',
 } as const;
 
 /** Radii used across the design. */

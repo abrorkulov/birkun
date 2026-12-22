@@ -6,8 +6,10 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { Btn, Empty, IconBtn, Segmented, Skeleton, Status, Tap, FitText } from '@/components/v3';
-import { bigWord, hoursText, memoriesOf, MONTHS, phaseOf, shiftWindow, toCatalog, uzParts, useNow, cityName } from '@/components/v3/work/helpers';
+import { bigWord, hoursText, memoriesOf, phaseOf, shiftWindow, toCatalog, uzParts, useNow, cityName } from '@/components/v3/work/helpers';
 import { Dash, PassCard, WeekStrip } from '@/components/v3/work/parts';
+import { monthName } from '@/components/v3/discover/dates';
+import { usePrefs } from '@/store/session';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { fmt } from '@/lib/format';
@@ -35,8 +37,9 @@ export default function Tickets() {
   }, [q.data]);
   const memories = useMemo(() => new Set(memoriesOf(past).map((x) => x.id)), [past]);
 
+  const lang = usePrefs((s) => s.lang);
   const m = uzParts(now);
-  const [head, tail] = t('Chipta|lar').split('|'); // the second half of the word is set in the italic
+  const [head, tail] = t('Chipta|lar').split('|');
   // the live-mode row opens the running shift, otherwise the next one
   const nextJob = active.find((x) => {
     const w = x.kind === 'job' ? shiftWindow(x.door, x, new Date(now)) : null;
@@ -48,9 +51,9 @@ export default function Tickets() {
       <StatusBar style="dark" />
       <View style={{ paddingTop: 8, paddingHorizontal: 22, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: TF.display, fontSize: 34, lineHeight: 40, letterSpacing: -1.2, color: P.ink }}>
-          {head}<Text style={{ fontFamily: TF.displayMed, fontSize: 30, letterSpacing: 0, color: P.coffee }}>{tail}</Text>
+          {head}{tail}
         </Text>
-        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{t(MONTHS[m.m])} {m.y}</Text>
+        <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: P.meta }}>{monthName(lang, m.m)} {m.y}</Text>
         <IconBtn icon="circle-help" size={38} onPress={() => router.push('/how')} label={t('Qanday ishlaydi')} />
       </View>
       <Segmented
@@ -74,7 +77,7 @@ export default function Tickets() {
           {active.length === 0 ? (
             <View>
               <Empty
-                icon="ticket" title={t('Hali faol chipta yoʻq')}
+                title={t('Hali faol chipta yoʻq')}
                 text={t('Premium eshikda usta xatingizni qabul qilsa yoki ish kuniga yozilsangiz — chipta shu yerda paydo boʻladi.')}
                 style={{ paddingVertical: 24 }}
               />
@@ -101,7 +104,7 @@ export default function Tickets() {
             </Tap>
           )}
         </>) : past.length === 0 ? (
-          <Empty icon="ticket-check" title={t('Oʻtgan chiptalar yoʻq')} text={t('Ishlatilgan va bekor qilingan chiptalar shu yerda saqlanadi.')} style={{ flex: 1, justifyContent: 'center' }} />
+          <Empty title={t('Oʻtgan chiptalar yoʻq')} text={t('Ishlatilgan va bekor qilingan chiptalar shu yerda saqlanadi.')} style={{ flex: 1, justifyContent: 'center' }} />
         ) : past.map((tk, i) => (
           <Animated.View key={tk.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(260)}>
             <PastCard tk={tk} memory={memories.has(tk.id)} />

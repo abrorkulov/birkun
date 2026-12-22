@@ -16,6 +16,9 @@ export default function AppLayout() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: P.bone }, animation: 'slide_from_right' }}>
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+      {/* the disc flies over from the tapped card (disc/Flight.tsx), so the page itself only fades in */}
+      <Stack.Screen name="exp/[id]" options={{ animation: 'fade' }} />
+      <Stack.Screen name="job/[id]" options={{ animation: 'fade' }} />
       <Stack.Screen name="filters" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} />
     </Stack>
   );

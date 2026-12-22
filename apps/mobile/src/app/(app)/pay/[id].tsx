@@ -10,6 +10,7 @@ import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/componen
 import { AddCardV3 } from '@/components/v3/premium/AddCard';
 import { useDates } from '@/components/v3/premium/helpers';
 import { isConflict } from '@/lib/premium';
+import { Rosette } from '@/components/v3/disc/scenes';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -49,7 +50,7 @@ function CardStack({ list, cur, mainId, onNext }: { list: Card[]; cur: Card; mai
         style={{ position: 'absolute', left: 0, right: 0, top: 18, height: 188, borderRadius: 26, overflow: 'hidden', boxShadow: '0 24px 34px -20px rgba(46,33,26,.8)' }}>
         <Animated.View key={cur.id} entering={FadeIn.duration(250)} style={{ flex: 1, padding: 20 }}>
           <View style={{ backgroundColor: face, position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-          <View style={{ position: 'absolute', right: -40, top: -60, width: 200, height: 200, borderRadius: 100, borderWidth: 30, borderColor: 'rgba(255,255,255,.07)' }} />
+          <Rosette size={300} color="rgba(255,255,255,.13)" style={{ right: -90, top: -56 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontFamily: TF.display, fontSize: 22, color: P.onDark }}>{cur.brand}</Text>
             {list.length > 1 ? (
@@ -189,13 +190,13 @@ export default function Pay() {
         <StatusBar style="dark" />
         {head}
         {L.paid ? (
-          <Empty icon="ticket" title={t('Bu kun allaqachon toʻlangan')} text={t('Chiptangiz tayyor — uni darvozada koʻrsatasiz.')}
+          <Empty title={t('Bu kun allaqachon toʻlangan')} text={t('Chiptangiz tayyor — uni darvozada koʻrsatasiz.')}
             action={t('Chiptani koʻrish')} onAction={() => (tk ? router.replace(`/pticket/${tk.id}`) : tickets.refetch())} style={{ flex: 1, justifyContent: 'center' }} />
         ) : L.status === 'rejected' ? (
-          <Empty icon="mail" title={t('Bu xat uchun toʻlov yoʻq')} text={t('Usta bu safar boshqa nomzodni tanladi. Siz hech narsa toʻlamaysiz.')}
+          <Empty title={t('Bu xat uchun toʻlov yoʻq')} text={t('Usta bu safar boshqa nomzodni tanladi. Siz hech narsa toʻlamaysiz.')}
             action={t('Boshqa eshiklarni koʻrish')} onAction={() => router.navigate('/catalog')} style={{ flex: 1, justifyContent: 'center' }} />
         ) : (
-          <Empty icon="hourglass" title={t('Usta hali javob bermagan')} text={t('Toʻlov faqat usta sizni tanlagandan keyin ochiladi.')}
+          <Empty title={t('Usta hali javob bermagan')} text={t('Toʻlov faqat usta sizni tanlagandan keyin ochiladi.')}
             action={t('Xatni koʻrish')} onAction={() => router.replace(`/sealed/${L.id}`)} style={{ flex: 1, justifyContent: 'center' }} />
         )}
       </View>

@@ -13,6 +13,7 @@ import { tap } from '@/lib/haptics';
 import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { Fill, ImageViewer, PAD } from '@/components/v3/profile/kit';
 import { bigWord, shiftWindow } from '@/components/v3/work/helpers';
+import { dayText } from '@/components/v3/auth/words';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -177,7 +178,7 @@ export default function Chat() {
             <Icon name="ticket" size={16} color={P.coffee} />
             <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>
               <Text style={{ fontFamily: TF.bodySemi, color: P.ink }}>{t('Mavzu:')}</Text>
-              {` ${t('Chipta № {n}', { n: topic.serial.replace(/\D/g, '').slice(-4) || topic.serial })} · ${t(bigWord(topic.door))} · ${topic.dateLabel}`}
+              {` ${t('Chipta № {n}', { n: topic.serial.replace(/\D/g, '').slice(-4) || topic.serial })} · ${t(bigWord(topic.door))} · ${dayText(topic.dateLabel, t)}`}
             </Text>
             <Tap onPress={() => router.push(`/${topic.kind === 'premium' ? 'pticket' : 'jticket'}/${topic.id}`)} label={t('Ochish')} style={{ height: 32, borderRadius: 16, paddingHorizontal: 13, justifyContent: 'center', backgroundColor: P.white }}>
               <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{t('Ochish')}</Text>

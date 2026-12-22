@@ -3,7 +3,17 @@
  * Each is drawn from above as flat shapes on a 200×200 field (centre 100,100), so one drawing works
  * from a 40px thumbnail to a full-screen poster. Pure data, no React: see Disc.tsx for the renderer.
  */
-export type Shape = { d: string; fill?: string; stroke?: string; w?: number; o?: number };
+export type Shape = {
+  d: string; fill?: string; stroke?: string; w?: number; o?: number;
+  /** how the shape moves in a live drawing; neighbours with the same move and `g` travel together */
+  m?: Move; g?: number;
+  /** pivot of the move, centre by default */
+  at?: [number, number];
+};
+/** Loops: spin (wheel), turn (slow), bank (tilt), swing (baton), ripple (pulse by row), drip. Once: land (drop into place), pour. */
+export type Move = 'spin' | 'turn' | 'bank' | 'swing' | 'ripple' | 'drip' | 'land' | 'pour';
+/** Tags a run of shapes with one move. */
+const move = (m: Move, shapes: Shape[], g = 0, pivot?: [number, number]): Shape[] => shapes.map((s) => ({ ...s, m, g, at: pivot }));
 export type DiscKind = 'horizon' | 'plate' | 'orchestra' | 'notes' | 'wheel' | 'bread' | 'cup' | 'turbine' | 'tray' | 'sun';
 
 const C = 100;
@@ -45,6 +55,7 @@ function horizon(): Shape[] {
   };
   return [
     { d: circle(100), fill: BLACK },
+    ...move('bank', [
     { d: `M${P2(l)}A${R} ${R} 0 0 1 ${P2(r)}Z`, fill: '#F2D9AE' },
     { d: `M${P2(l)}A${R} ${R} 0 0 0 ${P2(r)}Z`, fill: '#A65F30' },
     { d: `M${P2(l)}L${P2(r)}`, stroke: MILK, w: 3 },
@@ -52,6 +63,7 @@ function horizon(): Shape[] {
     { d: [18, 36, 54].map((y, i) => bar(y, i === 1 ? 26 : 13)).join(''), stroke: MILK, w: 2.4 },
     { d: [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60].map((a) => line(R - (Math.abs(a) % 30 ? 6 : 11), R, a + bank)).join(''), stroke: COCOA, w: 2.4 },
     { d: `M${P2(at(74, bank))}L${P2(at(87, bank - 5))}L${P2(at(87, bank + 5))}Z`, fill: COCOA },
+    ]),
     { d: 'M100 24L94 36H106Z', fill: HONEY },
     { d: 'M42 100H76L84 110M158 100H124L116 110', stroke: BLACK, w: 9 },
     { d: 'M42 100H76L84 110M158 100H124L116 110', stroke: HONEY, w: 5 },
@@ -78,35 +90,42 @@ function plate(): Shape[] {
     // sauce
     { d: 'M54 128C44 92 66 52 108 50C132 49 150 62 156 80C142 66 120 61 101 66C74 73 60 98 62 126C62 134 56 136 54 128Z', fill: '#7B3420' },
     { d: `${circle(3.4, 71, 146)}${circle(2.3, 82, 154)}${circle(1.6, 91, 158)}`, fill: '#7B3420' },
-    ...bites.map((b): Shape => ({ d: circle(b.r, b.x, b.y), fill: b.c })),
-    ...bites.filter((_, i) => i % 3 === 0).map((b): Shape => ({ d: circle(b.r * 0.42, b.x + b.r * 0.2, b.y - b.r * 0.2), fill: MILK, o: 0.75 })),
+    ...bites.flatMap((b, i) => move('land', [
+      { d: circle(b.r, b.x, b.y), fill: b.c },
+      ...(i % 3 ? [] : [{ d: circle(b.r * 0.42, b.x + b.r * 0.2, b.y - b.r * 0.2), fill: MILK, o: 0.75 }]),
+    ], i, [b.x, b.y])),
+    ...move('land', [
     { d: `${ellipse(9, 3.2, -35, 96, 74)}${ellipse(8, 3, 20, 118, 78)}`, fill: '#8B8A4C' },
     { d: 'M124 118l10 -6M128 126l9 1M118 128l3 9', stroke: '#8B8A4C', w: 2.2 },
+    ], 12),
   ];
 }
 
 /** The seating plan seen from the ceiling; the long white line is the baton. */
 function orchestra(): Shape[] {
   const o: [number, number] = [100, 172];
-  const seats: { d: string; c: number }[] = [];
+  const seats: { d: string; c: number; row: number }[] = [];
   [40, 62, 84, 106, 128, 149].forEach((r, row) => {
     const k = Math.round((r * Math.PI * 0.86) / 16.5);
     range(k).forEach((i) => {
       const a = -77 + (154 * i) / (k - 1);
       const [x, y] = at(r, a, o[0], o[1]);
-      if (Math.hypot(x - C, y - C) < 89) seats.push({ d: circle(5.4, x, y), c: row > 3 ? 2 : row > 1 && Math.abs(a) < 34 ? 1 : 0 });
+      if (Math.hypot(x - C, y - C) < 89) seats.push({ d: circle(5.4, x, y), row, c: row > 3 ? 2 : row > 1 && Math.abs(a) < 34 ? 1 : 0 });
     });
   });
-  const pick = (c: number) => seats.filter((s) => s.c === c).map((s) => s.d).join('');
+  const tone = [TOAST, HONEY, BLACK];
+  const rows = range(6).flatMap((row) => move('ripple', range(3)
+    .map((c) => ({ d: seats.filter((s) => s.row === row && s.c === c).map((s) => s.d).join(''), fill: tone[c] }))
+    .filter((s) => s.d), row));
   return [
     { d: circle(100), fill: OAT },
     { d: [51, 73].map((r) => `M${P2(at(r, -80, o[0], o[1]))}A${r} ${r} 0 0 1 ${P2(at(r, 80, o[0], o[1]))}`).join(''), stroke: '#DEC9A6', w: 1.4 },
-    { d: pick(0), fill: TOAST },
-    { d: pick(1), fill: HONEY },
-    { d: pick(2), fill: BLACK },
+    ...rows,
     { d: 'M88 166H112V184H88Z', fill: COCOA },
-    { d: 'M100 172L142 92', stroke: BLACK, w: 6 },
-    { d: 'M100 172L142 92', stroke: '#FFFFFF', w: 3 },
+    ...move('swing', [
+      { d: 'M100 172L142 92', stroke: BLACK, w: 6 },
+      { d: 'M100 172L142 92', stroke: '#FFFFFF', w: 3 },
+    ], 0, o),
     { d: circle(4.6, 100, 172), fill: HONEY },
   ];
 }
@@ -117,13 +136,17 @@ function notes(): Shape[] {
   const pick = 14;
   const set = (k: number) => range(120).filter((i) => i % 3 === k && i !== pick).map((i) => line(34, Math.min(96, len(i)), i * 3)).join('');
   return [
+    ...move('turn', [
     { d: set(0), stroke: OAT, w: 2.6 },
     { d: set(1), stroke: SAND, w: 2.6 },
     { d: set(2), stroke: '#B98654', w: 2.6 },
     { d: line(34, 92, pick * 3), stroke: HONEY, w: 4 },
     { d: circle(7, ...at(92, pick * 3)), fill: HONEY },
+    ]),
+    ...move('drip', [
     { d: 'M100 74C108 87 117 97 117 108A17 17 0 0 1 83 108C83 97 92 87 100 74Z', fill: HONEY },
     { d: 'M91 109A9 9 0 0 0 99 117', stroke: MILK, w: 3 },
+    ], 0, [100, 74]),
   ];
 }
 
@@ -133,6 +156,7 @@ function wheel(): Shape[] {
   return [
     { d: circle(100), fill: OAT },
     { d: [96, 90].map((r) => circle(r)).join(''), stroke: '#DAC3A0', w: 1.4 },
+    ...move('spin', [
     { d: range(26).map((i) => circle(0.9 + rnd(i) * 1.7, ...at(84 + rnd(i + 50) * 13, rnd(i + 9) * 360))).join(''), fill: '#B5673F' },
     { d: circle(80), fill: '#8D452B' },
     { d: circle(78), fill: '#C97C52' },
@@ -141,6 +165,7 @@ function wheel(): Shape[] {
     { d: circle(57), fill: '#B7653F' },
     { d: circle(20), fill: '#A9593A' },
     { d: spiral, stroke: '#DB9669', w: 2.3 },
+    ]),
     { d: `M${P2(at(74, 295))}A74 74 0 0 1 ${P2(at(74, 345))}`, stroke: '#F3C6A3', w: 3.4 },
   ];
 }
@@ -160,9 +185,13 @@ function bread(): Shape[] {
     { d: circle(59), fill: '#EFC583' },
     { d: `M${P2(at(80, 285))}A80 80 0 0 1 ${P2(at(80, 350))}`, stroke: '#F6D49A', w: 7 },
     { d: `M${P2(at(80, 0))}A80 80 0 0 1 ${P2(at(80, 12))}`, stroke: '#F6D49A', w: 7 },
+    ...move('land', [
     { d: rosette(38, 8, 0), fill: '#97541F' },
     { d: range(8).map((i) => circle(1.7, ...at(52, 22.5 + i * 45))).join('') + range(12).map((i) => circle(1.7, ...at(20, i * 30))).join('') + range(6).map((i) => circle(1.7, ...at(10, i * 60))).join('') + circle(2.2), fill: '#97541F' },
+    ], 1),
+    ...move('land', [
     { d: range(34).map((i) => { const a = i * 10.6 + rnd(i) * 6; const [x, y] = at(68 + rnd(i + 7) * 21, a); return ellipse(2.7, 1.3, rnd(i + 3) * 180, x, y); }).join(''), fill: '#FFF0CF' },
+    ], 4),
   ];
 }
 
@@ -183,9 +212,11 @@ function cup(): Shape[] {
     { d: circle(66.5), fill: '#FFFFFF' },
     { d: circle(58), fill: '#6B3817' },
     { d: circle(55), fill: '#A05F2C' },
+    ...move('pour', [
     { d: leaf, stroke: '#FBE9CB', w: 4.8 },
     { d: 'M100 66C94 55 84 58 88 67C91 73 97 76 100 80C103 76 109 73 112 67C116 58 106 55 100 66Z', fill: '#FBE9CB' },
     { d: 'M100 78V143', stroke: '#A05F2C', w: 2.2 },
+    ], 0, [100, 112]),
   ];
 }
 
@@ -200,11 +231,13 @@ function turbine(): Shape[] {
     { d: circle(100), fill: MILK },
     { d: circle(91), fill: '#CDB595' },
     { d: circle(88), fill: BLACK },
+    ...move('spin', [
     { d: range(k).map((i) => blade(i, 11)).join(''), fill: '#8B6A50' },
     { d: range(k).map((i) => blade(i, 4)).join(''), fill: '#D9BF9D' },
     { d: circle(27), fill: BLACK },
     { d: circle(24), fill: COCOA },
     { d: 'M100 100C98 88 108 80 117 86C124 91 123 103 115 109C121 99 117 91 110 92C104 93 104 98 100 100Z', fill: MILK },
+    ]),
   ];
 }
 
@@ -222,16 +255,22 @@ function tray(): Shape[] {
     { d: circle(100), fill: '#E8D5B6' },
     { d: circle(97), fill: MILK },
     { d: `${sector(-90, 90)}${sector(90, 180)}${sector(180, 270)}`, fill: '#E6D2B1', stroke: '#E6D2B1', w: 7 },
+    ...move('land', [
     { d: sector(-90, 90, 80, 8), fill: '#FFFBF1' },
     { d: inside(120, -90, 90, 3).map(({ p, i }) => ellipse(4, 1.4, rnd(i) * 180, p[0], p[1])).join(''), fill: '#EBD6B0' },
+    { d: `${ellipse(5, 2, 30, 84, 62)}${ellipse(5, 2, -40, 112, 48)}${ellipse(4, 1.8, 10, 128, 74)}`, fill: '#8B8A4C' },
+    ], 0, [100, 55]),
+    ...move('land', [
     { d: sector(90, 180, 80, 8), fill: '#7B3A1E' },
     { d: inside(13, 98, 172, 11, 38, 66).map(({ p }) => circle(8, p[0], p[1])).join(''), fill: '#A9592C' },
     { d: inside(9, 98, 172, 77, 36, 66).map(({ p }) => circle(3.2, p[0], p[1])).join(''), fill: HONEY },
+    ], 3, [140, 140]),
+    ...move('land', [
     { d: sector(180, 270, 80, 8), fill: '#7F8046' },
     { d: inside(16, 188, 262, 5, 34, 66).map(({ p, i }) => ellipse(9, 4, i * 37, p[0], p[1])).join(''), fill: '#A5A35E' },
     { d: `${circle(9, 62, 128)}${circle(8, 74, 150)}${circle(7, 44, 116)}`, fill: '#B34A2B' },
     { d: `${circle(4, 62, 128)}${circle(3.6, 74, 150)}${circle(3, 44, 116)}`, fill: '#E08A5A' },
-    { d: `${ellipse(5, 2, 30, 84, 62)}${ellipse(5, 2, -40, 112, 48)}${ellipse(4, 1.8, 10, 128, 74)}`, fill: '#8B8A4C' },
+    ], 6, [60, 140]),
   ];
 }
 
@@ -239,13 +278,23 @@ function tray(): Shape[] {
 function sun(): Shape[] {
   return [
     { d: circle(70), fill: HONEY },
-    { d: range(24).map((i) => line(i % 6 ? 84 : 78, 96, i * 15)).join(''), stroke: HONEY, w: 4 },
+    ...move('turn', [{ d: range(24).map((i) => line(i % 6 ? 84 : 78, 96, i * 15)).join(''), stroke: HONEY, w: 4 }]),
   ];
 }
 
 const MAKE: Record<DiscKind, () => Shape[]> = { horizon, plate, orchestra, notes, wheel, bread, cup, turbine, tray, sun };
 const made: Partial<Record<DiscKind, Shape[]>> = {};
 export const artOf = (k: DiscKind): Shape[] => (made[k] ??= MAKE[k]());
+
+export type Layer = { m?: Move; g: number; at: [number, number]; shapes: Shape[] };
+const cut: Partial<Record<DiscKind, Layer[]>> = {};
+/** The same drawing cut into layers, bottom first: each one moves (or stands still) as a whole. */
+export const layersOf = (k: DiscKind): Layer[] => (cut[k] ??= artOf(k).reduce<Layer[]>((out, s) => {
+  const last = out[out.length - 1];
+  if (last && last.m === s.m && last.g === (s.g ?? 0)) last.shapes.push(s);
+  else out.push({ m: s.m, g: s.g ?? 0, at: s.at ?? [C, C], shapes: [s] });
+  return out;
+}, []));
 
 /** Flat ground behind each drawing and the text colour that reads on it. Premium days sit on dark grounds, job days on light ones. */
 export const GROUND: Record<DiscKind, { bg: string; ink: string; soft: string }> = {

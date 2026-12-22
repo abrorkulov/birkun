@@ -6,9 +6,13 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/Icon';
-import { BottomBar, Btn, DayRing, Header, hours, IconBtn, Pill, Skeleton, Status, Tap, Title, FitText } from '@/components/v3';
-import { bigWord, hoursText, isLiveDay, phaseOf, shiftWindow, smallWord, split, toCatalog, useNow } from '@/components/v3/work/helpers';
+import { BottomBar, Btn, Header, IconBtn, Pill, Skeleton, Status, Tap, Title, FitText } from '@/components/v3';
+import { bigWord, isLiveDay, phaseOf, shiftWindow, smallWord, split, toCatalog, useNow } from '@/components/v3/work/helpers';
 import { Caption, Dash, Fill } from '@/components/v3/work/parts';
+import { dayText } from '@/components/v3/auth/words';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
+import { PrintOut } from '@/components/v3/disc/scenes';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { addToCalendar, openMaps, shareText } from '@/lib/actions';
@@ -65,7 +69,10 @@ export default function JobTicket() {
   const used = tk.status === 'used';
   const active = tk.status === 'active';
   const start = tk.time || d.startTime;
-  const date = tk.dateLabel || d.dateLabel;
+  const label = tk.dateLabel || d.dateLabel;
+  const date = dayText(label, t);
+  const kind = discOf(d.icon);
+  const g = GROUND[kind];
   const w = shiftWindow(d, tk, new Date(now));
   const phase = w ? phaseOf(w, now) : 'before';
   const live = active && isLiveDay(d, tk, now);
@@ -73,12 +80,12 @@ export default function JobTicket() {
   const toWage = () => { if (tk.bookingId) router.push(`/wage/${tk.bookingId}`); };
 
   const share = () => shareText(
-    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\nChipta № {serial}', { title: d.title, date: d.dateFull, time: start, place: d.place, serial: tk.serial }),
+    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\nChipta № {serial}', { title: d.title, date: dayText(d.dateFull, t), time: start, place: d.place, serial: tk.serial }),
     t('Chipta matni nusxalandi'), d.title,
   );
   const toCalendar = () => {
     const ok = addToCalendar({
-      title: `BirKun · ${d.title}`, dateLabel: date, start: d.startTime, end: d.endTime, place: d.place,
+      title: `BirKun · ${d.title}`, dateLabel: label, start: d.startTime, end: d.endTime, place: d.place,
       details: t('Chipta № {serial} · {master}', { serial: tk.serial, master: d.master }),
     });
     if (!ok) say(t('Sanani aniqlab boʻlmadi'));
@@ -108,24 +115,20 @@ export default function JobTicket() {
         </View>
 
         {/* the ticket */}
-        <Animated.View entering={FadeInDown.duration(300)}>
+        <PrintOut>
           <Tap onPress={toWage} label={t('Ish haqi varaqasi')} scale={0.985} style={{ borderRadius: 30, boxShadow: cancelled ? undefined : '0 24px 40px -26px rgba(46,33,26,.6)' }}>
             <View style={{ borderRadius: 30, overflow: 'hidden', opacity: cancelled ? 0.5 : 1 }}>
-              <Fill color={G.job} />
+              <Fill color={g.bg} />
+              <View style={{ position: 'absolute', right: -58, top: -50 }}><Disc kind={kind} size={214} live={active ? 'loop' : undefined} /></View>
               <View style={{ padding: 20, paddingBottom: 18, gap: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <Pill label={used ? `${t('ISHLATILGAN')} · ${d.prof}` : `${t('ISH KUNI')} · ${d.prof}`} style={{ flexShrink: 1, backgroundColor: 'rgba(46,33,26,.12)' }} />
-                  <Text style={{ fontFamily: TF.display, fontSize: 16, letterSpacing: -0.4, color: P.ink }}>birkun.</Text>
+                  <Pill label={used ? `${t('ISHLATILGAN')}` : `${t('ISH KUNI')}`} style={{ flexShrink: 1, backgroundColor: 'rgba(46,33,26,.12)' }} />
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <FitText style={{ fontFamily: TF.display, fontSize: 48, lineHeight: 52, letterSpacing: -2.2, color: P.ink }}>{bigWord(d)}</FitText>
-                    <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 17, lineHeight: 23, color: P.walnut }}>{smallWord(d)}</Text>
+                <View style={{ marginTop: 74 }}>
+                  <View>
+                    <FitText style={{ fontFamily: TF.display, fontSize: 48, lineHeight: 52, letterSpacing: -2.2, color: P.ink }}>{t(bigWord(d))}</FitText>
+                    <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 17, lineHeight: 23, color: P.walnut }}>{t(smallWord(d))}</Text>
                   </View>
-                  <DayRing size={78} stroke={6} from={hours(d.startTime)} to={hours(d.startTime) + d.hours} color={P.ink} track="rgba(46,33,26,.13)">
-                    <Text style={{ fontFamily: TF.display, fontSize: 15, letterSpacing: -0.4, color: P.ink }}>{t('{n} soat', { n: hoursText(d.hours) })}</Text>
-                    <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 9, color: P.ink }}>{d.startTime.slice(0, 2)}–{d.endTime.slice(0, 2)}</Text>
-                  </DayRing>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {[[t('Sana'), date], [t('Boshlanish'), start], [t('Tugash'), d.endTime]].map(([k, v], i) => (
@@ -170,7 +173,7 @@ export default function JobTicket() {
               </Animated.View>
             )}
           </Tap>
-        </Animated.View>
+        </PrintOut>
 
         {asking && active ? (
           <CancelCard w={w} now={now} date={date} start={start} />

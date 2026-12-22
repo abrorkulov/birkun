@@ -13,6 +13,7 @@ import { useSaved, useSavedIds } from '@/lib/queries';
 import type { SavedDoor } from '@/lib/types';
 import { useUI } from '@/store/ui';
 import { Thumb } from '@/components/v3/disc/Disc';
+import { dayText } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 
 /** Saqlangan eshiklar — bookmarked doors, each with a watch that is checked on this phone. */
@@ -58,7 +59,6 @@ export default function Saved() {
           <Status error={q.error} onRetry={() => q.refetch()} />
         ) : list.length === 0 ? (
           <Empty
-            icon="heart"
             title={all.length ? t('Bu boʻlimda saqlangan eshik yoʻq') : t('Hali hech narsa saqlanmagan')}
             text={t('Eshik sahifasidagi yurakchani bosing — u shu yerda kutib turadi.')}
             action={t('Kashf etish')}
@@ -110,7 +110,7 @@ function SavedCard({ d }: { d: SavedDoor }) {
             <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' '}{w.small}</Text>
           </Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>
-            {d.dateLabel} · {priceShort(d, t)}{full ? ` · ${t('Joy qolmadi')}` : ''}
+            {dayText(d.dateLabel, t)} · {priceShort(d, t)}{full ? ` · ${t('Joy qolmadi')}` : ''}
           </Text>
         </View>
         <View style={{ width: 38, height: 38 }} />

@@ -3,14 +3,14 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { Btn, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/components/v3';
 import { ActionTile, Dashes, LiveDot, Meter, PassCode } from '@/components/v3/premium/parts';
 import { profName, splitMs, useClock, useDates, usePremium } from '@/components/v3/premium/helpers';
 import { doorWords } from '@/components/v3/auth/words';
-import { discOf } from '@/components/v3/disc/art';
-import { Disc } from '@/components/v3/disc/Disc';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
+import { PrintOut } from '@/components/v3/disc/scenes';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { addToCalendar, openMaps, parseUzDate, shareText } from '@/lib/actions';
@@ -88,7 +88,9 @@ export default function PTicket() {
   const past = T0.status !== 'active' || (!!target && target < now);
   const cancelled = T0.status === 'cancelled';
   const { big, small: tail } = doorWords(D, t);
-  const dateShort = T0.dateLabel.replace(/^[^,]+,\s*/, '').replace('-', ' ').toUpperCase();
+  const dateShort = Dt.label(T0.dateLabel).replace(/^[^,]+,\s*/, '');
+  const kind = discOf(D.icon);
+  const g = GROUND[kind];
   // a dress code the door provides ("… beriladi") is nothing to pack
   const items = [t('Pasport'), D.dress && !/beriladi$/i.test(D.dress) ? t(D.dress) : t('Qulay, yopiq poyabzal'), t('Suv va yengil tamaddi')];
   const done = packed ?? [];
@@ -118,21 +120,20 @@ export default function PTicket() {
         {!past && target > 0 && <Countdown target={target} from={+new Date(T0.createdAt)} prof={profName(t, D.prof)} />}
 
         {/* the ticket */}
-        <Animated.View entering={FadeInDown.duration(320)} style={{ marginTop: 14, borderRadius: 30, overflow: 'hidden', boxShadow: '0 30px 40px -24px rgba(46,33,26,.7)' }}>
-          <View style={{ backgroundColor: P.ink, opacity: past ? 0.8 : 1 }}>
-            <View style={{ position: 'absolute', right: -64, top: -64, opacity: past ? 0.6 : 1 }}><Disc kind={discOf(D.icon)} size={210} /></View>
+        <PrintOut style={{ marginTop: 14 }}>
+          <View style={{ borderRadius: 30, overflow: 'hidden', backgroundColor: g.bg, opacity: past ? 0.8 : 1 }}>
+            <View style={{ position: 'absolute', right: -58, top: -58, opacity: past ? 0.6 : 1 }}><Disc kind={kind} size={250} live={past ? undefined : 'loop'} /></View>
             <View style={{ padding: 22, paddingBottom: 20 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ fontFamily: TF.display, fontSize: 20, color: P.onDark }}>birkun<Text style={{ color: P.latte }}>.</Text></Text>
-              <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, letterSpacing: 0.2, color: P.onDark2 }}>{T0.serial}</Text>
+              <Text style={{ fontFamily: TF.display, fontSize: 20, color: g.ink }}>birkun.</Text>
             </View>
-            <FitText style={{ marginTop: 26, fontFamily: TF.display, fontSize: 54, lineHeight: 58, letterSpacing: -2, color: P.onDark }}>{big}</FitText>
-            {!!tail && <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 24, lineHeight: 32, color: P.latte }}>{tail}</Text>}
+            <FitText style={{ marginTop: 116, fontFamily: TF.display, fontSize: 54, lineHeight: 58, letterSpacing: -2, color: g.ink }}>{big}</FitText>
+            {!!tail && <Text numberOfLines={2} style={{ fontFamily: TF.bodyMed, fontSize: 18, lineHeight: 25, color: g.soft }}>{tail}</Text>}
             <View style={{ marginTop: 22, flexDirection: 'row', gap: 10 }}>
               {([[t('Sana'), dateShort], [t('Yigʻilish'), T0.time], [t('Joy'), D.place]] as const).map(([k, v]) => (
                 <View key={k} style={{ flex: k === t('Joy') ? 1.4 : 1, minWidth: 0 }}>
-                  <Text style={{ fontFamily: TF.body, fontSize: 11, color: P.onDark3 }}>{k}</Text>
-                  <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: TF.bodySemi, fontSize: 15, color: P.onDark }}>{v}</Text>
+                  <Text style={{ fontFamily: TF.body, fontSize: 11, color: g.soft }}>{k}</Text>
+                  <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: TF.bodySemi, fontSize: 15, color: g.ink }}>{v}</Text>
                 </View>
               ))}
             </View>
@@ -144,14 +145,15 @@ export default function PTicket() {
           </View>
           <View style={{ padding: 20, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View accessible accessibilityRole="image" accessibilityLabel={t('Chipta QR kodi')}><PassCode serial={T0.serial} /></View>
-            <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, lineHeight: 20, color: P.onDark2 }}>
+            <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, lineHeight: 20, color: g.ink }}>
+              <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums' }}>{T0.serial}{'\n'}</Text>
               {past
                 ? (cancelled ? t('Bu chipta bekor qilingan.') : t('Bu kun oʻtdi. Esdaliklaringizni yozib qoʻying.'))
                 : t('Darvozada koʻrsating. Usta {m} sizni kutadi.', { m: D.masterShort })}
             </Text>
           </View>
           </View>
-        </Animated.View>
+        </PrintOut>
 
         {past && !cancelled ? (
           <Btn label={t('Kunni eslash')} icon="sunrise" showArrow onPress={() => router.push(`/recap/${T0.id}`)} style={{ marginTop: 14 }} />

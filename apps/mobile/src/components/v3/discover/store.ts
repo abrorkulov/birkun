@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CITIES, SORT_NAMES, matches, useFilterCount, useResults } from '@/lib/search';
+import { SORT_NAMES, matches, useFilterCount, useResults } from '@/lib/search';
 import type { Door } from '@/lib/types';
 import { useUI } from '@/store/ui';
 import { nextIsoDays } from './dates';
@@ -51,8 +51,6 @@ export function clearAll() {
   useUI.getState().clearFilters();
   usePrice.getState().set(0, MAX);
 }
-
-export const cityOf = (d: Door) => CITIES.findIndex((c, i) => i > 0 && matches(d, 0, i));
 
 /** What a door cost / how many places it had when the watch was switched on. */
 type Watch = { amount: number; free: number; at: number };

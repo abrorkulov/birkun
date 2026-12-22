@@ -193,7 +193,6 @@ function Form({ u }: { u: User }) {
           {/* what the master sees */}
           <Animated.View entering={FadeInDown.delay(40).duration(240)} style={{ marginTop: 20, marginHorizontal: PAD, borderRadius: 24, overflow: 'hidden', paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Fill color={G.premium} />
-            <View pointerEvents="none" style={{ position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: 75, borderWidth: 22, borderColor: 'rgba(231,203,169,.07)' }} />
             <Avatar uri={avatar} name={fullName} size={40} />
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, letterSpacing: 0.2, color: P.latte }}>{t('USTA SIZNI SHUNDAY KOʻRADI')}</Text>

@@ -4,7 +4,9 @@ import Animated, { FadeIn, FadeInDown, interpolate, useAnimatedStyle, useSharedV
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Icon } from '@/components/Icon';
-import { BottomBar, Btn, Header, Tap, Title } from '@/components/v3';
+import { BottomBar, Btn, FitText, Header, Tap, Title } from '@/components/v3';
+import { GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
 import { BAR_SPACE, DashLine, Fill, GroupLabel, PAD, Ring, RoundStamp } from '@/components/v3/profile/kit';
 import { toCatalog } from '@/components/v3/work/helpers';
 import { G, P, TF } from '@/theme/v3';
@@ -19,18 +21,16 @@ const serif = (size: number, color: string = P.coffee) => ({ fontFamily: TF.disp
 /* ---------- step pictures (decorative) ---------- */
 
 function DoorCard({ t }: { t: T }) {
+  const g = GROUND.horizon;
   return (
     <View style={ART}>
       <View style={{ position: 'absolute', width: 92, height: 112, borderRadius: 16, overflow: 'hidden', transform: [{ rotate: '8deg' }, { translateX: 8 }] }}>
-        <Fill color={G.job} />
+        <Fill color={GROUND.bread.bg} />
       </View>
-      <View style={{ width: 92, height: 112, borderRadius: 16, overflow: 'hidden', padding: 9, justifyContent: 'space-between', transform: [{ rotate: '-4deg' }] }}>
-        <Fill color={G.premium} />
-        <Text style={mono(7, P.latte)}>PREMIUM</Text>
-        <View>
-          <Text style={serif(13, P.latte)}>{t('bir kun')}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 18, letterSpacing: -0.6, color: P.onDark }}>{t('Kapitan')}</Text>
-        </View>
+      <View style={{ width: 92, height: 112, borderRadius: 16, overflow: 'hidden', padding: 9, justifyContent: 'flex-end', transform: [{ rotate: '-4deg' }] }}>
+        <Fill color={g.bg} />
+        <View style={{ position: 'absolute', right: -14, top: -12 }}><Disc kind="horizon" size={86} live="loop" /></View>
+        <FitText style={{ fontFamily: TF.display, fontSize: 18, letterSpacing: -0.6, color: g.ink }}>{t('Kapitan')}</FitText>
       </View>
     </View>
   );

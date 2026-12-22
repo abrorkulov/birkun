@@ -46,14 +46,6 @@ export const weekday = (lang: number, d: Date) => DAY[lg(lang)][d.getDay()];
 /** Column titles, Monday first. */
 export const weekHead = (lang: number) => [1, 2, 3, 4, 5, 6, 0].map((i) => DAY[lg(lang)][i].slice(0, lg(lang) === 2 ? 3 : 2).toUpperCase());
 
-/** "21 – 27 dekabr" / "28 dekabr – 3 yanvar" */
-export function rangeLabel(lang: number, a: Date, b: Date) {
-  const l = lg(lang);
-  return a.getMonth() === b.getMonth()
-    ? `${a.getDate()} – ${b.getDate()} ${OF[l][b.getMonth()]}`
-    : `${a.getDate()} ${OF[l][a.getMonth()]} – ${b.getDate()} ${OF[l][b.getMonth()]}`;
-}
-
 export function nextIsoDays(n: number, from = new Date()) {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, 12);

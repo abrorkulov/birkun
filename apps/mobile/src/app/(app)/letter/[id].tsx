@@ -1,13 +1,17 @@
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { Meter, Quote } from '@/components/v3/premium/parts';
 import { checkLetter, flexLine, useDates, usePremium } from '@/components/v3/premium/helpers';
+import { discOf } from '@/components/v3/disc/art';
+import { FLY_MS, SEALED_AT, SealScene } from '@/components/v3/disc/scenes';
+import { useFrame } from '@/lib/frame';
 import { isConflict } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
@@ -55,6 +59,10 @@ export default function LetterScreen() {
   const toggleFlex = usePremium((s) => s.toggleFlex);
   const sealS = useSharedValue(1);
   const sealX = useSharedValue(0);
+  const still = useReducedMotion();
+  const { width: W, height: H } = useFrame();
+  const [scene, setScene] = useState<'off' | 'seal' | 'away'>('off');
+  const began = useRef(0);
   const sealStyle = useAnimatedStyle(() => ({ transform: [{ scale: sealS.value }, { translateX: sealX.value }] }));
 
   const send = useMutation({
@@ -62,11 +70,14 @@ export default function LetterScreen() {
     onSuccess: (l) => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       qc.invalidateQueries({ queryKey: K.letters });
-      setDraftLetter(id, '');
-      router.replace(`/sealed/${l.id}`);
+      const go = () => { setDraftLetter(id, ''); router.replace(`/sealed/${l.id}`); };
+      if (still) { go(); return; }
+      // let the seal land before the envelope leaves, however fast the server was
+      setTimeout(() => { setScene('away'); setTimeout(go, FLY_MS); }, Math.max(0, SEALED_AT - (Date.now() - began.current)));
     },
     onError: async (e) => {
       sealS.set(withSpring(1));
+      setScene('off');
       if (isConflict(e)) {
         // already wrote to this master: show that letter instead of a duplicate
         const all = await qc.fetchQuery({ queryKey: K.letters, queryFn: api.letters.list }).catch(() => []);
@@ -81,14 +92,14 @@ export default function LetterScreen() {
   });
 
   const S = door.data;
-  const sent = (letters.data ?? []).find((l) => l.doorId === id);
+  const sent = scene === 'off' ? (letters.data ?? []).find((l) => l.doorId === id) : undefined; // our own new letter shows up while the scene plays
   if (!S || sent) {
     return (
       <View style={{ flex: 1, backgroundColor: P.bone }}>
         <StatusBar style="dark" />
         <Header />
         {sent ? (
-          <Empty icon="mail" title={t('Bu ustaga xatingiz allaqachon yuborilgan')} text={t('Har bir ustaga faqat bitta xat yoziladi. Xatingiz holatini kuzating.')}
+          <Empty title={t('Bu ustaga xatingiz allaqachon yuborilgan')} text={t('Har bir ustaga faqat bitta xat yoziladi. Xatingiz holatini kuzating.')}
             action={t('Xatni koʻrish')} onAction={() => router.replace(`/sealed/${sent.id}`)} style={{ flex: 1, justifyContent: 'center' }} />
         ) : door.isLoading ? (
           <View style={{ padding: 22, gap: 14 }}>
@@ -114,7 +125,7 @@ export default function LetterScreen() {
     setDraftLetter(id, next.slice(0, MAX));
   };
   const seal = () => {
-    if (send.isPending) return;
+    if (send.isPending || scene !== 'off') return;
     if (short) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       sealX.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(0, { duration: 60 })));
@@ -125,7 +136,10 @@ export default function LetterScreen() {
     sealS.set(withSequence(withTiming(0.94, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 8 })));
     const text = body.trim();
     const full = ps && text.length + ps.length + 2 <= MAX ? `${text}\n\n${ps}` : text;
-    setTimeout(() => send.mutate({ doorId: S.id, dateIdx: di, body: full }), 280);
+    Keyboard.dismiss();
+    began.current = Date.now();
+    if (!still) setScene('seal');
+    send.mutate({ doorId: S.id, dateIdx: di, body: full });
   };
 
   return (
@@ -206,6 +220,7 @@ export default function LetterScreen() {
             onPress={seal} style={short ? { backgroundColor: P.faint } : undefined} />
         </Animated.View>
       </BottomBar>
+      {scene !== 'off' && <SealScene kind={discOf(S.icon)} width={W} height={H} away={scene === 'away'} />}
     </KeyboardAvoidingView>
   );
 }

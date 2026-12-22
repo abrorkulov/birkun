@@ -11,6 +11,7 @@ import { DoorHero } from '@/components/v3/disc/Disc';
 import { useFrame } from '@/lib/frame';
 import { bigWord, hoursText, shiftWindow, smallWord, toCatalog, useNow } from '@/components/v3/work/helpers';
 import { PlanTrack } from '@/components/v3/work/parts';
+import { dayText } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { openMaps, shareText, untilLabel } from '@/lib/actions';
@@ -85,16 +86,16 @@ export default function JobDay() {
   const taken = Math.max(0, d.total - d.free);
   const ask = () => confirm({
     title: t('Smenaga yozilasizmi?'),
-    body: t('{date}, {time} · {place}. Kela olmasangiz, chiptadan bronni bekor qiling — oʻrin boshqaga oʻtadi.', { date: d.dateFull, time: d.startTime, place: d.place }),
+    body: t('{date}, {time} · {place}. Kela olmasangiz, chiptadan bronni bekor qiling — oʻrin boshqaga oʻtadi.', { date: dayText(d.dateFull, t), time: d.startTime, place: d.place }),
     ok: t('Yozilish'), cancel: t('Yopish'),
     onOk: () => { setErr(''); book.mutate(); },
   });
   const share = () => shareText(
-    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\n+{pay} soʻm', { title: d.title, date: d.dateFull, time: d.startTime, place: d.place, pay: fmt(d.amount) }),
+    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\n+{pay} soʻm', { title: d.title, date: dayText(d.dateFull, t), time: d.startTime, place: d.place, pay: fmt(d.amount) }),
     t('Havola nusxalandi'), d.title,
   );
   const facts: { icon: IconName; k: string; v: string; onPress?: () => void }[] = [
-    { icon: 'calendar', k: t('Sana'), v: `${d.dateFull} · ${d.startTime}–${d.endTime}` },
+    { icon: 'calendar', k: t('Sana'), v: `${dayText(d.dateFull, t)} · ${d.startTime}–${d.endTime}` },
     { icon: 'map-pin', k: t('Joy · xaritada ochish'), v: d.place, onPress: () => openMaps(d.place, d.city) },
     { icon: 'shirt', k: t('Kiyim'), v: d.dress },
   ];
@@ -107,8 +108,8 @@ export default function JobDay() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); tickets.refetch(); }} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        <DoorHero door={d} big={bigWord(d)} small={smallWord(d)} width={W} top={ins.top + 8} onBack={goBack}
-          line={`${until ? `${until} · ` : ''}${d.dateLabel}, ${d.startTime}–${d.endTime} · ${t('{n} soat', { n: hoursText(d.hours) })}`}
+        <DoorHero door={d} big={t(bigWord(d))} small={t(smallWord(d))} width={W} top={ins.top + 8} onBack={goBack}
+          line={`${until ? `${until} · ` : ''}${dayText(d.dateLabel, t)}, ${d.startTime}–${d.endTime} · ${t('{n} soat', { n: hoursText(d.hours) })}`}
           actions={<>
             <IconBtn icon="share" onPress={share} label={t('Ulashish')} />
             <IconBtn icon="bookmark" tone={saved ? 'dark' : 'light'} onPress={toggleSave} label={saved ? t('Saqlangandan olish') : t('Saqlash')} />

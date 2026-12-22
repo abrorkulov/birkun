@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { IconBtn, Tap } from '@/components/v3';
-import { AuthHeading, Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
+import { IconBtn, Tap, Title } from '@/components/v3';
+import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { flushInterests } from '@/components/v3/auth/interests';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
@@ -154,7 +154,7 @@ export default function Sms() {
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: short ? 12 : 22, paddingBottom: 14 }} showsVerticalScrollIndicator={false}>
-        <AuthHeading title={t('Kodni')} accent={t('kiriting')} />
+        <Title a={t('Kodni')} i={t('kiriting')} size={40} />
         <Text style={{ fontFamily: TF.body, fontSize: 15, lineHeight: 21, color: P.ink2, marginTop: 10 }}>
           {tg ? t('Botda {p} raqamini ulashing — u sizga kod yuboradi.', { p: masked }) : t('{p} raqamiga SMS yubordik.', { p: masked })}{' '}
           <Text accessibilityRole="link" onPress={change} style={{ fontFamily: TF.bodySemi, color: P.coffee, textDecorationLine: 'underline' }}>{t('Raqamni oʻzgartirish')}</Text>
@@ -166,7 +166,7 @@ export default function Sms() {
               flex: 1, height: short ? 64 : 80, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: full ? P.ink : P.white,
               boxShadow: error ? `inset 0 0 0 2px ${P.danger}` : !full && i === code.length ? `inset 0 0 0 2px ${P.coffee}` : `0 1px 0 ${P.hairline}`,
             }}>
-              <Text style={{ fontFamily: TF.serif, fontSize: 42, lineHeight: 48, color: full ? P.onDark : P.ink }}>{code[i] ?? ''}</Text>
+              <Text style={{ fontFamily: TF.displaySemi, fontSize: 40, lineHeight: 48, color: full ? P.onDark : P.ink }}>{code[i] ?? ''}</Text>
             </View>
           ))}
         </Animated.View>

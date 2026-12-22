@@ -2,9 +2,9 @@
  * BirKun UI kit v3 — the "Kun almashinuvi" design (see the design canvas and src/theme/v3.ts).
  * Every migrated screen builds from these pieces so spacing, radii and type stay identical everywhere.
  */
-import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, G as SvgG } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { tap } from '@/lib/haptics';
 import { P, RR, TF } from '@/theme/v3';
+import { fitSize } from './auth/words';
+import { SunScene } from './disc/Drawing';
 import { useT } from '@/i18n';
 
 const APress = Animated.createAnimatedComponent(Pressable);
@@ -58,12 +60,20 @@ export function IconBtn({ icon, onPress, label, tone = 'light', badge, size = 44
 }) {
   const bg = tone === 'dark' ? P.ink : tone === 'glass' ? 'rgba(247,242,234,.12)' : tone === 'cream' ? P.onDark : P.white;
   const fg = color ?? (tone === 'dark' || tone === 'glass' ? P.onDark : P.ink);
+  // the icon jumps when it becomes filled (saved), not when the screen opens
+  const hop = useSharedValue(1);
+  const was = useRef(filled);
+  useEffect(() => {
+    if (filled && was.current === false) hop.set(withSequence(withTiming(0.6, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 260 })));
+    was.current = filled;
+  }, [filled, hop]);
+  const hopSt = useAnimatedStyle(() => ({ transform: [{ scale: hop.get() }] }));
   return (
     <Tap onPress={onPress} label={label} scale={0.9} style={{
       width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center',
       boxShadow: tone === 'light' ? `0 1px 0 ${P.hairline}` : undefined,
     }}>
-      <Icon name={icon} size={Math.round(size * 0.43)} color={fg} fill={filled ? fg : undefined} />
+      <Animated.View style={hopSt}><Icon name={icon} size={Math.round(size * 0.43)} color={fg} fill={filled ? fg : undefined} /></Animated.View>
       {!!badge && (
         <View style={{ position: 'absolute', top: 7, right: 7, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: P.terra, alignItems: 'center', justifyContent: 'center' }}>
           {typeof badge === 'number' && <Text style={{ fontFamily: TF.bodyBold, fontSize: 10, color: '#fff' }}>{badge > 9 ? '9+' : badge}</Text>}
@@ -132,11 +142,6 @@ export function Card({ children, style, onPress, pad = 16, radius = RR.card, lab
   return onPress ? <Tap onPress={onPress} label={label} style={st}>{children}</Tap> : <View style={st}>{children}</View>;
 }
 
-/** Linen tile (stats, notes). */
-export function Tile({ children, style, dark }: { children: ReactNode; style?: StyleProp<ViewStyle>; dark?: boolean }) {
-  return <View style={[{ backgroundColor: dark ? P.ink : P.linen, borderRadius: 20, padding: 14 }, style]}>{children}</View>;
-}
-
 /** Chip / filter pill. */
 export function Chip({ label, on, onPress, dot, style }: { label: string; on?: boolean; onPress?: () => void; dot?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
@@ -150,15 +155,31 @@ export function Chip({ label, on, onPress, dot, style }: { label: string; on?: b
   );
 }
 
-/** Pill segmented control on a linen track. */
+/** Pill segmented control on a linen track; the dark pill slides to the chosen item. */
 export function Segmented({ items, value, onChange, style, compact }: {
   items: string[]; value: number; onChange: (i: number) => void; style?: StyleProp<ViewStyle>; compact?: boolean;
 }) {
+  const still = useReducedMotion();
+  const [spots, setSpots] = useState<Record<number, { x: number; w: number }>>({});
+  const spot = spots[value];
+  const x = useSharedValue(0);
+  const w = useSharedValue(0);
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!spot) return;
+    const slide = placed.current && !still;
+    placed.current = true;
+    x.set(slide ? withTiming(spot.x, { duration: 220 }) : spot.x);
+    w.set(slide ? withTiming(spot.w, { duration: 220 }) : spot.w);
+  }, [spot, still, x, w]);
+  const pill = useAnimatedStyle(() => ({ width: w.get(), transform: [{ translateX: x.get() }] }));
   return (
     <View accessibilityRole="tablist" style={[{ flexDirection: 'row', padding: 4, gap: 4, borderRadius: 999, backgroundColor: P.linen }, style]}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 4, height: 38, borderRadius: 999, backgroundColor: P.ink }, pill]} />
       {items.map((it, i) => (
-        <Pressable key={it} accessibilityRole="tab" accessibilityState={{ selected: i === value }} onPress={() => { if (i !== value) { tap(); onChange(i); } }}
-          style={{ ...(compact ? null : { flexGrow: 1, flexShrink: 1, flexBasis: items.length > 2 ? 'auto' : 0 }), height: 38, paddingHorizontal: items.length > 2 ? 12 : 16, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: i === value ? P.ink : 'transparent' }}>
+        <Pressable key={i} accessibilityRole="tab" accessibilityState={{ selected: i === value }} onPress={() => { if (i !== value) { tap(); onChange(i); } }}
+          onLayout={({ nativeEvent: { layout: l } }) => setSpots((s) => (s[i]?.x === l.x && s[i]?.w === l.width ? s : { ...s, [i]: { x: l.x, w: l.width } }))}
+          style={{ ...(compact ? null : { flexGrow: 1, flexShrink: 1, flexBasis: items.length > 2 ? 'auto' : 0 }), height: 38, paddingHorizontal: items.length > 2 ? 12 : 16, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: i === value && !spot ? P.ink : 'transparent' }}>
           <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 13, color: i === value ? P.onDark : P.ink }}>{it}</Text>
         </Pressable>
       ))}
@@ -168,33 +189,15 @@ export function Segmented({ items, value, onChange, style, compact }: {
 
 /** iOS-like switch in the palette. */
 export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; label?: string }) {
+  const x = useSharedValue(on ? 20 : 0);
+  useEffect(() => { x.set(withTiming(on ? 20 : 0, { duration: 180 })); }, [on, x]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} hitSlop={8}
       onPress={() => { tap(); onPress(); }}
       style={{ width: 50, height: 30, borderRadius: 15, backgroundColor: on ? P.ink : P.line, justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', left: on ? 23 : 3, width: 24, height: 24, borderRadius: 12, backgroundColor: on ? P.latte : P.white }} />
+      <Animated.View style={[{ position: 'absolute', left: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: on ? P.latte : P.white }, st]} />
     </Pressable>
-  );
-}
-
-/** Labeled text field on a white surface. */
-export function Field({ label, hint, error, style, inputStyle, ...rest }: TextInputProps & {
-  label: string; hint?: string; error?: string; style?: StyleProp<ViewStyle>; inputStyle?: StyleProp<TextStyle>;
-}) {
-  return (
-    <View style={[{ gap: 6 }, style]}>
-      <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink2 }}>{label}</Text>
-      <TextInput
-        placeholderTextColor={P.faint}
-        selectionColor={P.coffee}
-        {...rest}
-        style={[{
-          minHeight: 52, borderRadius: RR.field, backgroundColor: P.white, paddingHorizontal: 16, paddingVertical: 14,
-          fontFamily: TF.body, fontSize: 16, color: P.ink, borderWidth: 1, borderColor: error ? P.danger : P.line,
-        }, inputStyle]}
-      />
-      {!!(error || hint) && <Text style={{ fontFamily: TF.body, fontSize: 12, color: error ? P.danger : P.meta }}>{error || hint}</Text>}
-    </View>
   );
 }
 
@@ -237,11 +240,11 @@ export const hours = (t: string) => { const m = /(\d{1,2}):(\d{2})/.exec(t || ''
 
 /**
  * One line that shrinks to its box. adjustsFontSizeToFit does nothing on web, so the size comes from the measured width
- * (Bricolage bold is about .56em per letter).
+ *.
  */
 export function FitText({ children, style, ...rest }: Omit<TextProps, 'children' | 'style'> & { children: string; style: TextStyle & { fontSize: number } }) {
   const [w, setW] = useState(0);
-  const size = w ? Math.min(style.fontSize, Math.floor(w / Math.max(1, children.length * 0.56))) : style.fontSize;
+  const size = w ? fitSize(children, w, style.fontSize, style.letterSpacing) : style.fontSize;
   return (
     <Text {...rest} numberOfLines={1} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[style, { fontSize: size }]}>{children}</Text>
   );
@@ -290,15 +293,13 @@ export function Skeleton({ w = '100%', h = 16, r = 10, style }: { w?: number | `
   return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: P.linen }, a, style]} />;
 }
 
-/** Empty state: round linen icon, heading, hint, optional action. */
-export function Empty({ icon = 'sparkles', title, text, action, onAction, style }: {
-  icon?: IconName; title: string; text?: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>;
+/** Empty state: the sun comes up over the horizon, then heading, hint, optional action. `low` = something went wrong, it stays down. */
+export function Empty({ low, title, text, action, onAction, style }: {
+  low?: boolean; title: string; text?: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>;
 }) {
   return (
     <View style={[{ alignItems: 'center', paddingHorizontal: 32, paddingVertical: 36, gap: 12 }, style]}>
-      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: P.linen, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={28} color={P.coffee} />
-      </View>
+      <View style={{ marginBottom: 10 }}><SunScene low={low} /></View>
       <Text style={{ fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink, textAlign: 'center' }}>{title}</Text>
       {!!text && <Text style={{ fontFamily: TF.body, fontSize: 14, lineHeight: 20, color: P.ink2, textAlign: 'center' }}>{text}</Text>}
       {!!action && <Btn label={action} onPress={onAction} kind="outline" height={46} style={{ marginTop: 6 }} />}
@@ -313,7 +314,7 @@ export function Status({ loading, error, onRetry, style }: { loading?: boolean; 
   if (!error) return null;
   const offline = error instanceof Error && /Internet/.test(error.message);
   return (
-    <Empty style={style} icon={offline ? 'wifi-off' : 'info'} title={t(offline ? 'Aloqa yoʻq' : 'Nimadir xato ketdi')}
+    <Empty style={style} low title={t(offline ? 'Aloqa yoʻq' : 'Nimadir xato ketdi')}
       text={t(error instanceof Error ? error.message : 'Xatolik yuz berdi')} action={onRetry ? t('Qayta urinish') : undefined} onAction={onRetry} />
   );
 }

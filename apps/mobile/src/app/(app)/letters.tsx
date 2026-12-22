@@ -5,16 +5,18 @@ import { StatusBar } from 'expo-status-bar';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
-import { DayRing, Empty, Header, Segmented, Skeleton, Status, Tap, hours } from '@/components/v3';
-import { Blink, Coin, Grad } from '@/components/v3/premium/parts';
-import { iniOf, profName, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
+import { Empty, Header, Segmented, Skeleton, Status, Tap } from '@/components/v3';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc, Thumb } from '@/components/v3/disc/Disc';
+import { Blink } from '@/components/v3/premium/parts';
+import { profName, replyBy, useClock, useDates } from '@/components/v3/premium/helpers';
 import { dRom, letterNo } from '@/lib/premium';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { isDecided, useLetters } from '@/lib/queries';
 import type { Letter } from '@/lib/types';
 
-/** Sealed envelope of a reply that has not been opened yet. */
+/** Sealed envelope of a reply that has not been opened yet; the wax seal is the master's disc. */
 function Envelope({ l }: { l: Letter }) {
   const t = useT();
   const still = useReducedMotion();
@@ -23,35 +25,26 @@ function Envelope({ l }: { l: Letter }) {
   const breathe = useAnimatedStyle(() => ({ transform: [{ scale: v.value }] }));
   const [w, setW] = useState(346);
   const d = l.door;
-  const from = hours(d.startTime);
-  const end = hours(d.endTime);
+  const kind = discOf(d.icon);
+  const g = GROUND[kind];
   return (
     <Tap onPress={() => router.push(`/reply/${l.id}`)} label={t('{m}dan javob. Muhrni bosing', { m: d.master })}
-      style={{ height: 178, borderRadius: 28, overflow: 'hidden', backgroundColor: P.mocha3 }}>
+      style={{ height: 178, borderRadius: 28, overflow: 'hidden', backgroundColor: g.bg }}>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-        <Grad />
         <Svg width={w} height={178} style={{ position: 'absolute' }}>
-          <Path d={`M0 0H${w}L${w / 2} 82Z`} fill="rgba(231,203,169,.06)" />
-          <Path d={`M0 0 ${w / 2} 82 ${w} 0`} stroke="rgba(231,203,169,.22)" fill="none" />
-          <Path d={`M0 178 ${w * 0.37} 96M${w} 178 ${w * 0.63} 96`} stroke="rgba(231,203,169,.08)" fill="none" />
+          <Path d={`M0 0H${w}L${w / 2} 82Z`} fill={g.ink} opacity={0.08} />
+          <Path d={`M0 0 ${w / 2} 82 ${w} 0`} stroke={g.ink} opacity={0.3} fill="none" />
+          <Path d={`M0 178 ${w * 0.37} 96M${w} 178 ${w * 0.63} 96`} stroke={g.ink} opacity={0.16} fill="none" />
         </Svg>
       </View>
-      <Text style={{ position: 'absolute', left: 18, top: 16, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: '#B9A48F' }}>{l.decidedAt ? dRom(new Date(l.decidedAt)) : ''}</Text>
-      <View style={{ position: 'absolute', right: 16, top: 12, width: 34, height: 40, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(231,203,169,.4)', alignItems: 'center', justifyContent: 'center' }}>
-        <DayRing from={from} to={end > from ? end : end + 24} size={22} stroke={3} />
-      </View>
-      <Animated.View style={[{ position: 'absolute', top: 54, left: w / 2 - 28, width: 56, height: 56 }, breathe]}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: P.terra }} />
-        <View style={{ position: 'absolute', left: 8, top: 8, width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(247,242,234,.45)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: TF.displayMed, fontSize: 16.5, color: P.onDark }}>{iniOf(d.master)}</Text>
-        </View>
-      </Animated.View>
+      <Text style={{ position: 'absolute', left: 18, top: 16, fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: g.soft }}>{l.decidedAt ? dRom(new Date(l.decidedAt)) : ''}</Text>
+      <Animated.View style={[{ position: 'absolute', top: 82 - 40, left: w / 2 - 40, width: 80, height: 80 }, breathe]}><Disc kind={kind} size={80} live="loop" /></Animated.View>
       <View style={{ position: 'absolute', left: 18, right: 16, bottom: 14, flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 16, color: P.onDark }}>{d.master}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark3 }}>{t('Xat № {n} · muhrni bosing', { n: letterNo(l.id) })}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 16, color: g.ink }}>{d.master}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: g.soft }}>{t('Xat № {n} · muhrni bosing', { n: letterNo(l.id) })}</Text>
         </View>
-        <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(231,203,169,.14)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: P.ink, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Blink ms={700}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#D08A5C' }} /></Blink>
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.latte }}>{t('Ochilmagan')}</Text>
         </View>
@@ -67,9 +60,7 @@ function OpenedRow({ l }: { l: Letter }) {
   return (
     <Tap onPress={() => router.push(`/verdict/${l.id}`)} label={`${l.door.master}. ${yes ? t('Qabul') : t('Rad')}`} scale={0.99}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 24, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
-      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: P.linen, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="mail-open" size={18} color={P.coffee} />
-      </View>
+      <Thumb door={l.door} size={46} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{l.door.master}</Text>
         <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>
@@ -96,7 +87,7 @@ function SentCard({ l, now }: { l: Letter; now: number }) {
     <Tap onPress={() => router.push(`/sealed/${l.id}`)} label={`${l.door.master}. ${status}`} scale={0.99}
       style={{ borderRadius: 26, padding: 16, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Coin name={l.door.master} size={40} />
+        <Thumb door={l.door} size={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{l.door.master}</Text>
           <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Xat № {n}', { n: letterNo(l.id) })} · {profName(t, l.door.prof)}</Text>
@@ -167,7 +158,7 @@ export default function Letters() {
           <Status error={q.error} onRetry={() => q.refetch()} style={{ marginTop: 40 }} />
         ) : tab === 'in' ? (
           unopened.length + opened.length === 0 ? (
-            <Empty icon="mail" title={t('Hali javob yoʻq')} text={waiting.length ? t('Usta javob berganda shu yerda muhrli konvert paydo boʻladi.') : t('Ustaga xat yozing — javobi shu yerga keladi.')}
+            <Empty title={t('Hali javob yoʻq')} text={waiting.length ? t('Usta javob berganda shu yerda muhrli konvert paydo boʻladi.') : t('Ustaga xat yozing — javobi shu yerga keladi.')}
               action={waiting.length ? t('Yuborilganlar') : t('Eshiklarni koʻrish')} onAction={() => (waiting.length ? setTab('out') : router.navigate('/catalog'))} style={{ marginTop: 30 }} />
           ) : (
             <View style={{ marginTop: 16, gap: 10 }}>

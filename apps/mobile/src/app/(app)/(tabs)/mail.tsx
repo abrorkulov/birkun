@@ -9,12 +9,13 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Empty, Pill, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
 import { toCatalog } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
+import { Thumb } from '@/components/v3/disc/Disc';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { hm } from '@/lib/format';
 import { isDecided, K, useLetters, useMe, useNotifications } from '@/lib/queries';
-import type { Notification } from '@/lib/types';
+import type { Letter, Notification } from '@/lib/types';
 
 const ICON: Record<Notification['kind'], IconName> = {
   letter: 'mail', verdict: 'mail-open', ticket: 'ticket', shift: 'briefcase', chat: 'message-circle', dispute: 'scale', door: 'sparkles',
@@ -115,16 +116,16 @@ export default function Mail() {
           <Status error={q.error} onRetry={() => q.refetch()} style={{ marginTop: 50 }} />
         ) : !list.length ? (
           tab === 0 ? (
-            <Empty icon="bell" title={t('Hozircha jimjitlik')} text={t('Xatlar, javoblar, chiptalar va kotibiyat xabarlari shu yerda paydo boʻladi.')}
+            <Empty title={t('Hozircha jimjitlik')} text={t('Xatlar, javoblar, chiptalar va kotibiyat xabarlari shu yerda paydo boʻladi.')}
               action={t('Eshiklarni koʻrish')} onAction={() => toCatalog(0)} style={{ marginTop: 40 }} />
           ) : tab === 1 ? (
-            <Empty icon="mail" title={t('Hali xat yoʻq')} text={t('Premium eshikka xat yozsangiz, uning yoʻli va javobi shu yerda koʻrinadi.')}
+            <Empty title={t('Hali xat yoʻq')} text={t('Premium eshikka xat yozsangiz, uning yoʻli va javobi shu yerda koʻrinadi.')}
               action={t('Premium eshiklar')} onAction={() => toCatalog(1)} style={{ marginTop: 40 }} />
           ) : tab === 2 ? (
-            <Empty icon="message-circle" title={t('Yangi xabar yoʻq')} text={t('Kotibiyat javoblari va murojaatlar holati shu yerda koʻrinadi.')}
+            <Empty title={t('Yangi xabar yoʻq')} text={t('Kotibiyat javoblari va murojaatlar holati shu yerda koʻrinadi.')}
               action={t('Kotibiyatga yozish')} onAction={() => router.push('/chat')} style={{ marginTop: 40 }} />
           ) : (
-            <Empty icon="check" title={t('Hammasi oʻqilgan')} text={t('Yangi xabar kelsa, shu yerda turadi.')}
+            <Empty title={t('Hammasi oʻqilgan')} text={t('Yangi xabar kelsa, shu yerda turadi.')}
               action={t('Hammasini koʻrish')} onAction={() => setTab(0)} style={{ marginTop: 40 }} />
           )
         ) : groups.map((g) => (
@@ -132,7 +133,7 @@ export default function Mail() {
             <Text accessibilityRole="header" style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.meta }}>{g.title}</Text>
             {g.items.map((n) => (
               <Animated.View key={n.id} entering={FadeInDown.delay(Math.min(idx++, 8) * 35).duration(240)}>
-                <Item n={n} when={when(n)} unread={isNew(n)} hero={n === hero} />
+                <Item n={n} when={when(n)} unread={isNew(n)} hero={n === hero} door={(letters.data ?? []).find((l) => n.link?.endsWith(l.id))?.door} />
               </Animated.View>
             ))}
           </View>
@@ -155,7 +156,7 @@ function Door({ icon, title, sub, hot, onPress }: { icon: IconName; title: strin
   );
 }
 
-function Item({ n, when, unread, hero }: { n: Notification; when: string; unread: boolean; hero: boolean }) {
+function Item({ n, when, unread, hero, door }: { n: Notification; when: string; unread: boolean; hero: boolean; door?: Letter['door'] }) {
   const t = useT();
   const p = n.params ?? {};
   const title = t(n.key, n.params);
@@ -171,9 +172,9 @@ function Item({ n, when, unread, hero }: { n: Notification; when: string; unread
       label={[title, body, when, unread ? t('Yangi') : ''].filter(Boolean).join(', ')}
       style={{ borderRadius: 24, overflow: 'hidden', padding: 14, flexDirection: 'row', gap: 12, backgroundColor: P.white, boxShadow: hero ? '0 18px 30px -20px rgba(46,33,26,.7)' : `0 1px 0 ${P.hairline}` }}>
       {hero && <Fill color={G.premium} />}
-      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: hero ? 'rgba(247,242,234,.14)' : P.linen }}>
+      {door ? <Thumb door={door} size={46} /> : <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: hero ? 'rgba(247,242,234,.14)' : P.linen }}>
         <Icon name={ICON[n.kind] ?? 'bell'} size={19} color={hero ? P.onDark : P.coffee} />
-      </View>
+      </View>}
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <Text numberOfLines={3} style={{ flex: 1, fontFamily: TF.bodySemi, fontSize: 15, lineHeight: 20, color: hero ? P.onDark : P.ink }}>{title}</Text>

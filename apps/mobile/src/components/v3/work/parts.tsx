@@ -1,7 +1,10 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, G as SvgG, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { hours, Tap } from '@/components/v3';
+import Svg, { Circle, G as SvgG, Line } from 'react-native-svg';
+import { FitText, hours, Tap } from '@/components/v3';
+import { dayText } from '@/components/v3/auth/words';
+import { discOf, GROUND } from '@/components/v3/disc/art';
+import { Disc } from '@/components/v3/disc/Drawing';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import type { Door, Ticket } from '@/lib/types';
@@ -9,21 +12,6 @@ import { bigWord, shiftWindow, smallWord, split, uzDay, uzParts, WD } from './he
 
 /** Absolute flat fill. */
 export const Fill = ({ color }: { color: string }) => <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color }]} />;
-
-/** Radial glow on a solid ground. */
-export const Glow = ({ color = '#5A3E2C', ground = P.mocha3, cy = '38%' }: { color?: string; ground?: string; cy?: string }) => (
-  <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: ground }]}>
-    <Svg width="100%" height="100%">
-      <Defs>
-        <RadialGradient id="shiftGlow" cx="50%" cy={cy} rx="75%" ry="42%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.75} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#shiftGlow)" />
-    </Svg>
-  </View>
-);
 
 export function Dash({ color, vertical, style }: { color: string; vertical?: boolean; style?: StyleProp<ViewStyle> }) {
   // a clipped dashed border: a single-sided dashed border is unreliable on Android
@@ -36,53 +24,40 @@ export function Dash({ color, vertical, style }: { color: string; vertical?: boo
   );
 }
 
-/** Active ticket: caramel (job) or mocha (premium) pass with a tear-off countdown stub. */
+/** Active ticket on the profession's ground: words and countdown on the left, the drawing on the tear-off stub. */
 export function PassCard({ tk, now, onPress }: { tk: Ticket; now: number; onPress: () => void }) {
   const t = useT();
   const d = tk.door;
-  const dark = tk.kind === 'premium';
-  const ink = dark ? P.onDark : P.ink;
-  const acc = dark ? P.latte : P.walnut;
+  const kind = discOf(d.icon);
+  const g = GROUND[kind];
   const w = shiftWindow(d, { dateLabel: tk.dateLabel }, new Date(now));
   const left = w ? split(+w.start - now) : null;
   const live = !!w && now >= +w.start && now < +w.end;
   const over = !!w && now >= +w.end;
-  const days = left ? left.d : 0;
-  const when = [tk.dateLabel || d.dateLabel, tk.time || d.startTime, d.city].filter(Boolean).join(' · ');
+  const when = [dayText(tk.dateLabel || d.dateLabel, t), tk.time || d.startTime].filter(Boolean).join(' · ');
+  const wait = live ? t('Hozir') : over ? t('Tasdiq kutilmoqda') : !left ? tk.time
+    : [left.d && `${left.d} ${t('kun')}`, left.d < 7 && left.h && `${left.h} ${t('soat')}`, !left.d && !left.h && `${left.m} ${t('daqiqa')}`].filter(Boolean).join(' ');
+  const word = t(bigWord(d));
   return (
-    <Tap onPress={onPress} label={`${d.title}, ${when}`} scale={0.98} style={{ borderRadius: 26, boxShadow: '0 18px 30px -20px rgba(46,33,26,.6)' }}>
-      <View style={{ height: 140, borderRadius: 26, overflow: 'hidden', flexDirection: 'row' }}>
-        <Fill color={G.card(dark)} />
-        <View style={{ flex: 1, paddingLeft: 18, paddingRight: 10, paddingVertical: 16, justifyContent: 'space-between' }}>
-          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.2, color: acc }}>{dark ? 'PREMIUM' : t('ISH KUNI')} · {d.prof}</Text>
-          <View>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 34, lineHeight: 38, letterSpacing: -1.4, color: ink }}>{bigWord(d)}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: TF.displayMed, fontSize: 14, lineHeight: 20, color: acc }}>{smallWord(d)}</Text>
+    <Tap onPress={onPress} label={`${word}, ${when}, ${wait}`} scale={0.98} style={{ height: 156, borderRadius: 26, overflow: 'hidden', flexDirection: 'row', backgroundColor: g.bg }}>
+      <View style={{ flex: 1, paddingLeft: 18, paddingRight: 12, paddingVertical: 16, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={{ height: 26, paddingHorizontal: 11, borderRadius: 13, justifyContent: 'center', backgroundColor: g.ink }}>
+            <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 12, color: g.bg }}>{wait}</Text>
           </View>
-          <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 12, color: dark ? P.onDark2 : '#4E3D31' }}>{when}</Text>
         </View>
-        <Dash vertical color={dark ? 'rgba(247,242,234,.28)' : 'rgba(46,33,26,.3)'} style={{ marginVertical: 16 }} />
-        <View style={{ width: 100, alignItems: 'center', justifyContent: 'center' }}>
-          {live || over || !left ? (
-            <Text style={{ fontFamily: TF.display, fontSize: 17, lineHeight: 21, textAlign: 'center', color: ink, paddingHorizontal: 8 }}>
-              {live ? t('Hozir') : over ? t('Tasdiq kutilmoqda') : tk.time}
-            </Text>
-          ) : (<>
-            <Text style={{ fontFamily: TF.body, fontSize: 12, color: dark ? P.onDark2 : P.walnut }}>{t('qoldi')}</Text>
-            <Text style={{ fontFamily: TF.display, fontSize: 30, lineHeight: 34, color: ink }}>{days || left.h || left.m}</Text>
-            <Text style={{ fontFamily: TF.bodyBold, fontSize: 12, color: ink }}>{days ? t('kun') : left.h ? t('soat') : t('daqiqa')}</Text>
-            {(days > 0 || left.h > 0) && (
-              <View style={{ marginTop: 8, paddingHorizontal: 9, height: 26, justifyContent: 'center', borderRadius: 13, backgroundColor: dark ? 'rgba(247,242,234,.14)' : 'rgba(255,255,255,.4)' }}>
-                <Text style={{ fontFamily: TF.bodySemi, fontVariant: 'tabular-nums', fontSize: 11, color: ink }}>{days ? t('+{n} soat', { n: left.h }) : t('+{n} daq', { n: left.m })}</Text>
-              </View>
-            )}
-          </>)}
+        <View>
+          <FitText style={{ fontFamily: TF.display, fontSize: 34, lineHeight: 38, letterSpacing: -1.2, color: g.ink }}>{word}</FitText>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontSize: 14, lineHeight: 20, color: g.soft }}>{t(smallWord(d))}</Text>
         </View>
-        {/* punched notches on the tear line */}
-        {[{ top: -12 }, { bottom: -12 }].map((s, i) => (
-          <View key={i} style={{ position: 'absolute', right: 89, width: 24, height: 24, borderRadius: 12, backgroundColor: P.bone, ...s }} />
-        ))}
+        <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 13, color: g.ink }}>{when}</Text>
       </View>
+      <Dash vertical color={g.soft} style={{ marginVertical: 16, opacity: 0.6 }} />
+      <View style={{ width: 118, overflow: 'hidden' }}><View style={{ position: 'absolute', left: 12, top: -8 }}><Disc kind={kind} size={172} /></View></View>
+      {/* punched notches on the tear line */}
+      {[{ top: -12 }, { bottom: -12 }].map((s, i) => (
+        <View key={i} style={{ position: 'absolute', right: 107, width: 24, height: 24, borderRadius: 12, backgroundColor: P.bone, ...s }} />
+      ))}
     </Tap>
   );
 }

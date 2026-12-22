@@ -26,14 +26,14 @@ const STOPS = Array.from({ length: N + 1 }, (_, i) => i);
 const GROUNDS = STOPS.map((i) => GROUND[at(i).kind].bg);
 
 /** One disc on the line; it turns exactly as far as it travels, like a wheel. */
-function Roller({ j, p, w, d }: { j: number; p: SharedValue<number>; w: number; d: number }) {
+function Roller({ j, p, w, d, live }: { j: number; p: SharedValue<number>; w: number; d: number; live: boolean }) {
   const step = (w + d) / 2 + 24;
   const deg = (step / (Math.PI * d)) * 360;
   const st = useAnimatedStyle(() => {
     const off = j - p.get();
     return { transform: [{ translateX: off * step }, { rotate: `${off * deg}deg` }] };
   });
-  return <Animated.View style={[{ position: 'absolute', left: (w - d) / 2, top: 0, width: d, height: d }, st]}><Disc kind={at(j).kind} size={d} /></Animated.View>;
+  return <Animated.View style={[{ position: 'absolute', left: (w - d) / 2, top: 0, width: d, height: d }, st]}><Disc kind={at(j).kind} size={d} live={live ? 'loop' : undefined} /></Animated.View>;
 }
 
 /** Start: signed in → home. Otherwise professions roll by one after another; "Boshlash" starts, "Kirish" is for members. */
@@ -91,7 +91,7 @@ export default function Splash() {
       <GestureDetector gesture={pan}>
         <View style={{ flex: 1, justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={{ height: d }}>
-            {[k - 1, k, k + 1].map((j) => <Roller key={j} j={j} p={p} w={W} d={d} />)}
+            {[k - 1, k, k + 1].map((j) => <Roller key={j} j={j} p={p} w={W} d={d} live={j === k} />)}
           </View>
         </View>
       </GestureDetector>

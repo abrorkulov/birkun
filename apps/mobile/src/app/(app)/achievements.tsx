@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, FadeInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { DayRing, Header, Skeleton, Status, Tap } from '@/components/v3';
+import { DayRing, FitText, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { achievements, type Badge } from '@/components/v3/work/achievements';
 import { MONTHS, uzParts } from '@/components/v3/work/helpers';
 import { Fill } from '@/components/v3/work/parts';
@@ -26,6 +26,19 @@ function Emblem({ b, size }: { b: Badge; size: number }) {
       <Icon name={b.icon} size={size * 0.4} color={b.got ? (latte ? P.ink : P.latte) : P.meta} />
     </View>
   );
+}
+
+/** A badge turns over like a tossed coin when it is picked. */
+function Flip({ on, children }: { on: boolean; children: ReactNode }) {
+  const still = useReducedMotion();
+  const v = useSharedValue(0);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (on && !still) { v.set(0); v.set(withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })); }
+  }, [on, still, v]);
+  const st = useAnimatedStyle(() => ({ transform: [{ perspective: 500 }, { translateY: -16 * Math.sin(v.get() * Math.PI) }, { rotateY: `${v.get() * 720}deg` }] }));
+  return <Animated.View style={st}>{children}</Animated.View>;
 }
 
 /** Yutuqlar — level, XP and nine badges, all counted from real letters, days and saved doors. */
@@ -78,14 +91,13 @@ export default function Achievements() {
         >
           <Animated.View entering={FadeInDown.duration(280)} style={{ borderRadius: 26, overflow: 'hidden', padding: 20, gap: 16, boxShadow: '0 24px 40px -26px rgba(46,33,26,.7)' }}>
             <Fill color={G.premium} />
-            <View pointerEvents="none" style={{ position: 'absolute', left: 126, top: -36, width: 260, height: 260, borderRadius: 130, borderWidth: 28, borderColor: 'rgba(231,203,169,.08)' }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
               <DayRing from={0} to={Math.max(0.4, k * 24)} size={70} stroke={5}>
                 <Text style={{ fontFamily: TF.display, fontSize: 25, lineHeight: 28, color: P.onDark }}>{a.level}</Text>
                 <Text style={{ fontFamily: TF.bodyBold, fontSize: 8, letterSpacing: 0.2, color: P.onDark2 }}>{t('DARAJA')}</Text>
               </DayRing>
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 29, lineHeight: 34, letterSpacing: -1.2, color: P.onDark }}>{t(a.name)}</Text>
+                <FitText style={{ fontFamily: TF.display, fontSize: 29, lineHeight: 34, letterSpacing: -1.2, color: P.onDark }}>{t(a.name)}</FitText>
                 <Text numberOfLines={2} style={{ fontFamily: TF.displayMed, fontSize: 14.5, lineHeight: 21, color: P.latte }}>{sum}</Text>
               </View>
             </View>
@@ -104,7 +116,7 @@ export default function Achievements() {
 
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 20, marginBottom: 12 }}>
             <Text accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.7, color: P.ink }}>
-              {n1}<Text style={{ fontFamily: TF.displayMed, fontSize: 17.5, letterSpacing: 0, color: P.coffee }}>{n2}</Text>
+              {n1}{n2}
             </Text>
             <Text style={{ fontFamily: TF.body, fontSize: 13, color: P.meta }}>{t('bosing — tafsilot')}</Text>
           </View>
@@ -115,7 +127,7 @@ export default function Achievements() {
                 return (
                   <Tap key={b.id} onPress={() => setPicked(b.id)} selected={on} label={`${t(b.name)}, ${b.got ? t('Olingan') : `${b.have} / ${b.need}`}`}
                     style={{ flex: 1, height: 102, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 5, backgroundColor: b.got ? P.white : 'transparent', borderWidth: on ? 2 : 1, borderColor: on ? P.ink : b.got ? P.hairline : P.line }}>
-                    <Emblem b={b} size={50} />
+                    <Flip on={on}><Emblem b={b} size={50} /></Flip>
                     <Text numberOfLines={2} style={{ textAlign: 'center', fontFamily: TF.bodySemi, fontSize: 12, lineHeight: 15, color: b.got ? P.ink : P.meta }}>{t(b.name)}</Text>
                   </Tap>
                 );

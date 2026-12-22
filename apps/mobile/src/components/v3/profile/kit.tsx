@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { disputeStatus } from '@/lib/account';
 import { IconBtn, Tap } from '@/components/v3';
-import { G, P, TF } from '@/theme/v3';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { fmt, initials } from '@/lib/format';
 import type { DisputeStatus, Ticket } from '@/lib/types';
@@ -107,16 +107,6 @@ export function DashLine({ color = P.line, vertical, style }: { color?: string; 
       <Svg width="100%" height="100%">
         <Line x1={vertical ? 1 : 0} y1={vertical ? 0 : 1} x2={vertical ? 1 : '100%'} y2={vertical ? '100%' : 1} stroke={color} strokeWidth={1.5} strokeDasharray="5 5" />
       </Svg>
-    </View>
-  );
-}
-
-/** Tiny life card standing for a day: gradient + first letter. */
-export function MiniDay({ dark, letter, w = 42, h = 54 }: { dark: boolean; letter: string; w?: number; h?: number }) {
-  return (
-    <View style={{ width: w, height: h, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
-      <Fill color={G.card(dark)} />
-      <Text style={{ fontFamily: TF.display, fontSize: h * 0.4, color: dark ? P.latte : P.ink }}>{letter.charAt(0).toUpperCase()}</Text>
     </View>
   );
 }

@@ -11,7 +11,7 @@ import { DoorHero } from '@/components/v3/disc/Disc';
 import { useFrame } from '@/lib/frame';
 import { Coin, Quote, StepBar } from '@/components/v3/premium/parts';
 import { daySpan, num1, profName, splitMs, useClock, useDates, useMoney } from '@/components/v3/premium/helpers';
-import { doorWords } from '@/components/v3/auth/words';
+import { dayText, doorWords } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { openMaps, shareText } from '@/lib/actions';
@@ -111,7 +111,7 @@ export default function Exp() {
   const prof = profName(t, S.prof);
   const mine = (me.data?.profession ?? '').split(',')[0].trim() || t('Siz');
   const share = () => shareText(
-    t('BirKun’da bir kun: «{title}» — {master} bilan. {date}. Siz ham xat yozing!', { title: S.title, master: S.master, date: S.dateLabel }),
+    t('BirKun’da bir kun: «{title}» — {master} bilan. {date}. Siz ham xat yozing!', { title: S.title, master: S.master, date: dayText(S.dateLabel, t) }),
     t('Matn nusxalandi'), S.title,
   );
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -126,7 +126,7 @@ export default function Exp() {
       >
         {/* hero */}
         <DoorHero door={S} big={big} small={small} width={W} top={top - 7} onBack={back}
-          line={`${S.dateFull} · ${S.startTime}–${S.endTime} · ${t('{n} soat', { n: num1(span.to - span.from) })}`}
+          line={`${dayText(S.dateFull, t)} · ${S.startTime}–${S.endTime} · ${t('{n} soat', { n: num1(span.to - span.from) })}`}
           actions={<>
             <IconBtn icon="share" label={t('Ulashish')} onPress={share} />
             <IconBtn icon="heart" label={saved ? t('Saqlanganlardan olib tashlash') : t('Saqlash')} onPress={toggleSave} color={saved ? P.terra : undefined} filled={saved} />

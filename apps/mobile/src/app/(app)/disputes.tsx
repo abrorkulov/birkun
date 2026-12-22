@@ -72,7 +72,7 @@ export default function Disputes() {
         ) : q.error && !q.data ? (
           <Status error={q.error} onRetry={() => q.refetch()} />
         ) : list.length === 0 ? (
-          <Empty icon="scale" title={t('Soʻrovlar yoʻq')} text={t('Hozircha soʻrovlar yoʻq. Muammo boʻlsa — yuqoridagi tugma orqali ariza yozing.')} />
+          <Empty title={t('Soʻrovlar yoʻq')} text={t('Hozircha soʻrovlar yoʻq. Muammo boʻlsa — yuqoridagi tugma orqali ariza yozing.')} />
         ) : (<>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAD, gap: 8 }}>
             {filters.map(([label, n], i) => {

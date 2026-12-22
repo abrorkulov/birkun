@@ -5,8 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { IconBtn, Tap } from '@/components/v3';
-import { AuthHeading, Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
+import { IconBtn, Tap, Title } from '@/components/v3';
+import { Cta, Ghost, Keypad, Mono } from '@/components/v3/auth/kit';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -136,7 +136,7 @@ export default function Reg() {
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 22, paddingBottom: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <AuthHeading title={t('Raqamingiz')} accent={t('qani?')} />
+        <Title a={t('Raqamingiz')} i={t('qani?')} size={40} />
         <Text style={{ fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink2, marginTop: 10, maxWidth: 320 }}>{t('Eshik hamma uchun ochiq — taklif shart emas.')}</Text>
 
         <Animated.View entering={FadeInDown.delay(150).duration(420)} style={{ marginTop: 24, padding: 20, borderRadius: 26, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>

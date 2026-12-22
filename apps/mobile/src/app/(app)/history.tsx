@@ -7,8 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { cardNum } from '@/lib/account';
 import { Empty, Header, Segmented, Skeleton, Status, Tap, Title } from '@/components/v3';
-import { Crumb, Fill, GroupLabel, MiniDay, PAD, Ring, monthTitle, short, useRefresh } from '@/components/v3/profile/kit';
+import { Crumb, Fill, GroupLabel, PAD, Ring, monthTitle, short, useRefresh } from '@/components/v3/profile/kit';
 import { bigWord, shiftWindow, useNow } from '@/components/v3/work/helpers';
+import { dayText } from '@/components/v3/auth/words';
+import { Thumb } from '@/components/v3/disc/Disc';
 import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { fmt } from '@/lib/format';
@@ -79,7 +81,7 @@ export default function History() {
           <Status error={q.error} onRetry={() => q.refetch()} />
         ) : tab === 0 ? (
           TK.length === 0 ? (
-            <Empty icon="ticket" title={t('Chiptalar yoʻq')} text={t('Hali chiptangiz yoʻq. Eshiklar katalogda kutmoqda.')}
+            <Empty title={t('Chiptalar yoʻq')} text={t('Hali chiptangiz yoʻq. Eshiklar katalogda kutmoqda.')}
               action={t('Katalogga')} onAction={() => router.push('/catalog')} style={{ marginTop: 20 }} />
           ) : (<>
             {next && <NextDay x={next.x} at={next.at} />}
@@ -93,10 +95,10 @@ export default function History() {
                     return (
                       <Tap key={x.id} onPress={() => router.push(prem ? `/pticket/${x.id}` : `/jticket/${x.id}`)} label={x.door.title} scale={0.99}
                         style={{ minHeight: 76, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: P.lineSoft, opacity: x.status === 'cancelled' ? 0.6 : 1 }}>
-                        <MiniDay dark={prem} letter={t(bigWord(x.door)) || x.door.title} />
+                        <Thumb door={x.door} size={48} />
                         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                          <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{x.door.title}</Text>
-                          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{`${x.dateLabel} · ${x.time} · № ${x.serial}`}</Text>
+                          <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{t(bigWord(x.door))}</Text>
+                          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{`${dayText(x.dateLabel, t)} · ${x.time} · № ${x.serial}`}</Text>
                         </View>
                         <View style={{ height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: on ? P.ink : P.linen }}>
                           <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, color: on ? P.onDark : P.ink2 }}>
@@ -111,7 +113,7 @@ export default function History() {
             ))}
           </>)
         ) : O.length === 0 ? (
-          <Empty icon="receipt" title={t('Toʻlovlar yoʻq')} text={t('Premium toʻlovlari va ish haqi shu yerda koʻrinadi.')}
+          <Empty title={t('Toʻlovlar yoʻq')} text={t('Premium toʻlovlari va ish haqi shu yerda koʻrinadi.')}
             action={t('Katalogga')} onAction={() => router.push('/catalog')} style={{ marginTop: 20 }} />
         ) : (<>
           {/* chart */}
@@ -243,7 +245,7 @@ function NextDay({ x, at }: { x: Ticket; at: Date }) {
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.2, color: P.latte }}>{t('KEYINGI KUNINGIZ')}</Text>
           <Text numberOfLines={2} style={{ fontFamily: TF.displaySemi, fontSize: 24, lineHeight: 27, letterSpacing: -0.6, color: P.onDark }}>{t(bigWord(x.door)) || x.door.title}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark2 }}>{`${x.dateLabel} · ${x.time} · ${x.door.city}`}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark2 }}>{`${dayText(x.dateLabel, t)} · ${x.time}`}</Text>
         </View>
       </Tap>
     </Animated.View>

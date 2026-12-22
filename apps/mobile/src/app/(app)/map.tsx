@@ -12,6 +12,7 @@ import { VB, isLocal, pins, zoneOf } from '@/components/v3/discover/geo';
 import { useT } from '@/i18n';
 import { useFrame } from '@/lib/frame';
 import type { Door } from '@/lib/types';
+import { dayText } from '@/components/v3/auth/words';
 import { Thumb } from '@/components/v3/disc/Disc';
 import { P, TF } from '@/theme/v3';
 
@@ -56,9 +57,9 @@ export default function MapScreen() {
         return (
           <Animated.View key={p.d.id} entering={ZoomIn.duration(220)} style={{ position: 'absolute', left: ox + p.x * s, top: oy + p.y * s, transform: [{ translateX: '-50%' }, { translateY: '-100%' }], zIndex: on ? 3 : 1 }}>
             <Tap onPress={() => setSel(on ? null : p.d.id)} label={`${p.d.prof}, ${p.zone}, ${priceShort(p.d, t)}`} selected={on} scale={0.92} style={{ alignItems: 'center' }}>
-              <View style={{ height: on ? 38 : 32, paddingHorizontal: on ? 14 : 11, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? P.terra : dark ? P.ink : P.latte, borderWidth: 2, borderColor: P.white, boxShadow: '0 6px 14px rgba(46,33,26,.22)' }}>
-                {on && <Icon name={dark ? 'sparkles' : 'banknote'} size={13} color={P.white} />}
-                <Text style={{ fontFamily: TF.bodyBold, fontSize: on ? 13.5 : 12, color: dark || on ? P.white : P.ink }}>{pricePin(p.d, t)}</Text>
+              <View style={{ borderRadius: 40, padding: 3, backgroundColor: on ? P.terra : P.white, boxShadow: '0 6px 14px rgba(46,33,26,.22)' }}><Thumb door={p.d} size={on ? 62 : 46} /></View>
+              <View style={{ marginTop: -9, height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: 'center', backgroundColor: on ? P.terra : dark ? P.ink : P.latte, borderWidth: 1.5, borderColor: P.white }}>
+                <Text style={{ fontFamily: TF.bodyBold, fontSize: 11, color: dark || on ? P.white : P.ink }}>{pricePin(p.d, t)}</Text>
               </View>
               <View style={{ width: 2, height: 7, backgroundColor: P.white }} />
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? P.terra : dark ? P.ink : P.coffee, borderWidth: 1.5, borderColor: P.white, marginTop: -1 }} />
@@ -146,7 +147,7 @@ function Picked({ d, bottom }: { d: Door; bottom: number }) {
             <Text style={{ fontFamily: TF.displaySemi, fontSize: 18, color: P.ink }}>{w.big}</Text>
             <Text style={{ fontFamily: TF.displayMed, fontSize: 13, color: P.coffee }}>{' '}{w.small}</Text>
           </Text>
-          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.dateLabel} · {d.startTime}–{d.endTime}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{dayText(d.dateLabel, t)} · {d.startTime}–{d.endTime}</Text>
           <Text style={{ fontFamily: TF.displaySemi, fontSize: 16, color: P.ink, marginTop: 2 }}>{priceShort(d, t)}</Text>
         </View>
         <View style={{ alignItems: 'center', gap: 10 }}>

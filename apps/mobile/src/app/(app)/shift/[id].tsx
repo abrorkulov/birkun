@@ -7,8 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { Btn, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
 import { bigWord, earned, phaseOf, shiftWindow, split, useNow, cityName } from '@/components/v3/work/helpers';
-import { Glow, ShiftRing } from '@/components/v3/work/parts';
+import { Fill, ShiftRing } from '@/components/v3/work/parts';
 import { useShift } from '@/components/v3/work/shiftStore';
+import { dayText } from '@/components/v3/auth/words';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { clock, fmt } from '@/lib/format';
@@ -34,7 +35,7 @@ export default function LiveShift() {
     return (
       <View style={{ flex: 1 }}>
         <StatusBar style="light" />
-        <Glow />
+        <Fill color={P.mocha3} />
         <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22 }}>
           <IconBtn icon="chevron-down" tone="glass" onPress={goBack} label={t('Yopish')} />
         </View>
@@ -73,7 +74,7 @@ export default function LiveShift() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
-      <Glow />
+      <Fill color={P.mocha3} />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <IconBtn icon="chevron-down" tone="glass" onPress={goBack} label={t('Yopish')} />
         <View style={{ flexShrink: 1, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(247,242,234,.1)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -108,7 +109,7 @@ export default function LiveShift() {
               {phase === 'before' ? (left.d ? dur(left) : clock((+w.start - now) / 1000)) : clock(sec)}
             </Text>
             <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.latte, textAlign: 'center' }}>
-              {phase === 'live' ? t('{time} qoldi', { time: dur(left) }) : phase === 'before' ? tk.dateLabel || d.dateLabel : t('kun yakunlandi')}
+              {phase === 'live' ? t('{time} qoldi', { time: dur(left) }) : phase === 'before' ? dayText(tk.dateLabel || d.dateLabel, t) : t('kun yakunlandi')}
             </Text>
             {phase !== 'after' && (
               <Text style={{ fontFamily: TF.bodyMed, fontVariant: 'tabular-nums', fontSize: 11, color: P.onDark3 }}>{phase === 'live' ? t('{time} gacha', { time: d.endTime }) : t('{time} da', { time: tk.time || d.startTime })}</Text>

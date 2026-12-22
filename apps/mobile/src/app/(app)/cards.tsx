@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { KB_BEHAVIOR, cardNum } from '@/lib/account';
 import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
 import { BAR_SPACE, Crumb, Fill, GroupLabel, PAD, useRefresh } from '@/components/v3/profile/kit';
+import { Rosette } from '@/components/v3/disc/scenes';
 import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
@@ -51,8 +52,7 @@ function Face({ brand, title, number, name, exp, tags, height = H, numSize = 17 
   return (
     <View style={{ height, borderRadius: 26, overflow: 'hidden', paddingVertical: 18, paddingHorizontal: 20, justifyContent: 'space-between' }}>
       <Fill color={f.bg} />
-      <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -70, width: 220, height: 220, borderRadius: 110, borderWidth: 30, borderColor: f.orb }} />
-      <View pointerEvents="none" style={{ position: 'absolute', right: 40, bottom: -90, width: 160, height: 160, borderRadius: 80, borderWidth: 1, borderColor: f.orb }} />
+      <Rosette size={300} color={f.orb} style={{ right: -90, top: -70 }} />
       <View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text style={{ fontFamily: TF.displaySemi, fontSize: 21, letterSpacing: -0.4, color: f.ink }}>{title}</Text>
@@ -215,7 +215,7 @@ export default function Cards() {
         ) : cards.error && !cards.data ? (
           <Status error={cards.error} onRetry={() => cards.refetch()} />
         ) : list.length === 0 ? (
-          <Empty icon="credit-card" title={t('Karta yoʻq')}
+          <Empty title={t('Karta yoʻq')}
             text={t('Hali karta qoʻshilmagan. Premium toʻlovi va ish haqi uchun karta kerak boʻladi.')}
             action={t('Karta qoʻshish')} onAction={() => setOpen(true)} />
         ) : (<>
