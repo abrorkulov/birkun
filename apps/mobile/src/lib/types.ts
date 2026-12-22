@@ -71,6 +71,8 @@ export type User = {
   unreadChat: number;
   /** data: URL of the profile photo, or null */
   avatar: string | null;
+  /** onboarding interests (Osmon, Oshxona, Musiqa…) */
+  interests?: string[];
   unreadNotif: number;
   savedCount: number;
 };

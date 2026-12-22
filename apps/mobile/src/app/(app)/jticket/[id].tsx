@@ -1,16 +1,15 @@
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Radial } from '@/components/Gradients';
-import { Icon } from '@/components/Icon';
-import { Card, IconBtn, Press, Skeleton } from '@/components/kit';
-import { Stamp } from '@/components/Paper';
-import { untilLabel } from '@/components/social/bits';
-import { Dashed, PseudoQR, TicketStock } from '@/components/Ticket';
-import { Btn, Status } from '@/components/ui';
-import { C, F, R } from '@/theme';
+import { Icon, type IconName } from '@/components/Icon';
+import { BottomBar, Btn, DayRing, Header, hours, IconBtn, Pill, Skeleton, Status, Tap, Title, FitText } from '@/components/v3';
+import { bigWord, hoursText, isLiveDay, phaseOf, shiftWindow, smallWord, split, toCatalog, useNow } from '@/components/v3/work/helpers';
+import { Caption, Dash, Fill } from '@/components/v3/work/parts';
+import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { addToCalendar, openMaps, shareText } from '@/lib/actions';
 import { api } from '@/lib/api';
@@ -18,29 +17,17 @@ import { fmt } from '@/lib/format';
 import { K, useBooking, useTicket } from '@/lib/queries';
 import { useUI } from '@/store/ui';
 
-const BG = '#0c100d';
-const NOTCH_BG = '#101f16';
-const GREY = '#8a8070';
-const SOFT = '#a9b8ad';
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/ticket'));
 
-const close = () => (router.canGoBack() ? router.back() : router.replace('/ticket'));
-const seedOf = (s: string) => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-
-function Background() {
-  return (<>
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: BG }]} />
-    <Radial cx={0.5} cy={0.22} rx={1} ry={0.5} stops={[['#163222', 0], [BG, 0.75], [BG, 1]]} />
-  </>);
-}
-
-/** Screen · Ish kuni chiptasi — design-ref/screens.html L132 */
+/** Bron — the booked job day: caramel ticket, what to bring, and an inline cancel with its real rule. */
 export default function JobTicket() {
   const t = useT();
   const ins = useSafeAreaInsets();
+  const qc = useQueryClient();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const say = useUI((s) => s.say);
-  const confirm = useUI((s) => s.confirm);
-  const qc = useQueryClient();
+  const now = useNow(60_000);
+  const [asking, setAsking] = useState(false);
   const ticket = useTicket(id);
   const tk = ticket.data;
   const d = tk?.door;
@@ -51,6 +38,7 @@ export default function JobTicket() {
     onSuccess: () => {
       [K.ticket(id), K.tickets, K.orders, K.booking(tk?.bookingId ?? ''), ['doors'], K.door(tk?.doorId ?? ''), K.notifications, K.me]
         .forEach((k) => qc.invalidateQueries({ queryKey: k }));
+      setAsking(false);
       say(t('Bron bekor qilindi'));
     },
     onError: (e) => say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi')),
@@ -58,232 +46,248 @@ export default function JobTicket() {
 
   if (!tk || !d) {
     return (
-      <View style={{ flex: 1, paddingTop: ins.top }}>
-        <Background />
-        <View style={{ paddingTop: 8, paddingHorizontal: 20 }}>
-          <IconBtn icon="x" onPress={close} label={t('Yopish')} />
-        </View>
+      <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <StatusBar style="dark" />
+        <Header onBack={goBack} />
         {ticket.isLoading ? (
-          <View style={{ paddingHorizontal: 22, paddingTop: 26, gap: 12 }}>
-            <Skeleton w="35%" h={10} />
-            <Skeleton w="75%" h={30} />
-            <Skeleton h={360} r={10} style={{ marginTop: 14 }} />
+          <View style={{ paddingHorizontal: 22, paddingTop: 20, gap: 12 }}>
+            <Skeleton w="55%" h={34} />
+            <Skeleton w="70%" h={14} />
+            <Skeleton h={360} r={30} style={{ marginTop: 8 }} />
+            <Skeleton h={140} r={24} />
           </View>
-        ) : (
-          <Status error={ticket.error ?? new Error('Chipta topilmadi')} onRetry={() => ticket.refetch()} style={{ marginTop: 60 }} />
-        )}
+        ) : <Status error={ticket.error ?? new Error('Chipta topilmadi')} onRetry={() => ticket.refetch()} style={{ marginTop: 60 }} />}
       </View>
     );
   }
 
-  const status = tk.status;
-  const cancelled = status === 'cancelled';
-  const used = status === 'used';
-  const active = status === 'active';
-  const until = active ? untilLabel(t, tk.dateLabel || d.dateLabel, tk.time || d.startTime) : null;
+  const cancelled = tk.status === 'cancelled';
+  const used = tk.status === 'used';
+  const active = tk.status === 'active';
+  const start = tk.time || d.startTime;
+  const date = tk.dateLabel || d.dateLabel;
+  const w = shiftWindow(d, tk, new Date(now));
+  const phase = w ? phaseOf(w, now) : 'before';
+  const live = active && isLiveDay(d, tk, now);
   const total = booking.data?.receipt.total;
-
-  const fields: [string, string][] = [
-    [t('SANA'), d.dateFull], [t('YIGʻILISH'), tk.time || d.startTime], [t('JOY'), d.place],
-    [t('USTA'), d.masterShort], [t('KIYIM'), d.dress], [t('SMENA'), `${d.startTime} — ${d.endTime}`],
-  ];
-
   const toWage = () => { if (tk.bookingId) router.push(`/wage/${tk.bookingId}`); };
+
   const share = () => shareText(
-    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\nChipta № {serial}', {
-      title: d.title, date: d.dateFull, time: tk.time || d.startTime, place: d.place, serial: tk.serial,
-    }),
+    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\nChipta № {serial}', { title: d.title, date: d.dateFull, time: start, place: d.place, serial: tk.serial }),
     t('Chipta matni nusxalandi'), d.title,
   );
   const toCalendar = () => {
     const ok = addToCalendar({
-      title: `BirKun · ${d.title}`, dateLabel: tk.dateLabel || d.dateLabel, start: d.startTime, end: d.endTime, place: d.place,
+      title: `BirKun · ${d.title}`, dateLabel: date, start: d.startTime, end: d.endTime, place: d.place,
       details: t('Chipta № {serial} · {master}', { serial: tk.serial, master: d.master }),
     });
     if (!ok) say(t('Sanani aniqlab boʻlmadi'));
   };
-  const askCancel = () => confirm({
-    title: t('Bronni bekor qilasizmi?'),
-    body: t('{title}, {date}. Oʻrningiz boshqa odamga oʻtadi, bu smena uchun ish haqi hisoblanmaydi.', { title: d.title, date: d.dateFull }),
-    ok: t('BEKOR QILISH'),
-    cancel: t('QOLDIRISH'),
-    danger: true,
-    onOk: () => cancel.mutate(),
-  });
 
-  const kicker = cancelled ? t('BEKOR QILINGAN') : used ? t('SMENA YAKUNLANDI') : t('OʻRIN SIZNIKI');
-  const title = cancelled ? t('Bron bekor qilindi') : used ? t('Ish kuni yakunlandi') : t('Ishga yozildingiz');
+  const head = cancelled ? [t('Keyingi'), t('safar')] : used ? [t('Kun'), t('yakunlandi')] : [t('Joy'), t('sizniki')];
   const sub = cancelled
     ? t('Oʻrin boshqalarga ochildi. Joy qolgan boʻlsa, qaytadan yozilishingiz mumkin.')
     : used ? t('Usta ishingizni tasdiqladi — ish haqi varaqasini koʻring.')
-      : t('Oddiy eshikda javob kutilmaydi — chipta darhol beriladi.');
+      : t('{m} sizni kutadi', { m: d.master });
+  const bring: [IconName, string][] = [['file-text', t('Pasport')], ['shirt', t('Qulay kiyim')], ['qr-code', t('Chipta raqami')]];
 
   return (
-    <View style={{ flex: 1 }}>
-      <Background />
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <Header onBack={goBack} right={<IconBtn icon="share" onPress={share} label={t('Ulashish')} />}>
+        <Caption top={t('Bron № {n}', { n: tk.serial })} main={cancelled ? t('Bekor qilingan') : used ? t('Yakunlangan') : t('Tasdiqlangan')} />
+      </Header>
       <ScrollView
-        contentContainerStyle={{ paddingTop: ins.top, paddingBottom: Math.max(ins.bottom, 16) + 28 }}
+        contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 16, paddingBottom: 130 + ins.bottom, gap: 12 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={ticket.isRefetching} onRefresh={() => { ticket.refetch(); booking.refetch(); }} tintColor={C.amber} colors={[C.amber]} />}
+        refreshControl={<RefreshControl refreshing={ticket.isRefetching} onRefresh={() => { ticket.refetch(); if (tk.bookingId) booking.refetch(); }} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        {/* top bar */}
-        <View style={{ paddingTop: 8, paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <IconBtn icon="x" onPress={close} label={t('Yopish')} />
-          <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.54, color: '#8fa596' }}>{t('ISH KUNI')} № {tk.serial}</Text>
-          <IconBtn icon="share" onPress={share} label={t('Ulashish')} />
+        <View style={{ gap: 6, marginBottom: 4 }}>
+          <Title a={head[0]} i={head[1]} size={32} />
+          <Text style={{ fontFamily: TF.body, fontSize: 14, lineHeight: 20, color: P.ink2 }}>{sub}</Text>
         </View>
 
-        {/* heading */}
-        <Animated.View entering={FadeInDown.duration(260)} style={{ paddingTop: 22, paddingHorizontal: 26, gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2, color: cancelled ? C.redPale : C.greenSoft }}>{kicker}</Text>
-            {!!until && (
-              <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, backgroundColor: 'rgba(108,192,147,.14)' }}>
-                <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 0.9, color: C.greenPale }}>{until.toUpperCase()}</Text>
-              </View>
-            )}
-          </View>
-          <Text style={{ fontFamily: F.serif, fontSize: 34, lineHeight: 36, color: C.ink }}>{title}</Text>
-          <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 21, color: SOFT }}>{sub}</Text>
-        </Animated.View>
-
-        {/* ticket */}
-        <Animated.View entering={FadeInDown.delay(80).duration(320)} style={{ marginTop: 22, marginHorizontal: 22 }}>
-          <Press onPress={toWage} scale={0.985} accessibilityLabel={t('Ish haqi varaqasi')}>
-            <TicketStock radius={10} style={{ boxShadow: '0 30px 40px -20px rgba(0,0,0,.8)', opacity: cancelled ? 0.55 : 1 }}>
-              <View style={{ paddingTop: 16, paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: GREY }}>{t('BIRKUN · ISH KUNI')}</Text>
-                <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: GREY }}>№ {tk.serial}</Text>
-              </View>
-
-              <View style={{ paddingTop: 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View>
-                  <Text style={{ fontFamily: F.block, fontSize: 48, lineHeight: 48, color: C.ticketInk }}>{t('SIZ')}</Text>
-                  <Text style={{ fontFamily: F.mono, fontSize: 10, color: GREY }}>{t('bugungi kasb')}</Text>
+        {/* the ticket */}
+        <Animated.View entering={FadeInDown.duration(300)}>
+          <Tap onPress={toWage} label={t('Ish haqi varaqasi')} scale={0.985} style={{ borderRadius: 30, boxShadow: cancelled ? undefined : '0 24px 40px -26px rgba(46,33,26,.6)' }}>
+            <View style={{ borderRadius: 30, overflow: 'hidden', opacity: cancelled ? 0.5 : 1 }}>
+              <Fill colors={G.job} />
+              <View style={{ padding: 20, paddingBottom: 18, gap: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <Pill label={used ? `${t('ISHLATILGAN')} · ${d.prof}` : `${t('ISH KUNI')} · ${d.prof}`} style={{ flexShrink: 1, backgroundColor: 'rgba(46,33,26,.12)' }} />
+                  <Text style={{ fontFamily: TF.display, fontSize: 16, letterSpacing: -0.4, color: P.ink }}>birkun.</Text>
                 </View>
-                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 12 }}>
-                  <Dashed thickness={1} color={GREY} style={{ flex: 1 }} />
-                  <Icon name={d.icon} size={16} color={C.ticketInk} />
-                </View>
-                <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: F.block, fontSize: d.code.length > 4 ? 38 : 48, lineHeight: 48, color: cancelled ? GREY : C.green }}>{d.code}</Text>
-                  <Text style={{ fontFamily: F.mono, fontSize: 10, color: GREY }}>{d.codeSub}</Text>
-                </View>
-              </View>
-
-              <View style={{ marginTop: 18, marginHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 16 }}>
-                {fields.map(([k, v]) => (
-                  <View key={k} style={{ width: '45%', flexGrow: 1, gap: 4 }}>
-                    <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: GREY }}>{k}</Text>
-                    <Text style={{ fontFamily: F.sansBold, fontSize: 14, lineHeight: 17.5, color: C.ticketInk }}>{v}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <FitText style={{ fontFamily: TF.display, fontSize: 48, lineHeight: 52, letterSpacing: -2.2, color: P.ink }}>{bigWord(d)}</FitText>
+                    <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 20, lineHeight: 23, color: P.walnut }}>{smallWord(d)}</Text>
                   </View>
+                  <DayRing size={78} stroke={6} from={hours(d.startTime)} to={hours(d.startTime) + d.hours} color={P.ink} track="rgba(46,33,26,.13)">
+                    <Text style={{ fontFamily: TF.display, fontSize: 15, letterSpacing: -0.4, color: P.ink }}>{t('{n} soat', { n: hoursText(d.hours) })}</Text>
+                    <Text style={{ fontFamily: TF.mono, fontSize: 9, color: P.ink }}>{d.startTime.slice(0, 2)}–{d.endTime.slice(0, 2)}</Text>
+                  </DayRing>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {[[t('Sana'), date], [t('Boshlanish'), start], [t('Tugash'), d.endTime]].map(([k, v], i) => (
+                    <View key={k} style={{ flex: i === 0 ? 1.25 : 1, gap: 3 }}>
+                      <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 11, color: P.walnut }}>{k}</Text>
+                      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.displaySemi, fontSize: 18, letterSpacing: -0.4, color: P.ink }}>{v}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+              <View style={{ height: 24, justifyContent: 'center' }}>
+                <Dash color="rgba(46,33,26,.3)" style={{ marginHorizontal: 20 }} />
+                {[{ left: -12 }, { right: -12 }].map((s, i) => (
+                  <View key={i} style={{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: P.bone, ...s }} />
                 ))}
               </View>
-
-              {/* tear line with punched notches */}
-              <View style={{ marginTop: 20 }}>
-                <Dashed color="#d6ccb8" />
-                <View style={{ position: 'absolute', left: -11, top: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: NOTCH_BG }} />
-                <View style={{ position: 'absolute', right: -11, top: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: NOTCH_BG }} />
-              </View>
-
-              <View style={{ paddingTop: 16, paddingHorizontal: 20, paddingBottom: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
-                <View style={{ flexShrink: 1, gap: 4 }}>
-                  <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: GREY }}>
-                    {used ? t('KARTAGA TUSHDI') : t('SIZGA TOʻLANADI')}
+              <View style={{ paddingHorizontal: 12, paddingBottom: 12, paddingTop: 8, gap: 14 }}>
+                <View style={{ paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="map-pin" size={18} color={P.latte} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, lineHeight: 18, color: P.ink }}>{d.place}</Text>
+                    <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.walnut }}>{t('Smena {time} da boshlanadi', { time: start })}</Text>
+                  </View>
+                </View>
+                <View style={{ borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,.35)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.walnut }}>
+                    {used ? t('Toʻlandi · bonus va xizmat haqi bilan') : t('Maosh · smenadan soʻng')}
                   </Text>
-                  <Text style={{ fontFamily: F.block, fontSize: 32, lineHeight: 34, color: cancelled ? GREY : C.green, textDecorationLine: cancelled ? 'line-through' : 'none' }}>
-                    +{fmt(used && total ? total : d.amount)} soʻm
-                  </Text>
-                  <Text style={{ fontFamily: F.sans, fontSize: 11, lineHeight: 15.4, color: '#5f584d' }}>
-                    {used ? t('bonus bilan, xizmat haqi ayirilgan') : t('kun oxirida, kartangizga')}
+                  <Text style={{ fontFamily: TF.display, fontSize: 18, letterSpacing: -0.5, color: P.ink, textDecorationLine: cancelled ? 'line-through' : 'none' }}>
+                    +{fmt(used && total !== undefined ? total : d.amount)} <Text style={{ fontSize: 13 }}>{t('soʻm')}</Text>
                   </Text>
                 </View>
-                <View style={{ padding: 4, borderWidth: 1, borderColor: '#d6ccb8', opacity: active ? 1 : 0.35 }}>
-                  <PseudoQR size={64} seed={seedOf(tk.serial)} />
-                </View>
               </View>
-
-              {!active && (
-                <Animated.View entering={ZoomIn.duration(280)} pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: 40 }}>
-                  <Stamp text={cancelled ? t('BEKOR QILINDI') : t('ISHLATILGAN')} color={cancelled ? C.redSoft : C.green} rotate={-10} size={22} style={{ backgroundColor: 'rgba(251,247,238,.85)' }} />
-                </Animated.View>
-              )}
-            </TicketStock>
-          </Press>
+            </View>
+            {cancelled && (
+              <Animated.View entering={ZoomIn.duration(280)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 150, alignItems: 'center' }}>
+                <View style={{ transform: [{ rotate: '-10deg' }], borderWidth: 2.5, borderColor: P.danger, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: 'rgba(247,242,234,.88)' }}>
+                  <Text style={{ fontFamily: TF.display, fontSize: 20, letterSpacing: 1, color: P.danger }}>{t('BEKOR QILINDI')}</Text>
+                </View>
+              </Animated.View>
+            )}
+          </Tap>
         </Animated.View>
 
-        {/* actions */}
-        {active && (
-          <Animated.View entering={FadeIn.delay(120).duration(260)} style={{ marginTop: 18, marginHorizontal: 22, flexDirection: 'row', gap: 10 }}>
-            <Press onPress={toCalendar} style={{ flex: 1 }}>
-              <View style={{ height: 52, borderRadius: R.xs, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: C.greenRing }}>
-                <Icon name="calendar-plus" size={16} color={C.greenPale} />
-                <Text style={{ fontFamily: F.sansBold, fontSize: 12, color: C.ink }}>{t('Kalendarga')}</Text>
+        {asking && active ? (
+          <CancelCard w={w} now={now} date={date} start={start} />
+        ) : active ? (<>
+          {live && (
+            <Tap onPress={() => router.push(`/shift/${tk.id}`)} label={t('Jonli smena')} style={{ borderRadius: 24, overflow: 'hidden', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Fill colors={G.premium} />
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.latte, alignItems: 'center', justifyContent: 'center' }}><Icon name="timer" size={18} color={P.ink} /></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.onDark }}>{phase === 'live' ? t('Smena boshlandi — jonli rejim') : t('Bugun smena — jonli rejim')}</Text>
+                <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.onDark2 }}>{t('Taymer, vazifalar va maosh hisoblagichi')}</Text>
               </View>
-            </Press>
-            <Press onPress={() => openMaps(d.place)} style={{ flex: 1 }}>
-              <View style={{ height: 52, borderRadius: R.xs, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.cream }}>
-                <Icon name="map-pin" size={16} color={C.ticketInk} />
-                <Text style={{ fontFamily: F.sansBold, fontSize: 12, color: C.ticketInk }}>{t('Yoʻnalish')}</Text>
-              </View>
-            </Press>
-          </Animated.View>
-        )}
-
-        {/* wage receipt link */}
-        {!!tk.bookingId && (
-          <Card onPress={toWage} accent={used ? 'green' : undefined} style={{ marginTop: 14, marginHorizontal: 22 }} pad={14}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(108,192,147,.12)' }}>
-                <Icon name="banknote" size={18} color={C.greenSoft} />
-              </View>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={{ fontFamily: F.sansMedium, fontSize: 14, color: C.ink }}>{t('Ish haqi varaqasi')}</Text>
-                <Text style={{ fontFamily: F.sans, fontSize: 12, color: C.muted }}>
-                  {cancelled ? t('Bu smena uchun ish haqi hisoblanmaydi.') : used ? t('Toʻlandi · bonus va xizmat haqi bilan') : t('Ish haqi, usta bonusi va 5% xizmat haqi')}
-                </Text>
-              </View>
-              {!cancelled && total !== undefined && (
-                <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: C.greenSoft }}>+{fmt(total)}</Text>
-              )}
-              <Icon name="chevron-right" size={16} color={C.dim} />
+              <Icon name="chevron-right" size={16} color={P.onDark2} />
+            </Tap>
+          )}
+          <View style={{ borderRadius: 24, backgroundColor: P.white, padding: 16, gap: 12, boxShadow: `0 1px 0 ${P.hairline}` }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <Text style={{ fontFamily: TF.displaySemi, fontSize: 15, color: P.ink }}>{t('Oʻzingiz bilan oling')}</Text>
+              <Text numberOfLines={2} style={{ flexShrink: 1, textAlign: 'right', fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.meta }}>{d.dress.charAt(0).toLowerCase() + d.dress.slice(1)}</Text>
             </View>
-          </Card>
-        )}
-
-        {active && (
-          <View style={{ marginTop: 14, marginHorizontal: 24, flexDirection: 'row', gap: 8 }}>
-            <View style={{ marginTop: 2 }}><Icon name="info" size={13} color={C.greenSoft} /></View>
-            <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, lineHeight: 18, color: SOFT }}>
-              {t('Darvozada chiptadagi kodni koʻrsating. Kechikmang — smena {time} da boshlanadi.', { time: tk.time || d.startTime })}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {bring.map(([ic, l]) => (
+                <View key={l} style={{ flex: 1, minHeight: 78, borderRadius: 18, backgroundColor: P.bone, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6, gap: 8 }}>
+                  <Icon name={ic} size={20} color={P.coffee} />
+                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, lineHeight: 15, color: P.ink, textAlign: 'center' }}>{l}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.ink2 }}>
+              {t('Darvozada chiptadagi kodni koʻrsating. Kechikmang — smena {time} da boshlanadi.', { time: start })}
             </Text>
           </View>
-        )}
-
-        {/* cancel / rebook */}
-        {active && !!tk.bookingId && (
-          <Press onPress={askCancel} disabled={cancel.isPending} style={{ marginTop: 26, alignSelf: 'center' }} hitSlop={8}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(224,122,110,.35)' }}>
-              <Icon name="x" size={14} color={C.redPale} />
-              <Text style={{ fontFamily: F.sansBold, fontSize: 11, letterSpacing: 1.3, color: C.redPale }}>
-                {cancel.isPending ? t('BEKOR QILINMOQDA…') : t('BRONNI BEKOR QILISH')}
-              </Text>
-            </View>
-          </Press>
-        )}
-        {cancelled && (
-          <View style={{ marginTop: 22, marginHorizontal: 22, gap: 12 }}>
-            <Btn kind="green" label={t('SMENANI QAYTA KOʻRISH')} iconRight="arrow-right" onPress={() => router.push(`/job/${d.id}`)} />
-            <Btn kind="ghost" label={t('BOSHQA ISH KUNLARI')} onPress={() => { useUI.getState().setCat(2); router.navigate('/catalog'); }} height={46} />
+        </>) : cancelled ? (
+          <View style={{ borderRadius: 24, backgroundColor: P.linen, padding: 16, flexDirection: 'row', gap: 12 }}>
+            <Icon name="check" size={18} color={P.coffee} />
+            <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 13, lineHeight: 19, color: P.ink2 }}>{t('Jarima yoʻq. Bu smena uchun ish haqi hisoblanmaydi.')}</Text>
           </View>
-        )}
-        {used && (
-          <View style={{ marginTop: 22, marginHorizontal: 22 }}>
-            <Btn kind="green" label={t('YANA ISH KUNI')} iconRight="arrow-right" onPress={() => { useUI.getState().setCat(2); router.navigate('/catalog'); }} />
+        ) : null}
+
+        {!asking && (
+          <View style={{ borderRadius: 24, backgroundColor: P.white, paddingHorizontal: 16, boxShadow: `0 1px 0 ${P.hairline}` }}>
+            {active && <LinkRow icon="calendar-plus" title={t('Kalendarga qoʻshish')} onPress={toCalendar} />}
+            {!!tk.bookingId && (
+              <LinkRow
+                icon="banknote" title={t('Ish haqi varaqasi')} line={active} onPress={toWage}
+                value={!cancelled && total !== undefined ? `+${fmt(total)}` : undefined}
+              />
+            )}
+            {used && <LinkRow icon="image" title={t('Kun xotirasi')} line onPress={() => router.push(`/recap/${tk.id}`)} />}
+            {cancelled && <LinkRow icon="rotate-ccw" title={t('Smenani qayta koʻrish')} line onPress={() => router.push(`/job/${d.id}`)} />}
           </View>
         )}
       </ScrollView>
+
+      <BottomBar>
+        {asking && active ? (
+          <Animated.View key="ask" entering={FadeIn.duration(160)} style={{ flexDirection: 'row', gap: 10 }}>
+            <Btn kind="outline" label={t('Qoldirish')} onPress={() => setAsking(false)} style={{ flex: 1, paddingHorizontal: 10 }} />
+            <Btn label={t('Ha, bekor qilish')} loading={cancel.isPending} onPress={() => cancel.mutate()} style={{ flex: 1.35, paddingHorizontal: 10 }} />
+          </Animated.View>
+        ) : active ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {!!tk.bookingId && <Btn kind="outline" label={t('Bekor qilish')} onPress={() => setAsking(true)} style={{ flex: 1, paddingHorizontal: 10 }} />}
+            <Btn label={t('Yoʻnalish')} icon="navigation" onPress={() => openMaps(d.place, d.city)} style={{ flex: 1.27, paddingHorizontal: 10 }} />
+          </View>
+        ) : (
+          <Btn label={cancelled ? t('Boshqa smenalar') : t('Yana bir ish kuni')} onPress={() => toCatalog(2)} />
+        )}
+      </BottomBar>
     </View>
+  );
+}
+
+/** Inline "are you sure". The API takes no fee and no penalty; the only cost is this shift's pay. */
+function CancelCard({ w, now, date, start }: { w: { start: Date; end: Date } | null; now: number; date: string; start: string }) {
+  const t = useT();
+  const before = !!w && phaseOf(w, now) === 'before';
+  const left = w ? split(+w.start - now) : null;
+  const k = before && w ? Math.max(0.45, Math.min(0.78, (+w.start - now) / (+w.end - now))) : 0;
+  const time = left ? [left.d ? t('{n} kun', { n: left.d }) : '', left.h ? t('{n} soat', { n: left.h }) : '', !left.d && left.m ? t('{n} daqiqa', { n: left.m }) : ''].filter(Boolean).join(' ') : '';
+  return (
+    <Animated.View entering={FadeInDown.duration(220)} style={{ borderRadius: 24, backgroundColor: P.white, padding: 18, gap: 12, boxShadow: '0 20px 34px -26px rgba(46,33,26,.6)' }}>
+      <Text style={{ fontFamily: TF.display, fontSize: 20, letterSpacing: -0.6, color: P.ink }}>{t('Bronni bekor qilasizmi?')}</Text>
+      {before && (
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 3 }}>
+            <View style={{ flex: k, height: 8, borderRadius: 4, backgroundColor: P.ink }} />
+            <View style={{ flex: 1 - k, height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: P.linen, flexDirection: 'row', gap: 5 }}>
+              {Array.from({ length: 24 }, (_, i) => <View key={i} style={{ width: 4, height: 16, marginTop: -4, backgroundColor: P.caramelB, transform: [{ rotate: '35deg' }] }} />)}
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <View style={{ flex: k, flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('hozir')}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: TF.mono, fontSize: 11, color: P.ink }}>{date.replace(/^[^,]*,\s*/, '')} {start}</Text>
+            </View>
+            <Text numberOfLines={1} style={{ flex: 1 - k, textAlign: 'right', fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('smena')}</Text>
+          </View>
+        </View>
+      )}
+      <View style={{ gap: 3 }}>
+        <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, lineHeight: 19, color: P.ink }}>
+          {before ? t('Bepul bekor qilish — smenagacha {time}.', { time }) : t('Smena vaqti allaqachon boshlangan.')}
+        </Text>
+        <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 19, color: P.ink2 }}>{t('Oʻrningiz boshqa odamga oʻtadi, bu smena uchun ish haqi hisoblanmaydi.')}</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
+function LinkRow({ icon, title, value, line, onPress }: { icon: IconName; title: string; value?: string; line?: boolean; onPress: () => void }) {
+  return (
+    <Tap onPress={onPress} label={title} scale={0.99} style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: line ? 1 : 0, borderTopColor: P.lineSoft }}>
+      <Icon name={icon} size={18} color={P.coffee} />
+      <Text style={{ flex: 1, fontFamily: TF.bodyMed, fontSize: 14, color: P.ink }}>{title}</Text>
+      {!!value && <Text style={{ fontFamily: TF.monoMed, fontSize: 13, color: P.ink }}>{value}</Text>}
+      <Icon name="chevron-right" size={16} color={P.faint} />
+    </Tap>
   );
 }

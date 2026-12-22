@@ -1,175 +1,183 @@
-import { Fragment } from 'react';
+import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Header, IconBtn, Pill, Section, Skeleton } from '@/components/kit';
+import { StatusBar } from 'expo-status-bar';
+import * as Haptics from 'expo-haptics';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
-import { PaperBg, WaxSeal } from '@/components/Paper';
-import { BAR_SPACE, BottomBar, Glow, MasterDisc, TONE, toneOf } from '@/components/social/bits';
-import { Btn, Status } from '@/components/ui';
-import { C, F, R } from '@/theme';
+import { BottomBar, Btn, Header, hours, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
+import { Coin, Quote, SegRing, StatTile } from '@/components/v3/premium/parts';
+import { profName, useDates, useMoney } from '@/components/v3/premium/helpers';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { shareText } from '@/lib/actions';
-import { fmt, mln } from '@/lib/format';
-import { useDoor } from '@/lib/queries';
+import { useDoor, useLetters, useSaveToggle } from '@/lib/queries';
 
-/** Usta sahifasi — the master behind door `id`: who they are, their word, what you'll do together. */
+const SEG = ['#D7B48C', '#2E211A', '#B98A62', '#E7CBA9', '#8A6143', '#E2D6C6'];
+const PALE = ['#EFE2D0', '#B3A294', '#E6D5C3', '#F2E7D9', '#D9C6B4', '#EEE6DA'];
+
+/** Usta — the person behind door `id`: who they are, their day, what they will ask you. */
 export default function Master() {
   const t = useT();
-  const ins = useSafeAreaInsets();
+  const Dt = useDates();
+  const money = useMoney();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const door = useDoor(id);
+  const letters = useLetters();
+  const [following, toggleFollow] = useSaveToggle(id);
+  const [seg, setSeg] = useState(-1);
   const d = door.data;
+  const back = () => (router.canGoBack() ? router.back() : router.navigate('/catalog'));
 
   if (!d) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <Header />
+      <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <StatusBar style="dark" />
+        <Header onBack={back} />
         {door.isLoading ? (
-          <View style={{ alignItems: 'center', paddingTop: 30, gap: 14 }}>
-            <Skeleton w={120} h={120} r={60} />
-            <Skeleton w="60%" h={26} />
-            <Skeleton w="40%" h={12} />
-            <View style={{ alignSelf: 'stretch', paddingHorizontal: 22, paddingTop: 20 }}><Skeleton h={140} r={4} /></View>
+          <View style={{ alignItems: 'center', paddingTop: 20, gap: 14, paddingHorizontal: 22 }}>
+            <Skeleton w={140} h={140} r={70} /><Skeleton w={200} h={30} /><Skeleton w={160} h={14} />
+            <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}><Skeleton h={70} r={20} style={{ flex: 1 }} /><Skeleton h={70} r={20} style={{ flex: 1 }} /><Skeleton h={70} r={20} style={{ flex: 1 }} /></View>
+            <Skeleton h={260} r={28} />
           </View>
         ) : (
-          <Status error={door.error ?? new Error('Topilmadi')} onRetry={() => door.refetch()} style={{ marginTop: 60 }} />
+          <Status error={door.error ?? new Error('Topilmadi')} onRetry={() => door.refetch()} style={{ flex: 1, justifyContent: 'center' }} />
         )}
       </View>
     );
   }
 
   const prem = d.type === 'premium';
-  const tone = toneOf(d.type);
-  const k = TONE[tone];
-  const doorRoute = prem ? `/exp/${d.id}` : `/job/${d.id}`;
-  const stats: [string, string][] = prem
-    ? [[fmt(d.letters), t('XAT KELDI')], [String(d.dates.length || 1), t('SANA')], ['1', t('KISHI QABUL QILINADI')]]
-    : [[`${d.free}/${d.total}`, t('BOʻSH OʻRIN')], [t('{n} soat', { n: d.hours }), t('SMENA')], ['+' + Math.round(d.amount / 1000) + 'K', t('SIZGA')]];
+  const sent = (letters.data ?? []).find((l) => l.door.id === d.id);
+  const share = () => shareText(t('BirKun · {m} — {title}', { m: d.master, title: d.title }), t('Havola nusxalandi'), d.master);
+  const follow = () => { Haptics.selectionAsync().catch(() => {}); toggleFollow(); };
+  const creds = (d.signSub || '').split('·').map((s) => s.trim()).filter(Boolean).slice(0, 4);
 
-  const share = () => shareText(
-    t('BirKun · {m} — {title}', { m: d.master, title: d.title }),
-    t('Havola nusxalandi'), d.master,
-  );
+  // the master's day on a 24h ring: each plan step lasts until the next one, the last one until the end time
+  const steps = d.plan.length ? d.plan : [{ t: d.startTime, n: d.title }];
+  const endH = hours(d.endTime);
+  const segs = steps.map((p, i) => {
+    const from = hours(p.t);
+    let to = i < steps.length - 1 ? hours(steps[i + 1].t) : endH;
+    if (to <= from) to += 24;
+    return { from, to, n: p.n, at: p.t, till: i < steps.length - 1 ? steps[i + 1].t : d.endTime };
+  });
+  const cur = seg >= 0 ? segs[Math.min(seg, segs.length - 1)] : undefined;
+  const dur = (h: number) => t('{n} soat', { n: String(Math.round(h * 10) / 10).replace('.', ',') });
+  const total = segs.reduce((a, s) => a + (s.to - s.from), 0);
+
+  const stats: [string, string, boolean][] = prem
+    ? [[money.fmt(d.letters), t('xat keldi'), false], [String(d.dates.length || 1), t('sana'), false], ['1', t('oʻrin'), true]]
+    : [[`${d.free}/${d.total}`, t('boʻsh oʻrin'), false], [t('{n} soat', { n: d.hours }), t('smena'), false], [money.mlnShort(d.amount), t('sizga'), true]];
+  const first = d.dates[0];
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: BAR_SPACE + ins.bottom }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); }} tintColor={C.amber} colors={[C.amber]} />}
-      >
-        <Glow tone={tone} top={0} size={420} />
-        <Header kicker={prem ? t('PREMIUM USTASI') : t('ISH KUNI USTASI')} kickerColor={k.main} right={<IconBtn icon="share" onPress={share} label={t('Ulashish')} />} />
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <Header onBack={back} right={
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <IconBtn icon="share" label={t('Ulashish')} onPress={share} />
+          <Tap onPress={follow} label={following ? t('Kuzatishni bekor qilish') : t('Ustani kuzatish')} role="switch" selected={following}
+            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: following ? P.ink : P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
+            <Icon name="bell" size={18} color={following ? P.latte : P.ink} />
+          </Tap>
+        </View>
+      }>
+        <Text style={{ textAlign: 'center', fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1.4, color: P.meta }}>{t('USTA PROFILI')}</Text>
+      </Header>
 
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 150 }} showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); letters.refetch(); }} tintColor={P.coffee} />}>
         {/* identity */}
-        <View style={{ alignItems: 'center', paddingTop: 18, paddingHorizontal: 28, gap: 10 }}>
-          <Animated.View entering={ZoomIn.duration(320)}>
-            <MasterDisc name={d.master} size={124} tone={tone} />
-            <View style={{ position: 'absolute', right: -2, bottom: 4, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg, borderWidth: 1, borderColor: k.ring }}>
-              <Icon name={d.icon} size={16} color={k.main} />
+        <View style={{ alignItems: 'center', paddingTop: 6 }}>
+          <Animated.View entering={ZoomIn.duration(320)} style={{ width: 140, height: 140, borderRadius: 70, borderWidth: 1.5, borderColor: P.latte, alignItems: 'center', justifyContent: 'center' }}>
+            <Coin name={d.master} size={118} />
+            <View accessible accessibilityRole="image" accessibilityLabel={t('Tekshirilgan usta')}
+              style={{ position: 'absolute', right: 4, bottom: 6, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: P.ink, borderWidth: 3, borderColor: P.bone }}>
+              <Icon name="shield-check" size={16} color={P.latte} />
             </View>
           </Animated.View>
-          <Text style={{ marginTop: 6, fontFamily: F.serif, fontSize: 32, lineHeight: 35, color: C.ink, textAlign: 'center' }}>{d.master}</Text>
-          <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 20, color: C.muted, textAlign: 'center' }}>{d.masterSub}</Text>
-          <Pill label={`${d.prof} · ${d.city}`} color={k.main} style={{ alignSelf: 'center', marginTop: 4 }} />
+          <Text style={{ marginTop: 16, fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 1.4, color: P.coffee }}>{`${profName(t, d.prof)} · ${d.city ? d.city.charAt(0) + d.city.slice(1).toLowerCase() : ''}`.toUpperCase()}</Text>
+          <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: TF.display, fontSize: 34, lineHeight: 38, letterSpacing: -1.2, color: P.ink }}>{d.master}</Text>
+          {!!d.masterSub && <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: TF.accent, fontSize: 19, lineHeight: 24, color: P.ink2 }}>{d.masterSub}</Text>}
         </View>
 
-        {/* signature */}
-        {!!d.sign && (
-          <View style={{ alignItems: 'center', marginTop: 22, gap: 2 }}>
-            <Text style={{ fontFamily: F.fellItalic, fontSize: 28, lineHeight: 34, color: k.soft, transform: [{ rotate: '-3deg' }] }}>{d.sign}</Text>
-            <View style={{ width: 150, height: 1, backgroundColor: k.ring }} />
-            {!!d.signSub && <Text style={{ marginTop: 4, fontFamily: F.mono, fontSize: 10, letterSpacing: 1.4, color: C.dim }}>{d.signSub}</Text>}
-          </View>
-        )}
-
-        {/* stats */}
-        <View style={{ marginTop: 24, marginHorizontal: 22, flexDirection: 'row', borderRadius: R.md, borderWidth: 1, borderColor: C.hair, backgroundColor: 'rgba(23,17,14,.7)' }}>
-          {stats.map(([v, label], i) => (
-            <Fragment key={label}>
-              {i > 0 && <View style={{ width: 1, marginVertical: 12, backgroundColor: C.line }} />}
-              <View style={{ flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 4, gap: 5 }}>
-                <Text numberOfLines={1} style={{ fontFamily: F.block, fontSize: 24, lineHeight: 26, color: k.main }}>{v}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: F.monoBold, fontSize: 8.5, letterSpacing: 0.9, color: C.dim, textAlign: 'center' }}>{label}</Text>
-              </View>
-            </Fragment>
-          ))}
+        <View style={{ marginTop: 20, flexDirection: 'row', gap: 8 }}>
+          {stats.map(([v, l, dark]) => <StatTile key={l} value={v} label={l} dark={dark} />)}
         </View>
-
-        {/* their word, on paper */}
-        {!!d.quote && (
-          <Animated.View entering={FadeInDown.delay(80).duration(320)} style={{ marginTop: 26, marginHorizontal: 22 }}>
-            <View style={{ paddingTop: 22, paddingBottom: 26, paddingHorizontal: 22, gap: 12, overflow: 'hidden', boxShadow: '0 20px 30px -16px rgba(0,0,0,.8)', transform: [{ rotate: '-0.6deg' }] }}>
-              <PaperBg />
-              <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.8, color: C.paperMuted }}>
-                {prem ? t('USTANING SAVOLI') : t('USTANING SOʻZI')}
-              </Text>
-              <Text style={{ fontFamily: F.fellItalic, fontSize: 21, lineHeight: 29, color: C.paperInk }}>{d.quote}</Text>
-              <Text style={{ fontFamily: F.mono, fontSize: 11, color: C.paperMuted }}>— {d.sign || d.masterShort}</Text>
-              {prem && (
-                <Text style={{ paddingRight: 50, fontFamily: F.sans, fontSize: 12, lineHeight: 18, color: C.paperMuted }}>
-                  {t('Xatingizda shu savolga javob bering — usta aynan shuni oʻqiydi.')}
-                </Text>
-              )}
-              <WaxSeal size={40} label={(d.sign || d.masterShort).replace(/[^A-Za-zА-Яа-я]/g, '').slice(0, 2).toUpperCase() || 'BK'} style={{ position: 'absolute', right: 16, bottom: 14 }} />
-            </View>
-          </Animated.View>
-        )}
-
-        {/* what you'll do together */}
-        {d.plan.length > 0 && (<>
-          <Section title={t('BIRGALIKDA NIMA QILASIZ')} style={{ marginTop: 30 }} />
-          <View style={{ paddingHorizontal: 22, paddingTop: 14 }}>
-            {d.plan.map((p, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 14, minHeight: 46 }}>
-                <View style={{ width: 28, alignItems: 'center' }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: k.ring, backgroundColor: k.faint }}>
-                    <Text style={{ fontFamily: prem ? F.roman : F.monoBold, fontSize: 11, color: k.main }}>{prem ? ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i] ?? i + 1 : i + 1}</Text>
-                  </View>
-                  {i < d.plan.length - 1 && <View style={{ flex: 1, width: 1, backgroundColor: k.ring, opacity: 0.6 }} />}
-                </View>
-                <View style={{ flex: 1, paddingBottom: 14, gap: 2 }}>
-                  <Text style={{ fontFamily: F.monoBold, fontSize: 11, color: k.main }}>{p.t}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 18, lineHeight: 22, color: C.ink }}>{p.n}</Text>
-                </View>
+        {creds.length > 0 && (
+          <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+            {creds.map((c) => (
+              <View key={c} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, borderWidth: 1, borderColor: P.line, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="check" size={12} color={P.coffee} />
+                <Text style={{ fontFamily: TF.bodyMed, fontSize: 12, color: P.ink2 }}>{c}</Text>
               </View>
             ))}
           </View>
-        </>)}
+        )}
 
-        {/* where & when */}
-        <Section title={t('QAYERDA VA QACHON')} style={{ marginTop: 18 }} />
-        <View style={{ marginTop: 12, marginHorizontal: 22, gap: 10 }}>
-          <Line icon="map-pin" color={k.main} text={d.place} />
-          <Line icon="calendar-plus" color={k.main} text={prem && d.dates.length > 1 ? t('{d} va yana {n} sana', { d: d.dateFull, n: d.dates.length - 1 }) : d.dateFull} />
-          <Line icon="hourglass" color={k.main} text={`${d.startTime} — ${d.endTime}`} />
+        {/* the master's day */}
+        <View style={{ marginTop: 22, borderRadius: 28, padding: 18, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <Text style={{ fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink }}>
+              {t('Ustaning')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('kuni')}</Text>
+            </Text>
+            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{d.startTime} — {d.endTime}</Text>
+          </View>
+          <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View accessible accessibilityRole="image" accessibilityLabel={`${t('24 soatlik kun')}: ${segs.map((s) => `${s.at} ${s.n}`).join(', ')}`}>
+              <SegRing size={136} stroke={14} track={P.lineSoft} segs={segs.map((s, i) => ({ from: s.from, to: s.to, color: seg < 0 || i === seg ? SEG[i % SEG.length] : PALE[i % PALE.length] }))}>
+                <Animated.View key={seg} entering={FadeIn.duration(200)} style={{ alignItems: 'center', paddingHorizontal: 18 }}>
+                  <Text style={{ fontFamily: TF.display, fontSize: 18, color: P.ink }}>{dur(cur ? cur.to - cur.from : total)}</Text>
+                  <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.meta }}>{cur ? `${cur.at}–${cur.till}` : `${d.startTime}–${d.endTime}`}</Text>
+                </Animated.View>
+              </SegRing>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {segs.map((s, i) => (
+                <Tap key={i} onPress={() => setSeg(i === seg ? -1 : i)} label={`${s.at} ${s.n}`} selected={i === seg} scale={0.99}
+                  style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: i === seg ? P.linen : 'transparent' }}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SEG[i % SEG.length] }} />
+                  <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{s.at}</Text>
+                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: i === seg ? TF.bodySemi : TF.body, fontSize: 12, lineHeight: 15, color: P.ink }}>{s.n}</Text>
+                </Tap>
+              ))}
+            </View>
+          </View>
+          <Text style={{ marginTop: 12, fontFamily: TF.body, fontSize: 13, lineHeight: 19, color: P.ink2 }}>
+            {t('Siz {from} dan {to} gacha usta yonidasiz — jami {d}.', { from: d.startTime, to: d.endTime, d: dur(total) })}
+          </Text>
         </View>
+
+        {/* reviews: none yet in the API, so say so honestly */}
+        <View style={{ marginTop: 22, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text style={{ fontFamily: TF.display, fontSize: 22, letterSpacing: -0.6, color: P.ink }}>{t('Shogirdlar aytadi')}</Text>
+        </View>
+        <View style={{ marginTop: 10, borderRadius: 24, padding: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: P.line, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Icon name="mail-open" size={20} color={P.coffee} />
+          <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 13, lineHeight: 19, color: P.ink2 }}>
+            {t('Sharhlar shu ustaning birinchi BirKun kunlaridan keyin chiqadi. Birinchisi sizniki boʻlishi mumkin.')}
+          </Text>
+        </View>
+
+        {!!d.quote && <Quote label={prem ? t('Usta sizga savol beradi') : t('Ustaning soʻzi')} quote={d.quote} style={{ marginTop: 22 }} />}
       </ScrollView>
 
-      <BottomBar>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text numberOfLines={1} style={{ fontFamily: F.block, fontSize: 22, lineHeight: 25, color: k.main }}>
-              {prem ? mln(d.amount) : `+${fmt(d.amount)} soʻm`}
-            </Text>
-            <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: 11, color: C.muted }}>{prem ? t('qabul qilinsangiz') : t('sizga · kun oxirida kartaga')}</Text>
-          </View>
-          <Btn kind={prem ? 'gold' : 'green'} label={t('ESHIKKA OʻTISH')} iconRight="arrow-right" onPress={() => router.push(doorRoute as never)} style={{ minWidth: 160 }} textStyle={{ letterSpacing: 1.4 }} />
+      <BottomBar style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ fontFamily: TF.display, fontSize: 20, letterSpacing: -0.5, color: P.ink }}>{first ? Dt.short(first) : Dt.label(d.dateLabel)}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>
+            {prem ? t('1 oʻrin · {n} xat', { n: money.fmt(d.letters) }) : t('{f}/{n} boʻsh oʻrin', { f: d.free, n: d.total })}
+          </Text>
         </View>
+        {prem ? (
+          sent
+            ? <Btn label={t('Xatni koʻrish')} showArrow onPress={() => router.push(`/sealed/${sent.id}`)} />
+            : <Btn label={t('Xat yozish')} showArrow onPress={() => router.push(`/letter/${d.id}`)} />
+        ) : (
+          <Btn label={t('Eshikka oʻtish')} showArrow onPress={() => router.push(`/job/${d.id}`)} />
+        )}
       </BottomBar>
-    </View>
-  );
-}
-
-function Line({ icon, text, color }: { icon: string; text: string; color: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(241,231,216,.05)' }}>
-        <Icon name={icon} size={15} color={color} />
-      </View>
-      <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, lineHeight: 19, color: C.ink }}>{text}</Text>
     </View>
   );
 }

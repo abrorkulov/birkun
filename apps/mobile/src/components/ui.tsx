@@ -12,6 +12,7 @@ import { Icon, type IconName } from './Icon';
 import { Linear } from './Gradients';
 import { DoorArt } from './DoorArt';
 import { C, F, R, T } from '@/theme';
+import { P, TF } from '@/theme/v3';
 import { useUI } from '@/store/ui';
 import { useT } from '@/i18n';
 
@@ -221,14 +222,13 @@ export function Toast() {
   if (!toast) return null;
   return (
     <Animated.View key={toast} entering={FadeInUp.duration(220)} exiting={FadeOut.duration(180)} pointerEvents="none" style={{
-      position: 'absolute', left: 16, right: 16, top: ins.top + 10, zIndex: 30, paddingVertical: 13, paddingHorizontal: 14,
-      flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.cream, borderRadius: R.md,
-      boxShadow: '0 14px 30px -10px rgba(0,0,0,.75)',
+      position: 'absolute', left: 16, right: 16, top: ins.top + 10, zIndex: 30, minHeight: 50, paddingVertical: 14, paddingHorizontal: 18,
+      flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: P.ink, borderRadius: 25,
+      boxShadow: '0 18px 34px -14px rgba(46,33,26,.6)',
     }}>
-      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(31,122,74,.12)', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="check" size={14} color={C.green} strokeWidth={2.4} />
-      </View>
-      <Text style={{ flex: 1, fontFamily: F.sansMedium, fontSize: 13, lineHeight: 18, color: C.ticketInk }}>{toast}</Text>
+      {/* neutral mark: the same toast carries errors, so no check mark */}
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: P.latte }} />
+      <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontFamily: TF.bodyMed, fontSize: 14, lineHeight: 19, color: P.onDark }}>{toast}</Text>
     </Animated.View>
   );
 }

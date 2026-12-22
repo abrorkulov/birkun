@@ -1,23 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Icon } from '@/components/Icon';
-import { IconBtn, Press } from '@/components/kit';
-import { tap } from '@/components/ui';
-import { C, F, R } from '@/theme';
+import { IconBtn, Tap, Title } from '@/components/v3';
+import { Cta, Keypad, Mono } from '@/components/v3/auth/kit';
+import { flushInterests } from '@/components/v3/auth/interests';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { K, queryClient } from '@/lib/queries';
 import { usePrefs, useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
 const RESEND = 60;
 
-/** Screen 07 · SMS code — design-ref/screens.html L57 */
+/** SMS code — artboard Kirish.dc.html, step 2. */
 export default function Sms() {
   const t = useT();
   const ins = useSafeAreaInsets();
@@ -27,6 +27,7 @@ export default function Sms() {
   const [code, setCode] = useState<string[]>([]);
   const [left, setLeft] = useState(RESEND);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [devCode, setDevCode] = useState(regDevCode);
   const busyRef = useRef(false);
@@ -57,15 +58,19 @@ export default function Sms() {
       queryClient.setQueryData(K.me, r.user);
       setReg({ regInvite: '' });
       setReg({ regDevCode: '' });
-      router.replace(r.isNew || !r.user.onboarded ? '/form' : '/home');
+      setDone(true);
+      const toForm = r.isNew || !r.user.onboarded;
+      // the anketa sends the picked interests with its own PATCH
+      if (!toForm) flushInterests();
+      router.replace(toForm ? '/form' : '/home');
     } catch (e) {
       put([]);
       setError(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      shake.value = withSequence(
+      shake.set(withSequence(
         withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }),
         withTiming(-6, { duration: 50 }), withTiming(6, { duration: 50 }), withTiming(0, { duration: 50 }),
-      );
+      ));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -86,7 +91,6 @@ export default function Sms() {
 
   const press = (k: string) => {
     if (!k || busyRef.current) return;
-    tap();
     if (k === '⌫') { setError(''); put(codeRef.current.slice(0, -1)); return; }
     typeDigits(k);
   };
@@ -110,7 +114,6 @@ export default function Sms() {
   }, []);
 
   const resend = async () => {
-    tap();
     setLeft(RESEND);
     setError('');
     try {
@@ -125,88 +128,64 @@ export default function Sms() {
 
   const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 
+  const change = () => (router.canGoBack() ? router.back() : router.replace('/reg'));
+  const full = code.length === 4;
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
-      <View style={{ paddingTop: 8, paddingHorizontal: 20, flexDirection: 'row' }}>
-        <IconBtn icon="arrow-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/reg'))} label={t('Orqaga')} />
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={change} />
+        <Mono>2 / 2</Mono>
       </View>
 
-      <View style={{ paddingTop: 22, paddingHorizontal: 28, gap: 10 }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 38, color: C.ink }}>{t('Toʻrt raqam')}</Text>
-        <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 22, color: C.muted }}>
-          {t('{p} raqamiga yubordik', { p: masked })}{'  '}
-          <Text onPress={() => { tap(); if (router.canGoBack()) router.back(); else router.replace('/reg'); }} style={{ color: C.amber, textDecorationLine: 'underline' }}>
-            {t('Raqamni oʻzgartirish')}
-          </Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 22, paddingBottom: 14 }} showsVerticalScrollIndicator={false}>
+        <Title a={t('Kodni')} i={t('kiriting')} />
+        <Text style={{ fontFamily: TF.body, fontSize: 15, lineHeight: 21, color: P.ink2, marginTop: 10 }}>
+          {t('{p} raqamiga SMS yubordik.', { p: masked })}{' '}
+          <Text accessibilityRole="link" onPress={change} style={{ fontFamily: TF.bodySemi, color: P.coffee, textDecorationLine: 'underline' }}>{t('Raqamni oʻzgartirish')}</Text>
         </Text>
-      </View>
 
-      <Animated.View style={[{ marginTop: 32, marginHorizontal: 28, flexDirection: 'row', gap: 10 }, shakeSt]}>
-        {[0, 1, 2, 3].map((i) => {
-          const filled = i < code.length;
-          const cur = i === code.length && !busy;
-          return (
+        <Animated.View accessible accessibilityLiveRegion="polite" accessibilityLabel={t('{n} / 4 raqam kiritildi', { n: code.length })} style={[{ marginTop: 26, flexDirection: 'row', gap: 10 }, shakeSt]}>
+          {[0, 1, 2, 3].map((i) => (
             <View key={i} style={{
-              flex: 1, height: 84, alignItems: 'center', justifyContent: 'center', borderRadius: R.sm,
-              backgroundColor: filled ? C.cream : C.surface2,
-              boxShadow: error ? `inset 0 0 0 1.5px ${C.redPale}` : cur ? `inset 0 0 0 1.5px ${C.amber}` : undefined,
+              flex: 1, height: 80, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: full ? P.ink : P.white,
+              boxShadow: error ? `inset 0 0 0 2px ${P.danger}` : !full && i === code.length ? `inset 0 0 0 2px ${P.coffee}` : `0 1px 0 ${P.hairline}`,
             }}>
-              <Text style={{ fontFamily: F.block, fontSize: 40, color: C.ticketInk }}>{code[i] ?? ''}</Text>
-              {cur && <View style={{ position: 'absolute', bottom: 18, width: 18, height: 2, backgroundColor: C.amber }} />}
-              <View style={{ position: 'absolute', left: -7, top: '50%', marginTop: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: C.bg }} />
-              <View style={{ position: 'absolute', right: -7, top: '50%', marginTop: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: C.bg }} />
+              <Text style={{ fontFamily: TF.displaySemi, fontSize: 34, color: full ? P.onDark : P.ink }}>{code[i] ?? ''}</Text>
             </View>
-          );
-        })}
-      </Animated.View>
+          ))}
+        </Animated.View>
 
-      <View style={{ marginTop: 18, marginHorizontal: 28, minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {busy ? (
-          <>
-            <ActivityIndicator size="small" color={C.amber} />
-            <Text style={{ fontFamily: F.mono, fontSize: 13, color: C.muted }}>{t('Tekshirilmoqda…')}</Text>
-          </>
-        ) : error ? (
-          <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name="info" size={14} color={C.redPale} />
-            <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: C.redPale }}>{error}</Text>
-          </Animated.View>
-        ) : left > 0 ? (
-          <Text style={{ fontFamily: F.mono, fontSize: 13, color: C.dim }}>{t('Kodni qayta yuborish')} · {mm}</Text>
-        ) : (
-          <Pressable hitSlop={10} onPress={resend}>
-            <Text style={{ fontFamily: F.mono, fontSize: 13, color: C.amber, textDecorationLine: 'underline' }}>{t('Kodni qayta yuborish')}</Text>
-          </Pressable>
+        <View style={{ marginTop: 6, minHeight: 40, justifyContent: 'center' }}>
+          {done ? <Hint color={P.coffee}>{t('Tasdiqlandi — xush kelibsiz!')}</Hint>
+            : busy ? <Hint>{t('Tekshirilmoqda…')}</Hint>
+              : error ? <Hint color={P.danger}>{error}</Hint>
+                : left > 0 ? <Hint>{t('Qayta yuborish')} · {mm}</Hint> : null}
+          {left <= 0 && !busy && !done && (
+            <Tap role="link" onPress={resend} label={t('Kodni qayta yuborish')} style={{ alignSelf: 'flex-start', paddingVertical: 10 }}>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.coffee, textDecorationLine: 'underline' }}>{t('Kodni qayta yuborish')}</Text>
+            </Tap>
+          )}
+        </View>
+
+        {!!devCode && !busy && !done && (
+          <Tap onPress={() => typeDigits(devCode, [])} label={t('Test kodi: {c}', { c: devCode })}
+            style={{ alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 18, backgroundColor: P.linen }}>
+            <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.walnut }}>{t('Test kodi: {c}', { c: devCode })} · {t('qoʻyish')}</Text>
+          </Tap>
         )}
-      </View>
-      {!!error && left <= 0 && !busy && (
-        <Pressable hitSlop={10} onPress={resend} style={{ marginTop: 10, marginHorizontal: 28 }}>
-          <Text style={{ fontFamily: F.mono, fontSize: 13, color: C.amber, textDecorationLine: 'underline' }}>{t('Kodni qayta yuborish')}</Text>
-        </Pressable>
-      )}
+      </ScrollView>
 
-      {!!devCode && (
-        <Press onPress={() => typeDigits(devCode, [])} scale={0.96} accessibilityLabel={t('Test kodi: {c}', { c: devCode })}
-          style={{ marginTop: 18, marginHorizontal: 28, alignSelf: 'flex-start', height: 34, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 17, borderWidth: 1, borderColor: C.amberRing, backgroundColor: 'rgba(228,182,115,.06)' }}>
-          <Icon name="zap" size={13} color={C.amber} />
-          <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.amberSoft }}>{t('Test kodi: {c}', { c: devCode })} · {t('qoʻyish')}</Text>
-        </Press>
-      )}
-
-      <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(28, ins.bottom + 8), flexDirection: 'row', flexWrap: 'wrap', rowGap: 4, opacity: busy ? 0.4 : 1 }}>
-        {KEYS.map((k, i) => (
-          <View key={i} style={{ width: '33.333%', paddingHorizontal: 2 }}>
-            <Pressable
-              disabled={!k || busy}
-              onPress={() => press(k)}
-              accessibilityLabel={k === '⌫' ? t('Oʻchirish') : k || undefined}
-              style={({ pressed }) => ({ height: 58, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(228,182,115,.12)' : 'transparent' })}
-            >
-              {k === '⌫' ? <Icon name="arrow-left" size={22} color={C.ink} /> : <Text style={{ fontFamily: F.serif, fontSize: 28, color: C.ink }}>{k}</Text>}
-            </Pressable>
-          </View>
-        ))}
+      <View style={{ paddingHorizontal: 22, paddingBottom: Math.max(ins.bottom, 12) + 22 }}>
+        <Keypad onKey={press} disabled={busy || done} style={{ marginBottom: 18 }} />
+        <Cta label={t('Tasdiqlash')} loading={busy} ready={full} arrow={false}
+          onPress={() => (codeRef.current.length === 4 ? verify(codeRef.current.join('')) : setError(t('Toʻrt raqamni toʻliq kiriting')))} />
       </View>
     </View>
   );
+}
+
+function Hint({ children, color = P.meta }: { children: ReactNode; color?: string }) {
+  return <Text accessibilityLiveRegion="polite" style={{ fontFamily: TF.bodySemi, fontSize: 14, lineHeight: 19, color }}>{children}</Text>;
 }

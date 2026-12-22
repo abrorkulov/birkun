@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { Card, Header, IconBtn, Section, Skeleton } from '@/components/kit';
-import { Btn, Status, tap } from '@/components/ui';
-import { KB_BEHAVIOR, PaperSheet, PLABEL, useRefresh } from '@/components/profile/shared';
-import { C, F, R } from '@/theme';
+import { KB_BEHAVIOR } from '@/components/profile/shared';
+import { Header, Skeleton, Status, Tap, Title } from '@/components/v3';
+import { Crumb, DashLine, Fill, PAD, useRefresh } from '@/components/v3/profile/kit';
+import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { shareText } from '@/lib/actions';
@@ -20,7 +21,10 @@ import { useUI } from '@/store/ui';
 const ownCode = (name: string) =>
   'DOST-' + ((name.trim().split(/\s+/)[0] || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8) || 'AZO');
 
-/** Screen 50 · Promo va taklif kodi — design-ref/screens.html L397 */
+/** The welcome promo that the API seeds for new members. */
+const WELCOME = 'YANGI-AZO';
+
+/** Doʻstlar — own invite code, promo code entry and the active codes. */
 export default function Promocode() {
   const t = useT();
   const ins = useSafeAreaInsets();
@@ -33,19 +37,19 @@ export default function Promocode() {
   const remove = useAct(api.promos.remove, [K.me, ['quote']]);
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
   const u = me.data;
 
   const active = [
-    ...(u?.promo ? [{ code: u.promo.code, sub: t('Keyingi Premium toʻloviga −{v}%', { v: u.promo.value }), icon: 'badge-percent' }] : []),
-    ...(u?.inviteCode && u.inviteCode !== u.promo?.code ? [{ code: u.inviteCode, sub: t('Taklif kodi · yopiq eshiklar ochiq'), icon: 'door-open' }] : []),
+    ...(u?.promo ? [{ code: u.promo.code, sub: t('Keyingi Premium toʻloviga −{v}%', { v: u.promo.value }) }] : []),
+    ...(u?.inviteCode && u.inviteCode !== u.promo?.code ? [{ code: u.inviteCode, sub: t('Taklif kodi · yopiq eshiklar ochiq') }] : []),
   ];
   const mine = u?.ownCode || ownCode(u?.name ?? '');
 
-  const onApply = () => {
-    const c = code.trim().toUpperCase();
+  const onApply = (raw = code) => {
+    const c = raw.trim().toUpperCase();
     if (apply.isPending) return;
     if (c.length < 3) { setErr(t('Kodni toʻliq kiriting')); return; }
-    tap();
     setErr('');
     apply.mutate(c, {
       onSuccess: (r) => {
@@ -55,7 +59,7 @@ export default function Promocode() {
           ? t('{code}: keyingi toʻlovga −{v}%', { code: c, v: r.value })
           : t('Taklif kodi qabul qilindi — yopiq eshiklar ochildi'));
       },
-      onError: (e) => setErr(t(e instanceof Error ? e.message : 'Xatolik yuz berdi')),
+      onError: (e) => { setCode(c); setErr(t(e instanceof Error ? e.message : 'Xatolik yuz berdi')); },
     });
   };
 
@@ -68,9 +72,10 @@ export default function Promocode() {
   });
 
   const copy = async () => {
-    tap();
     await Clipboard.setStringAsync(mine).catch(() => {});
     say(t('Kod nusxalandi'));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2200);
   };
   const share = () => shareText(
     t('BirKun — yopiq klubga taklif. Kirishda shu kodni yozing: {code}', { code: mine }),
@@ -78,84 +83,102 @@ export default function Promocode() {
     'BirKun',
   );
 
+  const status = err ? { s: err, c: '#A4512C' } : active.length ? { s: t('Qoʻllandi'), c: P.coffee } : { s: t('Bitta kod · bitta buyurtma'), c: P.meta };
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <Header><Crumb top={t('Taklif va promo')} title={t('Doʻstlar')} /></Header>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
-        <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: 40 + ins.bottom, gap: 16 }}
-          keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Header title={t('Promo va taklif kodi')}
-            sub={t('Chegirma kodi keyingi Premium toʻloviga qoʻllanadi. Taklif kodi yopiq eshiklarni ochadi.')} />
+        <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: 40 + ins.bottom }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Title a={t('Birga —')} i={t('arzonroq')} size={32} style={{ marginTop: 16, marginHorizontal: PAD }} />
+          <Text style={{ marginTop: 8, marginHorizontal: PAD, fontFamily: TF.body, fontSize: 14, lineHeight: 20, color: P.ink2 }}>
+            {t('Kod doʻstingizga yopiq eshiklarni ochadi, promo esa keyingi Premium kunni arzonlashtiradi.')}
+          </Text>
 
           {!u ? (
-            me.error ? <Status error={me.error} onRetry={() => me.refetch()} /> : (
-              <View style={{ paddingHorizontal: 22, gap: 16 }}><Skeleton h={170} r={R.xs} /><Skeleton h={90} r={R.md} /></View>
+            me.error ? <Status error={me.error} onRetry={() => me.refetch()} style={{ marginTop: 40 }} /> : (
+              <View style={{ paddingHorizontal: PAD, marginTop: 16, gap: 16 }}><Skeleton h={214} r={28} /><Skeleton h={50} r={18} /><Skeleton h={64} r={22} /></View>
             )
           ) : (<>
-            {/* code entry */}
-            <Animated.View entering={FadeInDown.duration(260)} style={{ marginHorizontal: 22 }}>
-              <PaperSheet style={{ gap: 14 }}>
-                <Text style={PLABEL}>{t('KODNI KIRITING')}</Text>
+            {/* own invite code */}
+            <Animated.View entering={FadeInDown.duration(280)} style={{ marginTop: 16, marginHorizontal: PAD, borderRadius: 28, overflow: 'hidden', padding: 18, boxShadow: '0 22px 34px -22px rgba(46,33,26,.7)' }}>
+              <Fill colors={G.premium} />
+              <View pointerEvents="none" style={{ position: 'absolute', right: -56, top: -56, width: 210, height: 210, borderRadius: 105, borderWidth: 26, borderColor: 'rgba(231,203,169,.07)' }} />
+              <Text style={{ fontFamily: TF.mono, fontSize: 11, letterSpacing: 1.3, color: P.caramelB, textTransform: 'uppercase' }}>{t('Taklif kodingiz')}</Text>
+              <View style={{ marginTop: 10, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(231,203,169,.45)', padding: 7, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit selectable style={{ flex: 1, fontFamily: TF.monoMed, fontSize: mine.length > 11 ? Math.max(12, Math.floor(170 / mine.length)) : 21, letterSpacing: mine.length > 11 ? 0.3 : 0.8, color: P.onDark }}>{mine}</Text>
+                <Tap onPress={copy} label={t('Nusxalash')} style={{ height: 44, borderRadius: 16, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: copied ? P.bone : P.latte }}>
+                  <Icon name={copied ? 'check' : 'copy'} size={15} color={P.ink} />
+                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{copied ? t('Nusxalandi') : t('Nusxalash')}</Text>
+                </Tap>
+              </View>
+              <DashLine color="rgba(231,203,169,.28)" style={{ marginVertical: 14 }} />
+              <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 19, color: P.onDark2 }}>
+                {t('Doʻstingiz shu kod bilan kirsa, ikkalangizning keyingi xatingizga ustuvorlik muhri qoʻyiladi.')}
+              </Text>
+              <Tap onPress={share} label={t('Doʻstga yuborish')} style={{ marginTop: 14, height: 48, borderRadius: 24, backgroundColor: P.onDark, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
+                <Icon name="share" size={16} color={P.ink} />
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{t('Doʻstga yuborish')}</Text>
+              </Tap>
+            </Animated.View>
+
+            {/* promo code entry */}
+            <View style={{ marginTop: 24, marginBottom: 10, marginHorizontal: PAD, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 14 }}>
+              <Text accessibilityRole="header" style={{ fontFamily: TF.displaySemi, fontSize: 19, letterSpacing: -0.4, color: P.ink }}>{t('Promo kod')}</Text>
+              <Text accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'right', fontFamily: TF.body, fontSize: 13, color: status.c }}>{status.s}</Text>
+            </View>
+            <View style={{ marginHorizontal: PAD, flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1, height: 50, borderRadius: 18, backgroundColor: P.white, borderWidth: 1.5, borderColor: err ? '#A4512C' : P.white, paddingLeft: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Icon name="ticket" size={17} color={P.coffee} />
                 <TextInput
                   value={code}
                   onChangeText={(s) => { setCode(s.toUpperCase().replace(/\s/g, '')); if (err) setErr(''); }}
-                  placeholder="YANGI-AZO"
-                  placeholderTextColor="rgba(43,32,22,.3)"
+                  placeholder={t('Kodni kiriting')}
+                  placeholderTextColor="#9C8775"
+                  accessibilityLabel={t('Promo kod')}
                   autoCapitalize="characters"
                   autoCorrect={false}
                   returnKeyType="done"
-                  onSubmitEditing={onApply}
+                  onSubmitEditing={() => onApply()}
                   maxLength={32}
-                  style={{
-                    height: 46, padding: 0, fontFamily: F.monoBold, fontSize: 22, letterSpacing: 2.2, color: C.paperInk,
-                    borderBottomWidth: 1.5, borderBottomColor: err ? C.red : C.paperLine,
-                    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
-                  }}
+                  style={{ flex: 1, minWidth: 0, height: 47, padding: 0, paddingRight: 10, fontFamily: TF.monoMed, fontSize: 16, color: P.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null) }}
                 />
-                {!!err && (
-                  <Animated.View entering={FadeIn.duration(160)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4 }}>
-                    <Icon name="info" size={13} color={C.red} />
-                    <Text style={{ flex: 1, fontFamily: F.sansMedium, fontSize: 12, color: C.red }}>{err}</Text>
-                  </Animated.View>
-                )}
-                <Btn kind="dark" label={t('QOʻLLASH')} onPress={onApply} loading={apply.isPending} disabled={!code.trim()} height={48} />
-              </PaperSheet>
-            </Animated.View>
+              </View>
+              <Tap onPress={() => onApply()} label={t('Qoʻllash')} disabled={apply.isPending} style={{ height: 50, minWidth: 92, borderRadius: 18, paddingHorizontal: 16, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
+                {apply.isPending ? <ActivityIndicator color={P.onDark} /> : <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.onDark }}>{t('Qoʻllash')}</Text>}
+              </Tap>
+            </View>
 
-            {/* active codes */}
-            <Section title={t('FAOL KODLAR')} style={{ paddingTop: 6 }} />
-            {active.length === 0 ? (
-              <Text style={{ paddingHorizontal: 22, fontFamily: F.serifItalic, fontSize: 16, lineHeight: 22, color: C.dim }}>
-                {t('Hozircha faol kod yoʻq. Yuqorida kiriting.')}
-              </Text>
-            ) : active.map((p) => (
-              <Animated.View key={p.code} entering={FadeInDown.duration(240)} style={{ marginHorizontal: 22 }}>
-                <Card accent="green" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(108,192,147,.1)' }}>
-                    <Icon name={p.icon} size={19} color={C.greenSoft} />
-                  </View>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={{ fontFamily: F.monoBold, fontSize: 15, letterSpacing: 1, color: C.greenSoft }}>{p.code}</Text>
-                    <Text style={{ fontFamily: F.sans, fontSize: 12, color: '#cbbba6' }}>{p.sub}</Text>
-                  </View>
-                  <IconBtn icon="x" size={34} label={t('Olib tashlash')} onPress={() => onRemove(p.code)} />
-                </Card>
+            {active.map((p) => (
+              <Animated.View key={p.code} entering={FadeIn.duration(220)} style={{ marginTop: 10, marginHorizontal: PAD, borderRadius: 22, backgroundColor: P.white, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: `inset 0 0 0 1.5px ${P.coffee}` }}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={17} color={P.latte} /></View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: TF.monoMed, fontSize: 14, letterSpacing: 0.4, color: P.ink }}>{p.code}</Text>
+                  <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.ink2 }}>{p.sub}</Text>
+                </View>
+                <Tap onPress={() => onRemove(p.code)} label={t('Olib tashlash')} style={{ height: 44, borderRadius: 16, paddingHorizontal: 12, backgroundColor: P.linen, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{t('Olib tashlash')}</Text>
+                </Tap>
               </Animated.View>
             ))}
 
-            {/* own invite code */}
-            <Section title={t('MENING TAKLIF KODIM')} style={{ paddingTop: 10 }} />
-            <View style={{ marginHorizontal: 22 }}>
-              <Card accent="amber" style={{ gap: 14 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Text style={{ flex: 1, fontFamily: F.monoBold, fontSize: 20, letterSpacing: 1.6, color: C.amber }}>{mine}</Text>
-                  <IconBtn icon="copy" color={C.amber} label={t('Nusxalash')} onPress={copy} />
+            {!u.promo && (
+              <View style={{ marginTop: 10, marginHorizontal: PAD, borderRadius: 22, overflow: 'hidden', padding: 10, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Fill colors={G.job} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={{ fontFamily: TF.monoMed, fontSize: 14, letterSpacing: 0.6, color: P.ink }}>{WELCOME}</Text>
+                  <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.walnut }}>{t('Yangi aʼzolarga · premium kunga −5%')}</Text>
                 </View>
-                <Text style={{ fontFamily: F.sans, fontSize: 12.5, lineHeight: 18.5, color: C.muted }}>
-                  {t('Doʻstingiz shu kod bilan kirsa, ikkalangizning keyingi xatingizga ustuvorlik muhri qoʻyiladi.')}
-                </Text>
-                <Btn kind="outline" icon="share" label={t('DOʻSTGA YUBORISH')} height={46} onPress={share} />
-              </Card>
-            </View>
+                <Tap onPress={() => onApply(WELCOME)} label={t('Ishlatish')} disabled={apply.isPending} style={{ height: 44, borderRadius: 16, paddingHorizontal: 16, backgroundColor: P.bone, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{t('Ishlatish')}</Text>
+                </Tap>
+              </View>
+            )}
+
+            <Text style={{ marginTop: 14, marginHorizontal: PAD + 2, fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.meta }}>
+              {t('Chegirma kodi keyingi Premium toʻloviga qoʻllanadi. Taklif kodi yopiq eshiklarni ochadi.')}
+            </Text>
           </>)}
         </ScrollView>
       </KeyboardAvoidingView>

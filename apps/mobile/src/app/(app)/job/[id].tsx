@@ -1,47 +1,43 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Clock, Shirt } from 'lucide-react-native';
-import { Linear } from '@/components/Gradients';
-import { Icon } from '@/components/Icon';
-import { Card, IconBtn, Pill, Press, Section, Skeleton } from '@/components/kit';
-import { BAR_SPACE, BottomBar, MasterDisc, untilLabel } from '@/components/social/bits';
-import { Dashed } from '@/components/Ticket';
-import { Btn, PhotoSlot, Status } from '@/components/ui';
-import { C, F, R } from '@/theme';
+import { Icon, type IconName } from '@/components/Icon';
+import { untilLabel } from '@/components/social/bits';
+import { BottomBar, Btn, DayRing, Header, hours, IconBtn, Pill, Skeleton, Status, Tap, FitText } from '@/components/v3';
+import { bigWord, hoursText, shiftWindow, smallWord, toCatalog, useNow } from '@/components/v3/work/helpers';
+import { Fill, PlanTrack } from '@/components/v3/work/parts';
+import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { openMaps, shareText } from '@/lib/actions';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/format';
+import { fmt, initials } from '@/lib/format';
 import { K, useDoor, useSaveToggle, useTickets } from '@/lib/queries';
 import { useUI } from '@/store/ui';
 
-const HERO = 300;
+// same numbers the API puts on the receipt (commerce.ts: JOB_BONUS, SERVICE_FEE)
+const BONUS = 40_000;
+const payout = (wage: number) => wage + BONUS - Math.round((wage + BONUS) * 0.05);
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/catalog'));
 
-/** Screen · Ish kuni eshigi — design-ref/screens.html L122 */
-export default function Job() {
+/** Ish kuni — one paid working day: what it is, what it pays, seats left, the day on a 24h line, and booking. */
+export default function JobDay() {
   const t = useT();
   const ins = useSafeAreaInsets();
+  const qc = useQueryClient();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const say = useUI((s) => s.say);
   const confirm = useUI((s) => s.confirm);
-  const qc = useQueryClient();
+  const now = useNow();
   const door = useDoor(id);
   const tickets = useTickets();
   const [saved, toggleSave] = useSaveToggle(id);
   const [err, setErr] = useState('');
   const d = door.data;
-
-  // a premium id opened on the job route: send it to the right screen
-  useEffect(() => { if (d && d.type === 'premium') router.replace(`/exp/${d.id}`); }, [d]);
-
-  const mine = useMemo(
-    () => (tickets.data ?? []).find((x) => x.doorId === id && x.kind === 'job' && x.status !== 'cancelled'),
-    [tickets.data, id],
-  );
+  const mine = tickets.data?.find((x) => x.doorId === id && x.kind === 'job' && x.status !== 'cancelled');
 
   const book = useMutation({
     mutationFn: () => api.bookings.book(id),
@@ -52,8 +48,7 @@ export default function Job() {
     },
     onError: (e) => {
       const m = t(e instanceof Error ? e.message : 'Xatolik yuz berdi');
-      setErr(m);
-      say(m);
+      setErr(m); say(m);
       qc.invalidateQueries({ queryKey: K.door(id) });
       qc.invalidateQueries({ queryKey: K.tickets });
     },
@@ -61,238 +56,165 @@ export default function Job() {
 
   if (!d) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        {door.isLoading ? <JobSkeleton /> : (<>
-          <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 20 }}>
-            <IconBtn icon="arrow-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/catalog'))} label={t('Orqaga')} />
+      <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <StatusBar style="dark" />
+        <Header onBack={goBack} />
+        {door.isLoading ? (
+          <View style={{ paddingHorizontal: 22, paddingTop: 16, gap: 12 }}>
+            <Skeleton h={300} r={34} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Skeleton h={134} r={24} style={{ flex: 1 }} />
+              <Skeleton h={134} r={24} style={{ flex: 1 }} />
+            </View>
+            <Skeleton h={150} r={24} />
           </View>
-          <Status error={door.error ?? new Error('Eshik topilmadi')} onRetry={() => door.refetch()} style={{ marginTop: 60 }} />
-        </>)}
+        ) : <Status error={door.error ?? new Error('Eshik topilmadi')} onRetry={() => door.refetch()} style={{ marginTop: 60 }} />}
       </View>
     );
   }
+  if (d.type === 'premium') return <Redirect href={`/exp/${id}`} />;
 
-  const full = d.free <= 0;
-  const closed = !d.active;
-  const taken = Math.max(0, d.total - d.free);
   const until = untilLabel(t, d.dateLabel, d.startTime);
-
+  const full = d.free <= 0;
+  const win = shiftWindow(d);
+  // the API refuses a booking once the shift has begun, so say so instead of offering a dead button
+  const started = !!win && now >= win.start.getTime();
+  const closed = !d.active || started;
+  const taken = Math.max(0, d.total - d.free);
+  const ask = () => confirm({
+    title: t('Smenaga yozilasizmi?'),
+    body: t('{date}, {time} · {place}. Kela olmasangiz, chiptadan bronni bekor qiling — oʻrin boshqaga oʻtadi.', { date: d.dateFull, time: d.startTime, place: d.place }),
+    ok: t('Yozilish'), cancel: t('Yopish'),
+    onOk: () => { setErr(''); book.mutate(); },
+  });
   const share = () => shareText(
-    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\n+{pay} soʻm', {
-      title: d.title, date: d.dateFull, time: `${d.startTime}–${d.endTime}`, place: d.place, pay: fmt(d.amount),
-    }),
+    t('BirKun · Ish kuni: {title}\n{date} · {time}\n{place}\n+{pay} soʻm', { title: d.title, date: d.dateFull, time: d.startTime, place: d.place, pay: fmt(d.amount) }),
     t('Havola nusxalandi'), d.title,
   );
-
-  const onBook = () => {
-    setErr('');
-    if (mine) { router.push(`/jticket/${mine.id}`); return; }
-    if (full || closed || book.isPending) return;
-    confirm({
-      title: t('Smenaga yozilasizmi?'),
-      body: t('{date}, {time} · {place}. Kela olmasangiz, chiptadan bronni bekor qiling — oʻrin boshqaga oʻtadi.', {
-        date: d.dateFull, time: d.startTime, place: d.place,
-      }),
-      ok: t('YOZILISH'),
-      onOk: () => book.mutate(),
-    });
-  };
-
-  const ctaLabel = mine ? t('CHIPTANI KOʻRISH') : closed ? t('Eshik yopilgan') : full ? t('Oʻrin qolmadi') : t('YOZILISH');
-  const stats: [string, string, string][] = [
-    ['+' + Math.round(d.amount / 1000) + 'K', t('SIZGA'), C.green],
-    [`${d.free} / ${d.total}`, t('BOʻSH OʻRIN'), full ? C.red : C.ticketInk],
-    [t('{n} soat', { n: d.hours }), t('SMENA'), C.ticketInk],
+  const facts: { icon: IconName; k: string; v: string; onPress?: () => void }[] = [
+    { icon: 'calendar', k: t('Sana'), v: `${d.dateFull} · ${d.startTime}–${d.endTime}` },
+    { icon: 'map-pin', k: t('Joy · xaritada ochish'), v: d.place, onPress: () => openMaps(d.place, d.city) },
+    { icon: 'shirt', k: t('Kiyim'), v: d.dress },
   ];
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/catalog'));
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <Header onBack={goBack} right={<>
+        {!!until && <Pill label={until} tone="ink" style={{ paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'center' }} />}
+        <IconBtn icon="share" onPress={share} label={t('Ulashish')} />
+        <IconBtn icon="bookmark" tone={saved ? 'dark' : 'light'} onPress={toggleSave} label={saved ? t('Saqlangandan olish') : t('Saqlash')} />
+      </>} />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: BAR_SPACE + ins.bottom }}
+        contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 16, paddingBottom: 130 + ins.bottom, gap: 12 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); tickets.refetch(); }} tintColor={C.amber} colors={[C.amber]} />}
+        refreshControl={<RefreshControl refreshing={door.isRefetching} onRefresh={() => { door.refetch(); tickets.refetch(); }} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        {/* hero artwork */}
-        <View style={{ height: HERO + ins.top, paddingTop: ins.top }}>
-          <View style={{ flex: 1, marginHorizontal: 14, marginTop: 6, borderRadius: R.md, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(108,192,147,.35)' }}>
-            <PhotoSlot uri={d.imageUrl} label={d.photoLabel} door={d} showLabel inset={0} />
-            <Linear stops={[['rgba(15,11,9,.55)', 0], ['rgba(15,11,9,0)', 0.28], ['rgba(15,11,9,0)', 0.6], ['rgba(15,11,9,.92)', 1]]} />
-            <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
-              <IconBtn icon="arrow-left" onPress={back} label={t('Orqaga')} />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <IconBtn icon="share" onPress={share} label={t('Ulashish')} />
-                <IconBtn icon="bookmark" onPress={toggleSave} active={saved} label={t('Saqlash')} />
-              </View>
-            </View>
+        {/* hero */}
+        <Animated.View entering={FadeInDown.duration(280)} style={{ height: 300, borderRadius: 34, overflow: 'hidden' }}>
+          <Fill colors={G.job} />
+          <View style={{ position: 'absolute', left: -50, bottom: -70, width: 270, height: 270, borderRadius: 135, overflow: 'hidden', opacity: 0.7 }}>
+            <Fill colors={['#F7E7D2', P.caramelB]} />
           </View>
-        </View>
-
-        {/* title */}
-        <Animated.View entering={FadeInDown.duration(260)} style={{ paddingTop: 16, paddingHorizontal: 22, gap: 8 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingBottom: 4 }}>
-            <Pill label={t('ISH KUNI')} color={C.onGreen} bg={C.green} />
-            {!!until && <Pill label={until.toUpperCase()} color={C.greenSoft} />}
-            {!!mine && <Pill label={t('SIZ YOZILGANSIZ')} color={C.onAmber} bg={C.amber} />}
+          <View style={{ position: 'absolute', left: 22, top: 22, right: 124 }}>
+            <Pill label={`${t('ISH KUNI')} · ${d.prof}`} style={{ backgroundColor: 'rgba(46,33,26,.12)', alignSelf: 'flex-start', flexShrink: 1 }} />
           </View>
-          <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2, color: C.greenSoft }}>{d.prof} · {d.city}</Text>
-          <Text style={{ fontFamily: F.serif, fontSize: 31, lineHeight: 34, color: C.ink }}>{d.title}</Text>
+          <View style={{ position: 'absolute', right: 22, top: 20 }}>
+            <DayRing size={96} stroke={8} from={hours(d.startTime)} to={hours(d.startTime) + d.hours} color={P.ink} track="rgba(46,33,26,.13)">
+              <Text style={{ fontFamily: TF.display, fontSize: 19, letterSpacing: -0.5, color: P.ink }}>{t('{n} soat', { n: hoursText(d.hours) })}</Text>
+              <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.ink }}>{d.startTime}–{d.endTime}</Text>
+            </DayRing>
+          </View>
+          <View style={{ position: 'absolute', left: 22, right: 22, bottom: 20 }}>
+            <FitText accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 60, lineHeight: 64, letterSpacing: -2.8, color: P.ink }}>{bigWord(d)}</FitText>
+            <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 24, lineHeight: 27, color: P.walnut }}>{smallWord(d)}</Text>
+            <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: TF.body, fontSize: 13, color: P.walnut }}>{d.dateLabel} · {d.place}</Text>
+          </View>
         </Animated.View>
 
-        {/* master → /master/:id */}
-        <Press onPress={() => router.push(`/master/${d.id}`)} style={{ marginTop: 14, marginHorizontal: 22 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.hair, backgroundColor: 'rgba(23,17,14,.6)' }}>
-            <MasterDisc name={d.master} size={44} tone="green" />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text numberOfLines={1} style={{ fontFamily: F.sansMedium, fontSize: 14, color: C.ink }}>{d.master}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: 12, color: C.muted }}>{d.masterSub}</Text>
+        {/* pay + seats */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1, borderRadius: 24, backgroundColor: P.ink, padding: 16, gap: 6 }}>
+            <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.onDark2 }}>{t('Kechqurun kartangizda')}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: 28, lineHeight: 32, letterSpacing: -1, color: P.onDark }}>{fmt(payout(d.amount))}</Text>
+            <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 18, color: P.onDark2 }}>{t('{w} + {b} bonus − 5%', { w: fmt(d.amount), b: fmt(BONUS) })}</Text>
+          </View>
+          <View style={{ flex: 1, borderRadius: 24, backgroundColor: P.white, padding: 16, gap: 6, boxShadow: `0 1px 0 ${P.hairline}` }}>
+            <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{t('Boʻsh oʻrin')}</Text>
+            <Text style={{ fontFamily: TF.display, fontSize: 28, lineHeight: 32, letterSpacing: -1, color: full ? P.danger : P.ink }}>
+              {d.free}<Text style={{ fontFamily: TF.displaySemi, fontSize: 16, letterSpacing: 0, color: P.meta }}> / {d.total}</Text>
+            </Text>
+            <View accessibilityLabel={t('{n} ta oʻrin band', { n: taken })} style={{ flexDirection: 'row', gap: 4, marginTop: 6 }}>
+              {Array.from({ length: d.total }, (_, i) => <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < taken ? P.ink : P.line }} />)}
             </View>
-            <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 1.4, color: C.greenSoft }}>{t('USTA')}</Text>
-            <Icon name="chevron-right" size={16} color={C.greenSoft} />
-          </View>
-        </Press>
-
-        {/* stats on cream */}
-        <View style={{ marginTop: 14, marginHorizontal: 22, borderRadius: R.sm, backgroundColor: C.cream, overflow: 'hidden' }}>
-          <View style={{ flexDirection: 'row' }}>
-            {stats.map(([v, k, c], i) => (
-              <Fragment key={k}>
-                {i > 0 && <Dashed vertical thickness={1.5} color={C.paperDash} />}
-                <View style={{ flex: 1, paddingVertical: 12, alignItems: 'center', gap: 5 }}>
-                  <Text style={{ fontFamily: F.block, fontSize: 24, lineHeight: 26, color: c }}>{v}</Text>
-                  <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.08, color: C.paperMuted }}>{k}</Text>
-                </View>
-              </Fragment>
-            ))}
-          </View>
-          {/* seats meter */}
-          <View style={{ flexDirection: 'row', gap: 3, paddingHorizontal: 12, paddingBottom: 10 }}>
-            {Array.from({ length: Math.min(d.total, 24) }, (_, i) => (
-              <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < Math.round((taken / Math.max(1, d.total)) * Math.min(d.total, 24)) ? C.paperLine : C.green }} />
-            ))}
           </View>
         </View>
-        <View style={{ marginTop: 12, marginHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name="zap" size={13} color={C.greenSoft} />
-          <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, lineHeight: 17, color: C.muted }}>
-            {full ? t('Bu smenada oʻrin qolmadi — boshqa ish kunlarini koʻring.') : t('Xat shart emas — birinchi yozilgan oladi')}
-          </Text>
+
+        <PlanTrack d={d} />
+
+        {/* where, when, what to wear */}
+        <View style={{ borderRadius: 24, backgroundColor: P.white, paddingHorizontal: 16, boxShadow: `0 1px 0 ${P.hairline}` }}>
+          {facts.map((f, i) => {
+            const row = (
+              <View style={{ paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: P.lineSoft }}>
+                <Icon name={f.icon} size={18} color={P.coffee} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{f.k}</Text>
+                  <Text style={{ fontFamily: TF.bodyMed, fontSize: 14, lineHeight: 19, color: P.ink }}>{f.v}</Text>
+                </View>
+                {f.onPress && <Icon name="arrow-up-right" size={16} color={P.coffee} />}
+              </View>
+            );
+            return f.onPress ? <Tap key={f.k} onPress={f.onPress} label={f.k} scale={0.99}>{row}</Tap> : <View key={f.k}>{row}</View>;
+          })}
         </View>
 
-        {/* shift plan: timeline */}
-        {d.plan.length > 0 && (<>
-          <Section title={t('SMENA REJASI')} style={{ marginTop: 26 }} />
-          <View style={{ paddingHorizontal: 22, paddingTop: 12 }}>
-            {d.plan.map((p, i) => (
-              <Animated.View key={i} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(260)} style={{ flexDirection: 'row', gap: 12, minHeight: 44 }}>
-                <Text style={{ width: 44, paddingTop: 1, fontFamily: F.monoBold, fontSize: 12, color: C.greenSoft }}>{p.t}</Text>
-                <View style={{ width: 12, alignItems: 'center' }}>
-                  <View style={{ width: 9, height: 9, borderRadius: 5, marginTop: 4, borderWidth: 1.5, borderColor: C.greenSoft, backgroundColor: i === 0 ? C.greenSoft : C.bg }} />
-                  {i < d.plan.length - 1 && <View style={{ flex: 1, width: 1, marginTop: 3, backgroundColor: 'rgba(108,192,147,.3)' }} />}
-                </View>
-                <Text style={{ flex: 1, paddingBottom: 14, fontFamily: F.serif, fontSize: 17, lineHeight: 20, color: C.ink }}>{p.n}</Text>
-              </Animated.View>
+        {/* master */}
+        <Tap onPress={() => router.push(`/master/${d.id}`)} label={d.master} style={{ borderRadius: 24, backgroundColor: P.white, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: `0 1px 0 ${P.hairline}` }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: P.latte, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontFamily: TF.displaySemi, fontSize: 16, color: P.ink }}>{initials(d.master)}</Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{d.master}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.ink2 }}>{d.masterSub}</Text>
+          </View>
+          <Icon name="chevron-right" size={16} color={P.faint} />
+        </Tap>
+
+        {/* how it works */}
+        <Tap onPress={() => router.push('/how')} label={t('Qanday ishlaydi')} style={{ borderRadius: 24, backgroundColor: P.linen, padding: 16, gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: TF.displaySemi, fontSize: 15, color: P.ink }}>{t('Qanday ishlaydi')}</Text>
+            <Icon name="arrow-right" size={16} color={P.coffee} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[t('Yoziling'), t('Chipta'), t('Ishlang'), t('Kartaga')].map((s, i) => (
+              <View key={s} style={{ flex: 1, gap: 5 }}>
+                <Text style={{ fontFamily: TF.monoMed, fontSize: 11, color: P.coffee }}>0{i + 1}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{s}</Text>
+              </View>
             ))}
           </View>
-        </>)}
-
-        {/* details */}
-        <Section title={t('TAFSILOTLAR')} style={{ marginTop: 18 }} />
-        <Card style={{ marginTop: 12, marginHorizontal: 22 }} pad={0}>
-          <Detail icon={<Calendar size={16} color={C.greenSoft} strokeWidth={1.75} />} k={t('SANA')} v={d.dateFull} />
-          <Detail icon={<Clock size={16} color={C.greenSoft} strokeWidth={1.75} />} k={t('VAQT')} v={`${d.startTime} — ${d.endTime} · ${t('{n} soat', { n: d.hours })}`} />
-          <Detail icon={<Icon name="map-pin" size={16} color={C.greenSoft} />} k={t('JOY')} v={d.place}
-            action={t('XARITA')} onPress={() => openMaps(d.place)} />
-          <Detail icon={<Shirt size={16} color={C.greenSoft} strokeWidth={1.75} />} k={t('KIYIM')} v={d.dress} last />
-        </Card>
-
-        {/* how a job day works */}
-        <Press onPress={() => router.push('/how')} style={{ marginTop: 22, marginHorizontal: 22 }}>
-          <View style={{ borderRadius: R.md, borderWidth: 1, borderColor: 'rgba(108,192,147,.25)', paddingVertical: 14, paddingHorizontal: 14, gap: 12, backgroundColor: 'rgba(108,192,147,.05)' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {[t('Yoziling'), t('Chipta'), t('Ishlang'), t('Kartaga')].map((s, i) => (
-                <Fragment key={s}>
-                  {i > 0 && <View style={{ flex: 1, height: 1, marginHorizontal: 4, backgroundColor: 'rgba(108,192,147,.35)' }} />}
-                  <View style={{ alignItems: 'center', gap: 5 }}>
-                    <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.greenSoft }}>
-                      <Text style={{ fontFamily: F.monoBold, fontSize: 11, color: C.greenSoft }}>{i + 1}</Text>
-                    </View>
-                    <Text style={{ fontFamily: F.sansMedium, fontSize: 11, color: C.muted }}>{s}</Text>
-                  </View>
-                </Fragment>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, lineHeight: 17, color: C.muted }}>
-                {t('Usta tasdiqlagach, ish haqi + bonus kechqurun kartangizga tushadi (5% xizmat haqi).')}
-              </Text>
-              <Icon name="chevron-right" size={16} color={C.greenSoft} />
-            </View>
-          </View>
-        </Press>
+          <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.ink2 }}>{t('Usta tasdiqlagach, ish haqi + bonus kechqurun kartangizga tushadi (5% xizmat haqi).')}</Text>
+        </Tap>
       </ScrollView>
 
-      {/* bottom bar */}
       <BottomBar>
-        {!!err && (
-          <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 10 }}>
-            <Icon name="info" size={14} color={C.redPale} />
-            <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, color: C.redPale }}>{err}</Text>
-          </Animated.View>
-        )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text numberOfLines={1} style={{ fontFamily: F.block, fontSize: 22, lineHeight: 25, color: C.greenSoft }}>+{fmt(d.amount)} soʻm</Text>
-            <Text style={{ fontFamily: F.sans, fontSize: 11, color: C.muted }}>{t('sizga · kun oxirida kartaga')}</Text>
+        {!!err && <Text accessibilityLiveRegion="polite" style={{ marginBottom: 8, fontFamily: TF.bodyMed, fontSize: 13, color: P.danger }}>{err}</Text>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: closed ? 19 : 22, letterSpacing: -0.7, color: P.ink }}>+{fmt(d.amount)} {t('soʻm')}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.ink2 }}>
+              {mine ? t('siz yozilgansiz') : started ? t('smena boshlangan') : closed ? t('eshik yopilgan') : full ? t('oʻrin qolmadi') : `${t('xat shart emas')} · ${d.dress.charAt(0).toLowerCase()}${d.dress.slice(1)}`}
+            </Text>
           </View>
-          <Btn
-            kind={mine ? 'cream' : 'green'}
-            label={ctaLabel}
-            onPress={onBook}
-            loading={book.isPending}
-            disabled={!mine && (full || closed)}
-            style={{ minWidth: 148 }}
-            textStyle={{ letterSpacing: 1.4 }}
-          />
+          {mine
+            ? <Btn label={t('Chiptani koʻrish')} onPress={() => router.push(`/jticket/${mine.id}`)} />
+            : closed || full
+              ? <Btn kind="outline" label={t('Boshqa smenalar')} onPress={() => toCatalog(2)} />
+              : <Btn label={t('Yozilish')} loading={book.isPending} onPress={ask} style={{ paddingHorizontal: 28 }} />}
         </View>
       </BottomBar>
-    </View>
-  );
-}
-
-function Detail({ icon, k, v, action, onPress, last }: {
-  icon: ReactNode; k: string; v: string; action?: string; onPress?: () => void; last?: boolean;
-}) {
-  const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.line }}>
-      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(108,192,147,.1)' }}>{icon}</View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: C.dim }}>{k}</Text>
-        <Text style={{ fontFamily: F.sansMedium, fontSize: 14, lineHeight: 19, color: C.ink }}>{v}</Text>
-      </View>
-      {!!action && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 28, borderRadius: 14, borderWidth: 1, borderColor: C.greenRing }}>
-          <Text style={{ fontFamily: F.sansBold, fontSize: 9, letterSpacing: 1.2, color: C.greenSoft }}>{action}</Text>
-          <Icon name="arrow-right" size={12} color={C.greenSoft} />
-        </View>
-      )}
-    </View>
-  );
-  return onPress ? <Press onPress={onPress} scale={0.98}>{body}</Press> : body;
-}
-
-function JobSkeleton() {
-  const ins = useSafeAreaInsets();
-  return (
-    <View style={{ paddingTop: ins.top + 6 }}>
-      <View style={{ paddingHorizontal: 14 }}><Skeleton h={HERO - 6} r={R.md} /></View>
-      <View style={{ paddingHorizontal: 22, paddingTop: 20, gap: 12 }}>
-        <Skeleton w="45%" h={10} />
-        <Skeleton w="85%" h={28} />
-        <Skeleton h={64} r={R.md} style={{ marginTop: 6 }} />
-        <Skeleton h={70} r={R.sm} />
-        <Skeleton w="60%" h={12} />
-      </View>
     </View>
   );
 }

@@ -1,30 +1,32 @@
-import { Fragment, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Linear, Radial } from '@/components/Gradients';
-import { Icon, type IconName } from '@/components/Icon';
-import { Avatar, Card, IconBtn, Pill, Press, Section, Skeleton, SkeletonList } from '@/components/kit';
-import { Row, Status } from '@/components/ui';
-import { cardNum, memberNo, phoneFmt, useRefresh } from '@/components/profile/shared';
-import { C, F, R } from '@/theme';
+import { Icon } from '@/components/Icon';
+import { cardNum, memberNo, phoneFmt } from '@/components/profile/shared';
+import { Card, IconBtn, Row, Skeleton, Status, Tap, Title } from '@/components/v3';
+import { Avatar, Fill, GroupLabel, levelOf, PAD, short, useRefresh } from '@/components/v3/profile/kit';
+import { bigWord } from '@/components/v3/work/helpers';
+import { fitSize } from '@/components/v3/auth/words';
+import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/format';
+import { useFrame } from '@/lib/frame';
 import { K, useCards, useDisputes, useLetters, useMe, useOrders, useTickets } from '@/lib/queries';
+import type { Ticket } from '@/lib/types';
 import { useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
 
-const PAD = 22;
+const FAN = [{ top: 16, r: '-7deg' }, { top: 4, r: '-1deg' }, { top: 14, r: '6deg' }];
 
-type Item = { icon: IconName; n: string; sub?: string; go: () => void; badge?: number; count?: number };
-
-/** Screen 40 · Profil — design-ref/screens.html L281 */
+/** Pasport — the member's lived days, numbers and every account section. */
 export default function Profile() {
   const t = useT();
   const ins = useSafeAreaInsets();
+  const { width } = useFrame();
   const qc = useQueryClient();
   const say = useUI((s) => s.say);
   const confirm = useUI((s) => s.confirm);
@@ -47,33 +49,29 @@ export default function Profile() {
   }, [qc]));
 
   const u = me.data;
-  const L = letters.data ?? [];
-  const TK = tickets.data ?? [];
-  const O = useMemo(() => orders.data ?? [], [orders.data]);
-  const CH = chat.data ?? [];
+  const TK = useMemo(() => tickets.data ?? [], [tickets.data]);
+  const O = orders.data ?? [];
 
-  // only wages that actually reached the card count as "earned"
-  const earned = useMemo(() => O.filter((o) => o.kind === 'booking' && o.status === 'paid_out').reduce((s, o) => s + o.amount, 0), [O]);
-  const activeD = (disputes.data ?? []).filter((d) => d.status === 'yangi' || d.status === 'korib').length;
-  const activeT = TK.filter((x) => x.status === 'active').length;
-  const unread = u?.unreadChat ?? 0;
-  const lastAdmin = [...CH].reverse().find((m) => m.from === 'admin');
+  // lived days first, then the coming ones: these are the pages of the passport
+  const pages = useMemo(() => {
+    const rank = { used: 0, active: 1, cancelled: 2 };
+    return TK.filter((x) => x.status !== 'cancelled').sort((a, b) => rank[a.status] - rank[b.status] || +new Date(b.createdAt) - +new Date(a.createdAt));
+  }, [TK]);
 
   if (!u) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top + 16 }}>
+      <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top + 8, paddingHorizontal: PAD }}>
+        <StatusBar style="dark" />
         {me.error ? <Status error={me.error} onRetry={() => me.refetch()} style={{ marginTop: 60 }} /> : (
-          <View style={{ gap: 26 }}>
-            <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 48 }}>
-              <Skeleton w={76} h={76} r={38} />
-              <View style={{ flex: 1, gap: 10 }}>
-                <Skeleton w="70%" h={24} />
-                <Skeleton w="50%" h={10} />
-                <Skeleton w={70} h={16} r={4} />
-              </View>
+          <View style={{ gap: 18 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <Skeleton w={64} h={64} r={32} />
+              <View style={{ flex: 1, gap: 8 }}><Skeleton w="70%" h={22} /><Skeleton w="50%" h={12} /></View>
             </View>
-            <View style={{ paddingHorizontal: PAD }}><Skeleton h={70} r={R.md} /></View>
-            <SkeletonList rows={4} />
+            <Skeleton w="80%" h={32} style={{ marginTop: 6 }} />
+            <Skeleton h={170} r={20} />
+            <Skeleton h={74} r={20} />
+            <Skeleton h={260} r={24} />
           </View>
         )}
       </View>
@@ -81,49 +79,38 @@ export default function Profile() {
   }
 
   const fullName = [u.name, u.surname].filter(Boolean).join(' ') || t('Aʼzo');
-  const hasPremium = L.length > 0 || TK.some((x) => x.kind === 'premium');
-  const hasJob = TK.some((x) => x.kind === 'job');
-  const pills: { n: string; c: string }[] = [
-    ...(hasPremium ? [{ n: t('PREMIUM'), c: C.amber }] : []),
-    ...(hasJob ? [{ n: t('ISH KUNI'), c: C.greenSoft }] : []),
-  ];
-  if (!pills.length) pills.push({ n: t('AʼZO'), c: C.muted });
-  const since = new Date(u.createdAt).getFullYear();
+  const level = levelOf(TK, t);
+  // only wages that actually reached the card count as earned
+  const earned = O.filter((o) => o.kind === 'booking' && o.status === 'paid_out').reduce((s, o) => s + o.amount, 0);
+  const activeT = TK.filter((x) => x.status === 'active').length;
+  const activeD = (disputes.data ?? []).filter((d) => d.status === 'yangi' || d.status === 'korib').length;
+  const lastAdmin = [...(chat.data ?? [])].reverse().find((m) => m.from === 'admin');
+  const main = (cards.data ?? []).find((c) => c.id === u.mainCardId);
 
   const stats = [
-    { v: String(L.length), k: t('XAT'), c: C.ink, go: () => router.navigate('/mail') },
-    { v: String(TK.length), k: t('CHIPTA'), c: C.ink, go: () => router.push('/history') },
-    { v: fmt(earned), k: t('ISHLADI, SOʻM'), c: C.greenSoft, go: () => router.push('/history?tab=1') },
+    { v: String(level.lived), k: t('kun yashaldi'), go: () => router.push('/history') },
+    { v: String(letters.data?.length ?? 0), k: t('xat yozildi'), go: () => router.navigate('/mail') },
+    { v: earned ? short(earned, t) : '0', k: t('soʻm topildi'), dark: true, go: () => router.push('/history?tab=1') },
   ];
 
-  const main = (cards.data ?? []).find((c) => c.id === u.mainCardId);
-  const nCards = cards.data?.length ?? 0;
-  const promo = u.promo?.code ?? u.inviteCode;
-
-  const groups: { k: string; items: Item[] }[] = [
-    {
-      k: t('MENING'), items: [
-        { icon: 'ticket', n: t('Chiptalar va tarix'), sub: activeT ? t('{n} ta faol chipta', { n: activeT }) : t('{n} chipta · {m} toʻlov', { n: TK.length, m: O.length }), go: () => router.push('/history') },
-        { icon: 'bookmark', n: t('Saqlanganlar'), sub: u.savedCount ? t('{n} ta eshik', { n: u.savedCount }) : t('Yoqqan eshiklarni saqlang'), go: () => router.push('/saved'), count: u.savedCount },
-        { icon: 'bell', n: t('Bildirishnomalar'), sub: u.unreadNotif ? t('{n} ta yangi', { n: u.unreadNotif }) : t('Hammasi oʻqilgan'), go: () => router.push('/notifications'), badge: u.unreadNotif },
-        { icon: 'credit-card', n: t('Toʻlov usullari'), sub: main ? `${main.brand} ${cardNum(main)} · ${t('asosiy')}` : t('Karta qoʻshilmagan'), go: () => router.push('/cards'), count: nCards },
-        { icon: 'ticket-percent', n: t('Promo va taklif kodi'), sub: promo ? `${promo} · ${t('faol')}` : t('Kod kiritish'), go: () => router.push('/promocode') },
-      ],
-    },
-    {
-      k: t('YORDAM'), items: [
-        { icon: 'message-circle', n: t('Kotibiyat chat'), sub: unread ? t('{n} ta yangi javob', { n: unread }) : t('Savol boʻlsa — shu yerga yozing'), go: () => router.push('/chat'), badge: unread },
-        { icon: 'scale', n: t('Nizo va qaytarish'), sub: activeD ? t('{n} ta faol soʻrov', { n: activeD }) : t('Pul, sana yoki smena muammosi'), go: () => router.push('/disputes'), count: activeD },
-        { icon: 'circle-help', n: t('Savol-javob'), sub: t('Eng koʻp soʻraladigan savollar'), go: () => router.push('/faq') },
-        { icon: 'door-open', n: t('Qanday ishlaydi'), sub: t('Premium va Ish kuni — qadamma-qadam'), go: () => router.push('/how') },
-      ],
-    },
-    {
-      k: t('HISOB'), items: [
-        { icon: 'user', n: t('Shaxsiy maʼlumotlar'), sub: `${fullName} · ${phoneFmt(u.phone)}`, go: () => router.push('/pedit') },
-        { icon: 'settings', n: t('Sozlamalar'), sub: t('Til, bildirishnoma, maxfiylik'), go: () => router.push('/settings') },
-      ],
-    },
+  const mine = [
+    { n: t('Chiptalar va tarix'), v: activeT ? t('{n} faol', { n: activeT }) : TK.length ? String(TK.length) : '', go: '/history' },
+    { n: t('Taqvim'), go: '/calendar' },
+    { n: t('Yutuqlar'), v: level.name, go: '/achievements' },
+    { n: t('Saqlanganlar'), v: u.savedCount ? String(u.savedCount) : '', go: '/saved' },
+    { n: t('Bildirishnomalar'), v: u.unreadNotif ? t('{n} ta yangi', { n: u.unreadNotif }) : '', go: '/notifications' },
+    { n: t('Toʻlov usullari'), v: main ? `${main.brand} ${cardNum(main).replace('••••', '••')}` : t('Karta yoʻq'), go: '/cards' },
+    { n: t('Promo va taklif kodi'), v: u.promo?.code ?? u.inviteCode ?? u.ownCode ?? '', go: '/promocode' },
+  ];
+  const help = [
+    { n: t('Kotibiyat bilan chat'), v: u.unreadChat ? t('{n} ta yangi', { n: u.unreadChat }) : '', go: '/chat' },
+    { n: t('Nizo va qaytarish'), v: activeD ? t('{n} ochiq', { n: activeD }) : '', go: '/disputes' },
+    { n: t('Savol-javob'), go: '/faq' },
+    { n: t('Qanday ishlaydi'), go: '/how' },
+  ];
+  const account = [
+    { n: t('Shaxsiy maʼlumotlar'), v: phoneFmt(u.phone), go: '/pedit' },
+    { n: t('Sozlamalar'), go: '/settings' },
   ];
 
   const logout = () => confirm({
@@ -138,119 +125,133 @@ export default function Profile() {
     },
   });
 
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 300 + ins.top }}>
-        <Linear stops={[['#1c140e', 0], [C.bg, 1]]} />
-        <Radial cx={0.2} cy={0.25} rx={0.7} ry={0.5} stops={[['rgba(228,182,115,.14)', 0], ['rgba(228,182,115,0)', 1]]} />
-      </View>
+  const group = (items: { n: string; v?: string; go: string }[]) => (
+    <Card pad={0} style={{ marginHorizontal: PAD }}>
+      {items.map((x, i) => <Row key={x.go} first={!i} title={x.n} value={x.v} onPress={() => router.push(x.go)} />)}
+    </Card>
+  );
 
-      <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-        {/* top bar */}
-        <View style={{ paddingHorizontal: PAD, minHeight: 40, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2.2, color: C.amber }}>{t('PROFIL')}</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <IconBtn icon="bell" label={t('Bildirishnomalar')} badge={u.unreadNotif || undefined} onPress={() => router.push('/notifications')} />
-            <IconBtn icon="settings" label={t('Sozlamalar')} onPress={() => router.push('/settings')} />
-          </View>
+  return (
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <ScrollView refreshControl={refresh} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: 110 + ins.bottom }}>
+        {/* identity */}
+        <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Tap onPress={() => router.push('/pedit')} label={t('Profilni tahrirlash')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Avatar name={fullName} uri={u.avatar} size={64} ring={level.value} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text numberOfLines={1} style={{ fontFamily: TF.displaySemi, fontSize: 24, letterSpacing: -0.6, color: P.ink }}>{fullName}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>
+                {t('{name} · {n}-daraja · {p}%', { name: level.name, n: level.n, p: Math.round(level.value * 100) })}
+              </Text>
+            </View>
+          </Tap>
+          <IconBtn icon="settings" label={t('Sozlamalar')} onPress={() => router.push('/settings')} />
         </View>
 
-        {/* identity */}
-        <Animated.View entering={FadeInDown.duration(280)} style={{ paddingTop: 14, paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <Press onPress={() => router.push('/pedit')} accessibilityLabel={t('Rasmni oʻzgartirish')} scale={0.94}
-            style={{ width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 34px rgba(255,200,120,.22)' }}>
-            <Avatar uri={u.avatar} name={fullName} size={80} />
-            <View style={{
-              position: 'absolute', right: -1, bottom: -1, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: C.surface, borderWidth: 1, borderColor: C.amberRing45,
-            }}>
-              <Icon name={u.avatar ? 'pencil' : 'image'} size={12} color={C.amber} />
-            </View>
-          </Press>
-          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-            <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 30, lineHeight: 32, color: C.ink }}>{fullName}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 0.88, color: C.dim }}>
-              {t('AʼZO № {n} · {city}', { n: memberNo(u.phone), city: t(u.city || 'Toshkent').toUpperCase() })}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              {pills.map((b) => <Pill key={b.n} label={b.n} color={b.c} />)}
-              <Text style={{ fontFamily: F.mono, fontSize: 10, color: C.dim }}>{t('{y} yildan', { y: since })}</Text>
-            </View>
-          </View>
-        </Animated.View>
+        <Title a={t('Yashagan')} i={t('hayotlaringiz')} size={32} style={{ marginTop: 24, marginHorizontal: PAD }} />
 
-        {/* stats */}
-        <Animated.View entering={FadeInDown.delay(60).duration(280)} style={{ marginTop: 20, marginHorizontal: PAD }}>
-          <Card pad={0} style={{ flexDirection: 'row' }}>
-            {stats.map((x, i) => (
-              <Press key={x.k} onPress={x.go} scale={0.96} style={{
-                flex: 1, paddingVertical: 14, paddingHorizontal: 14, gap: 5,
-                borderLeftWidth: i ? 1 : 0, borderLeftColor: C.line,
-              }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 28, color: x.c }}>{x.v}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: 9, letterSpacing: 1.4, color: C.dim }}>{x.k}</Text>
-              </Press>
-            ))}
-          </Card>
-        </Animated.View>
+        {pages.length ? <Fan pages={pages} w={width - PAD * 2} t={t} /> : tickets.isLoading ? <Skeleton h={170} r={20} style={{ margin: PAD, width: 'auto' as never }} /> : (
+          <Tap onPress={() => router.navigate('/catalog')} label={t('Birinchi kunni tanlash')} style={{
+            marginTop: 18, marginHorizontal: PAD, height: 172, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', borderColor: P.onDark3,
+            alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 30,
+          }}>
+            <Icon name="plus" size={22} color={P.coffee} />
+            <Text style={{ fontFamily: TF.displaySemi, fontSize: 18, color: P.ink }}>{t('Pasport hali boʻsh')}</Text>
+            <Text style={{ fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.meta, textAlign: 'center' }}>{t('Birinchi yashagan kuningiz shu yerda sahifa boʻlib qoladi.')}</Text>
+          </Tap>
+        )}
+
+        {/* numbers */}
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 18, marginHorizontal: PAD }}>
+          {stats.map((x) => (
+            <Tap key={x.k} onPress={x.go} label={`${x.v} ${x.k}`} style={{
+              flex: 1, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 12, gap: 4, backgroundColor: x.dark ? P.ink : P.white,
+              boxShadow: x.dark ? undefined : `0 1px 0 ${P.hairline}`,
+            }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: TF.display, fontSize: x.v.length > 6 ? 19 : 24, lineHeight: 28, letterSpacing: -0.6, color: x.dark ? P.onDark : P.ink }}>{x.v}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: x.dark ? P.onDark3 : P.ink2 }}>{x.k}</Text>
+            </Tap>
+          ))}
+        </View>
 
         {/* unread secretariat answer */}
-        {unread > 0 && !!lastAdmin && (
-          <Animated.View entering={FadeInDown.delay(100).duration(280)} style={{ marginTop: 14, marginHorizontal: PAD }}>
-            <Press onPress={() => router.push('/chat')} style={{
-              paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden', borderRadius: R.sm,
-            }}>
-              <Linear angle={170} stops={[[C.paper, 0], [C.paper2, 1]]} />
-              <View style={{ width: 32, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-                <Radial cx={0.35} cy={0.3} rx={0.8} ry={0.8} stops={[[C.wax, 0], [C.waxDark, 1]]} />
-                <Text style={{ fontFamily: F.romanSemi, fontSize: 10, color: '#f3d6b0' }}>BK</Text>
+        {u.unreadChat > 0 && !!lastAdmin && (
+          <Animated.View entering={FadeInDown.duration(240)} style={{ marginTop: 12, marginHorizontal: PAD }}>
+            <Tap onPress={() => router.push('/chat')} label={t('Kotibiyatdan yangi javob')} style={{ borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+              <Fill colors={G.job} />
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: TF.accent, fontSize: 20, color: P.latte }}>b.</Text>
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text numberOfLines={1} style={{ fontFamily: F.fellItalic, fontSize: 15, color: C.paperInk }}>
-                  {lastAdmin.text || t('Rasm yubordi')}
-                </Text>
-                <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.08, color: C.red }}>{t('KOTIBIYATDAN · YANGI JAVOB')}</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.walnut }}>{t('Kotibiyatdan yangi javob')}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: TF.bodyMed, fontSize: 14, color: P.ink }}>{lastAdmin.text || t('Rasm yubordi')}</Text>
               </View>
-              <Icon name="chevron-right" size={18} color={C.paperInk} />
-            </Press>
+              <Icon name="chevron-right" size={16} color={P.walnut} />
+            </Tap>
           </Animated.View>
         )}
 
-        {/* grouped menu */}
-        {groups.map((gr, gi) => (
-          <Animated.View key={gr.k} entering={FadeInDown.delay(120 + gi * 50).duration(280)} style={{ paddingTop: 24, gap: 10 }}>
-            <Section title={gr.k} />
-            <Card pad={0} style={{ marginHorizontal: PAD, paddingHorizontal: 14 }}>
-              {gr.items.map((it, i) => (
-                <Fragment key={it.n}>
-                  {i > 0 && <View style={{ height: 1, marginLeft: 50, backgroundColor: C.line }} />}
-                  <Row
-                    icon={it.icon} title={it.n} sub={it.sub} onPress={it.go} badge={it.badge || undefined}
-                    right={!it.badge && !!it.count ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={{ fontFamily: F.monoBold, fontSize: 12, color: C.muted }}>{it.count}</Text>
-                        <Icon name="chevron-right" size={18} color={C.dim} />
-                      </View>
-                    ) : undefined}
-                  />
-                </Fragment>
-              ))}
-            </Card>
-          </Animated.View>
-        ))}
+        <View style={{ height: 16 }} />
+        {group(mine)}
+        <GroupLabel>{t('Yordam')}</GroupLabel>
+        {group(help)}
+        <GroupLabel>{t('Hisob')}</GroupLabel>
+        {group(account)}
 
-        {/* footer */}
-        <View style={{ paddingTop: 26, paddingHorizontal: PAD, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Press onPress={logout} hitSlop={10} style={{
-            height: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8,
-            borderWidth: 1, borderColor: 'rgba(224,122,110,.35)',
-          }}>
-            <Icon name="log-out" size={15} color={C.redPale} />
-            <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: C.redPale }}>{t('Chiqish')}</Text>
-          </Press>
-          <Text style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: 1.4, color: '#4d4237' }}>BIRKUN 1.0 · MMXXVI</Text>
-        </View>
+        <Tap onPress={logout} label={t('Hisobdan chiqish')} style={{
+          marginTop: 18, marginHorizontal: PAD, height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: P.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+        }}>
+          <Icon name="log-out" size={17} color={P.ink} />
+          <Text style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{t('Hisobdan chiqish')}</Text>
+        </Tap>
+        <Text style={{ marginTop: 16, textAlign: 'center', fontFamily: TF.mono, fontSize: 11, color: P.meta }}>
+          {t('Aʼzo № {n} · {city} · {y} yildan', { n: memberNo(u.phone), city: t(u.city || 'Toshkent'), y: new Date(u.createdAt).getFullYear() })}
+        </Text>
       </ScrollView>
+    </View>
+  );
+}
+
+/** Three overlapping passport pages and a dashed slot for the next life. */
+function Fan({ pages, w, t }: { pages: Ticket[]; w: number; t: ReturnType<typeof useT> }) {
+  const shown = pages.slice(0, 3);
+  const more = pages.length - shown.length;
+  const step = Math.min(92, (w - 54 - 8 - 100) / 2);
+  const slotLeft = shown.length === 3 ? w - 54 : shown.length * step + 24;
+  const dashed = { position: 'absolute', top: 18, height: 142, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: P.onDark3, alignItems: 'center', justifyContent: 'center', gap: 4 } as const;
+  const jobs = shown.filter((x) => x.kind === 'job').map((x) => x.id);
+  return (
+    <View style={{ height: 184, marginTop: 18, marginHorizontal: PAD }}>
+      {shown.map((x, i) => {
+        const second = x.kind === 'job' && jobs.indexOf(x.id) === 1; // two caramel pages in a row would blur together
+        const dark = x.kind === 'premium' || second;
+        return (
+          <Animated.View key={x.id} entering={FadeInDown.delay(i * 70).duration(300)} style={{ position: 'absolute', left: i * step, top: FAN[i].top }}>
+            <View style={{ transform: [{ rotate: FAN[i].r }] }}>
+              <Tap onPress={() => router.push(`/${x.kind === 'premium' ? 'pticket' : 'jticket'}/${x.id}`)} label={`${bigWord(x.door)} · ${x.dateLabel}`}
+                style={{ width: 100, height: 150, borderRadius: 20, overflow: 'hidden', padding: 12, justifyContent: 'space-between', boxShadow: '0 16px 26px -16px rgba(46,33,26,.6)' }}>
+                <Fill colors={second ? ['#8A6143', '#5A3E2C'] : G.card(x.kind === 'premium')} />
+                <Text numberOfLines={2} style={{ fontFamily: TF.bodyBold, fontSize: 9, letterSpacing: 0.7, color: second ? '#F3DDBF' : dark ? P.latte : P.walnut, textTransform: 'uppercase' }}>
+                  {x.status === 'active' ? `${t('Kutmoqda')}\n${x.dateLabel}` : x.dateLabel}
+                </Text>
+                <Text numberOfLines={1} style={{ fontFamily: TF.display, fontSize: fitSize(t(bigWord(x.door)), 70, 18), letterSpacing: -0.4, color: dark ? P.onDark : P.ink }}>{t(bigWord(x.door))}</Text>
+              </Tap>
+            </View>
+          </Animated.View>
+        );
+      })}
+      {more > 0 ? (
+        <Tap onPress={() => router.push('/history')} label={t('Hammasi')} style={[dashed, { left: slotLeft, width: 54 }]}>
+          <Text style={{ fontFamily: TF.displayMed, fontSize: 20, color: P.coffee }}>+</Text>
+          <Text style={{ fontFamily: TF.monoMed, fontSize: 12, color: P.ink }}>{more}</Text>
+        </Tap>
+      ) : (
+        <Tap onPress={() => router.navigate('/catalog')} label={t('Yangi hayot tanlash')} style={[dashed, { left: slotLeft, right: 0 }]}>
+          <Icon name="plus" size={18} color={P.coffee} />
+          {shown.length < 3 && <Text style={{ fontFamily: TF.bodyMed, fontSize: 12, color: P.meta, textAlign: 'center', paddingHorizontal: 8 }}>{t('Yangi hayot tanlash')}</Text>}
+        </Tap>
+      )}
     </View>
   );
 }

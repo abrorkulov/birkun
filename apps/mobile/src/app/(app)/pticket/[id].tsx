@@ -1,50 +1,79 @@
+import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
-import { Dashed, PseudoQR } from '@/components/Ticket';
-import { Btn, Status } from '@/components/ui';
-import { Header, IconBtn, Press, Skeleton } from '@/components/kit';
-import { C, F } from '@/theme';
+import { Btn, Header, IconBtn, Skeleton, Status, Tap, FitText } from '@/components/v3';
+import { ActionTile, Dashes, LiveDot, Meter, PassCode } from '@/components/v3/premium/parts';
+import { profName, splitMs, useClock, useDates, usePremium } from '@/components/v3/premium/helpers';
+import { doorWords } from '@/components/v3/auth/words';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
-import { addToCalendar, openMaps, shareText } from '@/lib/actions';
+import { addToCalendar, openMaps, parseUzDate, shareText } from '@/lib/actions';
 import { useTicket } from '@/lib/queries';
 import { useUI } from '@/store/ui';
 
-const BG = '#0f1511';
-const GREY = '#8a8070';
+/** Live countdown pill: ring = share of the wait already behind you. */
+function Countdown({ target, from, prof }: { target: number; from: number; prof: string }) {
+  const t = useT();
+  const now = useClock(30000);
+  const { d, h, m } = splitMs(target - now);
+  const share = target > from ? (now - from) / (target - from) : 1;
+  return (
+    <View accessible accessibilityLabel={`${t('{p} kunigacha', { p: prof })}: ${t('{d}k · {h}s · {m}d', { d, h, m })}`}
+      style={{ marginTop: 6, height: 64, borderRadius: 32, backgroundColor: P.ink, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 10, paddingRight: 16 }}>
+      <Meter value={share} size={44} stroke={4} color={P.latte} track="rgba(247,242,234,.14)">
+        <Icon name="hourglass" size={16} color={P.latte} />
+      </Meter>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.onDark }}>{t('{p} kunigacha', { p: prof })}</Text>
+        <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.onDark2 }}>{t('{d}k · {h}s · {m}d', { d, h, m })}</Text>
+      </View>
+      <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: P.latte, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <LiveDot color={P.ink} size={6} />
+        <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, color: P.ink }}>{t('Jonli')}</Text>
+      </View>
+    </View>
+  );
+}
 
-/** Screen 48 · Premium ticket — design-ref/screens.html L268 */
+/** Chipta — the premium ticket: countdown, pass, actions and a small packing list. */
 export default function PTicket() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
-  const ins = useSafeAreaInsets();
+  const Dt = useDates();
   const say = useUI((s) => s.say);
+  const packed = usePremium((s) => s.packed[id]);
+  const togglePacked = usePremium((s) => s.togglePacked);
   const q = useTicket(id);
   const T0 = q.data;
+  const now = useClock(60000);
 
-  const home = () => router.navigate('/home');
-  const back = () => (router.canGoBack() ? router.back() : home());
+  const back = () => (router.canGoBack() ? router.back() : router.navigate('/ticket'));
   const share = () => {
     if (!T0) return;
     shareText(
-      t('BirKun chiptam: {title} · {date} · {time}', { title: T0.door.title, date: T0.dateLabel, time: T0.time }) + ` · № ${T0.serial}`,
+      t('BirKun chiptam: {title} · {date} · {time}', { title: T0.door.title, date: Dt.label(T0.dateLabel), time: T0.time }) + ` · № ${T0.serial}`,
       t('Matn nusxalandi'),
       T0.door.title,
     );
   };
-  const head = (
-    <Header onBack={back} title={t('Chiptangiz')}
-      right={<IconBtn icon="share" label={t('Ulashish')} onPress={share} />} />
+  const head = (right?: ReactNode) => (
+    <Header onBack={back} right={right}>
+      <Text style={{ textAlign: 'center', fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{t('Chiptangiz')}</Text>
+    </Header>
   );
 
   if (!T0) {
     return (
-      <View style={{ flex: 1, backgroundColor: BG }}>
-        {head}
+      <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <StatusBar style="dark" />
+        {head()}
         {q.isLoading ? (
-          <View style={{ padding: 22 }}><Skeleton h={520} r={10} /></View>
+          <View style={{ padding: 22, gap: 14 }}><Skeleton h={64} r={32} /><Skeleton h={470} r={30} /></View>
         ) : (
           <Status error={q.error ?? new Error('Chipta topilmadi')} onRetry={() => q.refetch()} style={{ flex: 1, justifyContent: 'center' }} />
         )}
@@ -53,108 +82,118 @@ export default function PTicket() {
   }
 
   const D = T0.door;
-  const used = T0.status !== 'active';
-  const tfields: [string, string][] = [
-    [t('SANA'), T0.dateLabel],
-    [t('YIGʻILISH'), T0.time],
-    [t('JOY'), D.place],
-    [t('USTA'), D.masterShort],
-    [t('KIYIM'), D.dress],
-    [t('OʻRIN'), '1 / 1'],
-  ];
-  const seed = [...T0.serial].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  const at = parseUzDate(T0.dateLabel, T0.time);
+  const target = at ? +at : 0;
+  const past = T0.status !== 'active' || (!!target && target < now);
+  const cancelled = T0.status === 'cancelled';
+  const { big, small: tail } = doorWords(D, t);
+  const dateShort = T0.dateLabel.replace(/^[^,]+,\s*/, '').replace('-', ' ').toUpperCase();
+  // a dress code the door provides ("… beriladi") is nothing to pack
+  const items = [t('Pasport'), D.dress && !/beriladi$/i.test(D.dress) ? t(D.dress) : t('Qulay, yopiq poyabzal'), t('Suv va yengil tamaddi')];
+  const done = packed ?? [];
   const calendar = () => {
-    const okCal = addToCalendar({
+    const ok = addToCalendar({
       title: `BirKun · ${D.title}`, dateLabel: T0.dateLabel, start: T0.time, end: D.endTime, place: D.place,
       details: `${D.master} · № ${T0.serial}`,
     });
-    if (!okCal) say(t('Sanani aniqlab boʻlmadi'));
+    if (!ok) say(t('Sanani aniqlab boʻlmadi'));
   };
+  const city = D.city ? D.city.charAt(0) + D.city.slice(1).toLowerCase() : undefined;
+  const pill = past ? (cancelled ? t('Bekor qilingan') : t('Oʻtgan')) : t('Faol');
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: Math.max(ins.bottom, 16) + 24 }} showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={C.amber} />}>
-        {head}
-        {/* ticket stock */}
-        <Animated.View entering={FadeInDown.duration(320)} style={{
-          marginTop: 18, marginHorizontal: 22, borderRadius: 10, backgroundColor: C.ticket,
-          boxShadow: '0 30px 40px -20px rgba(0,0,0,.8)', opacity: used ? 0.75 : 1,
-        }}>
-          <View style={{ paddingTop: 18, paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: GREY }}>{t('BIRKUN · BIR KUNLIK CHIPTA')}</Text>
-            <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: GREY }}>№ {T0.serial}</Text>
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      {head(<IconBtn icon="share" label={t('Ulashish')} onPress={share} />)}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48 }} showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={P.coffee} />}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
+          <Text style={{ fontFamily: TF.display, fontSize: 30, letterSpacing: -1, color: P.ink }}>{t('Chipta')}</Text>
+          <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center', backgroundColor: past ? P.linen : P.ink }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: past ? P.ink2 : P.onDark }}>{pill}</Text>
           </View>
+        </View>
 
-          {/* SIZ ——— CODE */}
-          <View style={{ paddingTop: 16, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View>
-              <Text style={{ fontFamily: F.block, fontSize: 56, lineHeight: 54, color: C.ticketInk }}>{t('SIZ')}</Text>
-              <Text style={{ fontFamily: F.mono, fontSize: 10, color: GREY }}>{t('hozirgi hayot')}</Text>
-            </View>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Dashed color={GREY} thickness={1} style={{ flex: 1, alignSelf: 'center' }} />
-              <Icon name={D.icon} size={16} color={C.ticketInk} />
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontFamily: F.block, fontSize: 56, lineHeight: 54, color: C.green }}>{D.code}</Text>
-              <Text style={{ fontFamily: F.mono, fontSize: 10, color: GREY }}>{D.codeSub}</Text>
-            </View>
-          </View>
+        {!past && target > 0 && <Countdown target={target} from={+new Date(T0.createdAt)} prof={profName(t, D.prof)} />}
 
-          {/* fields */}
-          <View style={{ marginTop: 20, marginHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: 16 }}>
-            {tfields.map(([k, v]) => (
-              <View key={k} style={{ width: '45%', flexGrow: 1, gap: 4 }}>
-                <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.26, color: GREY }}>{k}</Text>
-                <Text style={{ fontFamily: F.sansBold, fontSize: 14, lineHeight: 18, color: C.ticketInk }}>{v}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* tear line */}
-          <View style={{ marginTop: 22 }}>
-            <Dashed color="#d6ccb8" />
-            <View style={{ position: 'absolute', left: -11, top: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: BG }} />
-            <View style={{ position: 'absolute', right: -11, top: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: BG }} />
-          </View>
-
-          {/* QR + gate note + stamp (kept off the serial) */}
-          <View style={{ paddingVertical: 22, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-            <View style={{ padding: 5, borderWidth: 1, borderColor: '#d6ccb8' }}>
-              <PseudoQR size={96} seed={seed} />
+        {/* the ticket */}
+        <Animated.View entering={FadeInDown.duration(320)} style={{ marginTop: 14, borderRadius: 30, overflow: 'hidden', boxShadow: '0 30px 40px -24px rgba(46,33,26,.7)' }}>
+          <LinearGradient colors={['#6F4E37', '#2E211A']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ opacity: past ? 0.8 : 1 }}>
+            <View style={{ position: 'absolute', right: -60, top: -70, width: 230, height: 230, borderRadius: 70, borderWidth: 34, borderColor: 'rgba(247,242,234,.06)', transform: [{ rotate: '18deg' }] }} />
+            <View style={{ padding: 22, paddingBottom: 20 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ fontFamily: TF.display, fontSize: 20, color: P.onDark }}>birkun<Text style={{ color: P.latte }}>.</Text></Text>
+              <Text style={{ fontFamily: TF.mono, fontSize: 12, letterSpacing: 1, color: P.onDark2 }}>{T0.serial}</Text>
             </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={{ fontFamily: F.block, fontSize: 22, lineHeight: 24, color: C.ticketInk }}>{D.roman} · {t('ESHIK')}</Text>
-              <Text style={{ fontFamily: F.sans, fontSize: 12, lineHeight: 18, color: '#5f584d' }}>
-                {t('Chiptani darvozada koʻrsating. Usta sizni {time} da kutadi.', { time: T0.time })}
-              </Text>
-              <Animated.View entering={ZoomIn.delay(300).duration(240)} style={{
-                alignSelf: 'flex-start', marginTop: 4, transform: [{ rotate: '-8deg' }],
-                paddingVertical: 2, paddingHorizontal: 7, borderWidth: 2, borderColor: used ? 'rgba(138,128,112,.7)' : 'rgba(31,122,74,.7)',
-              }}>
-                <Text style={{ fontFamily: F.block, fontSize: 14, letterSpacing: 1.8, color: used ? 'rgba(138,128,112,.9)' : 'rgba(31,122,74,.85)' }}>
-                  {used ? t('ISHLATILGAN') : t('TOʻLANDI')}
-                </Text>
-              </Animated.View>
+            <FitText style={{ marginTop: 26, fontFamily: TF.display, fontSize: 54, lineHeight: 58, letterSpacing: -2, color: P.onDark }}>{big}</FitText>
+            {!!tail && <Text numberOfLines={2} style={{ fontFamily: TF.accent, fontSize: 28, lineHeight: 32, color: P.latte }}>{tail}</Text>}
+            <View style={{ marginTop: 22, flexDirection: 'row', gap: 10 }}>
+              {([[t('Sana'), dateShort], [t('Yigʻilish'), T0.time], [t('Joy'), D.place]] as const).map(([k, v]) => (
+                <View key={k} style={{ flex: k === t('Joy') ? 1.4 : 1, minWidth: 0 }}>
+                  <Text style={{ fontFamily: TF.body, fontSize: 11, color: P.onDark3 }}>{k}</Text>
+                  <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: TF.bodySemi, fontSize: 15, color: P.onDark }}>{v}</Text>
+                </View>
+              ))}
             </View>
+            </View>
+          <View style={{ height: 24, justifyContent: 'center' }}>
+            <Dashes color="rgba(247,242,234,.28)" dash="6 6" w={1.5} style={{ marginHorizontal: 22 }} />
+            <View style={{ position: 'absolute', left: -12, top: 0, width: 24, height: 24, borderRadius: 12, backgroundColor: P.bone }} />
+            <View style={{ position: 'absolute', right: -12, top: 0, width: 24, height: 24, borderRadius: 12, backgroundColor: P.bone }} />
           </View>
+          <View style={{ padding: 20, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View accessible accessibilityRole="image" accessibilityLabel={t('Chipta QR kodi')}><PassCode serial={T0.serial} /></View>
+            <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, lineHeight: 20, color: P.onDark2 }}>
+              {past
+                ? (cancelled ? t('Bu chipta bekor qilingan.') : t('Bu kun oʻtdi. Esdaliklaringizni yozib qoʻying.'))
+                : t('Darvozada koʻrsating. Usta {m} sizni kutadi.', { m: D.masterShort })}
+            </Text>
+          </View>
+          </LinearGradient>
         </Animated.View>
 
-        {/* actions */}
-        <View style={{ marginTop: 18, marginHorizontal: 22, flexDirection: 'row', gap: 10 }}>
-          <Btn kind="cream" label={t('Kalendarga')} icon="calendar-plus" height={50} onPress={calendar} style={{ flex: 1 }} textStyle={{ letterSpacing: 0.6, fontSize: 12 }} />
-          <Btn kind="ghost" label={t('Yoʻnalish')} icon="map-pin" height={50} onPress={() => openMaps(D.place)} style={{ flex: 1 }} textStyle={{ letterSpacing: 0.6, fontSize: 12, color: C.ink }} />
-        </View>
-        <View style={{ marginTop: 18, marginHorizontal: 22, flexDirection: 'row', justifyContent: 'center', gap: 28 }}>
-          <Press onPress={() => router.navigate('/ticket')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="ticket" size={15} color={C.amber} />
-            <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: C.amber }}>{t('Barcha chiptalar')}</Text>
-          </Press>
-          <Press onPress={home} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="door-open" size={15} color={C.amber} />
-            <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: C.amber }}>{t('Bosh sahifaga')}</Text>
-          </Press>
+        {past && !cancelled ? (
+          <Btn label={t('Kunni eslash')} icon="sunrise" showArrow onPress={() => router.push(`/recap/${T0.id}`)} style={{ marginTop: 14 }} />
+        ) : !past ? (
+          <View style={{ marginTop: 14, flexDirection: 'row', gap: 10 }}>
+            <ActionTile icon="calendar" label={t('Kalendar')} onPress={calendar} />
+            <ActionTile icon="map-pin" label={t('Yoʻnalish')} onPress={() => openMaps(D.place, city)} />
+            <ActionTile icon="share" label={t('Ulashish')} onPress={share} />
+          </View>
+        ) : null}
+
+        {!past && (
+          <View style={{ marginTop: 14, borderRadius: 24, padding: 18, backgroundColor: P.linen }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Tayyorgarlik')}</Text>
+              <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.ink2 }}>{done.length} / {items.length}</Text>
+            </View>
+            <View style={{ marginTop: 6 }}>
+              {items.map((it, i) => {
+                const on = done.includes(i);
+                return (
+                  <Tap key={i} onPress={() => { Haptics.selectionAsync().catch(() => {}); togglePacked(id, i); }} label={it} role="checkbox" selected={on} scale={0.99}
+                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? P.ink : 'transparent', borderWidth: on ? 0 : 1.5, borderColor: P.onDark3 }}>
+                      {on && <Icon name="check" size={13} color={P.onDark} />}
+                    </View>
+                    <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 14, color: on ? P.meta : P.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{it}</Text>
+                  </Tap>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        <View style={{ marginTop: 18, flexDirection: 'row', justifyContent: 'center', gap: 26 }}>
+          <Tap onPress={() => router.navigate('/ticket')} label={t('Barcha chiptalar')} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name="ticket" size={15} color={P.coffee} />
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Barcha chiptalar')}</Text>
+          </Tap>
+          <Tap onPress={() => router.push(`/exp/${D.id}`)} label={t('Eshikni ochish')} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name="door-open" size={15} color={P.coffee} />
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Eshikni ochish')}</Text>
+          </Tap>
         </View>
       </ScrollView>
     </View>

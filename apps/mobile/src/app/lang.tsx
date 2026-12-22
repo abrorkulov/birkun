@@ -1,76 +1,76 @@
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { Text, View } from 'react-native';
+import { router, useCanGoBack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Door } from '@/components/Door';
-import { LightCone, Linear } from '@/components/Gradients';
-import { Btn, tap } from '@/components/ui';
-import { C, F, T } from '@/theme';
+import { Icon } from '@/components/Icon';
+import { IconBtn, Tap, Title } from '@/components/v3';
+import { Cta, Orb, StepBar } from '@/components/v3/auth/kit';
+import { P, TF } from '@/theme/v3';
 import { LANGS, useT } from '@/i18n';
 import { usePrefs } from '@/store/session';
-import { useFrame } from '@/lib/frame';
 
-const SIDE = 32;
-const GAP = 14;
-const DOOR_H = 220;
+/** Each option speaks its own language (not translated on purpose). */
+const SAMPLE = ['Bir kun — boshqa hayot.', 'Один день — другая жизнь.', 'One day — another life.'];
+const CODE = ['UZ', 'RU', 'EN'];
 
-/** Screen 02 · Language — design-ref/screens.html L25 */
+/** Language — first onboarding step (v3 restyle, no own artboard: Onboarding + Uslub language). */
 export default function Lang() {
   const t = useT();
+  const canGoBack = useCanGoBack();
   const ins = useSafeAreaInsets();
-  const { width: W } = useFrame();
   const lang = usePrefs((s) => s.lang);
   const setLang = usePrefs((s) => s.setLang);
-  const doorW = (W - SIDE * 2 - GAP * 2) / 3;
-  // floor line sits just below the doors (prototype: 60% of the 812px screen)
-  const [floorY, setFloorY] = useState(0);
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: floorY || '60%' }}>
-        <Linear stops={[['#0c0a09', 0], ['#15100c', 1]]} />
-      </View>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: floorY || '60%', bottom: 0 }}>
-        <Linear stops={[['#090706', 0], ['#0f0b09', 1]]} />
-      </View>
-
-      <View style={{ paddingTop: ins.top + 40, paddingHorizontal: 28, gap: 10 }}>
-        <Text style={[T.kicker, { letterSpacing: 2.2 }]}>{t('TIL · ЯЗЫК · LANGUAGE')}</Text>
-        <Text style={{ fontFamily: F.serif, fontSize: 38, lineHeight: 40, color: C.ink }}>{t('Qaysi eshikdan\nkirasiz?')}</Text>
+    <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top + 14, paddingBottom: Math.max(ins.bottom, 12) + 28, paddingHorizontal: 22 }}>
+      <StatusBar style="dark" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 }}>
+        {canGoBack && <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => router.back()} />}
+        <StepBar n={3} done={1} label={t('Til')} />
       </View>
 
-      <View
-        style={{ marginTop: 70, height: 330 }}
-        onLayout={(e) => setFloorY(e.nativeEvent.layout.y + DOOR_H + 9)}
-      >
-        <LightCone
-          width={doorW + 106}
-          height={200}
-          topL={SIDE}
-          topR={SIDE + doorW}
-          color="rgba(255,214,150,.45)"
-          style={{ left: lang * (doorW + GAP), top: 250 }}
-        />
-        <View style={{ position: 'absolute', left: SIDE, right: SIDE, top: 0, flexDirection: 'row', gap: GAP }}>
-          {LANGS.map((name, i) => {
-            const on = i === lang;
-            return (
-              <Pressable key={name} onPress={() => { tap(); setLang(i); }} style={{ width: doorW, alignItems: 'center', gap: 14 }}>
-                <View pointerEvents="none">
-                  <Door open={on} width={doorW} height={DOOR_H} radius={46} knobTop={120} />
-                </View>
-                <Text style={{ fontFamily: F.serifMedium, fontSize: 16, color: on ? C.amberNum : C.muted }}>{name}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+      <Text style={{ fontFamily: TF.mono, fontSize: 11, letterSpacing: 1.6, color: P.meta, marginTop: 28 }}>TIL · ЯЗЫК · LANGUAGE</Text>
+      <Title a={t('Qaysi tilda')} i={t('gaplashamiz?')} size={34} style={{ marginTop: 10 }} />
+      <Text style={{ fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink2, marginTop: 10 }}>
+        {t('Keyin “Siz” → Til boʻlimida oʻzgartirsa boʻladi.')}
+      </Text>
+
+      <View style={{ gap: 10, marginTop: 24 }}>
+        {LANGS.map((name, i) => {
+          const on = lang === i;
+          const body = (
+            <>
+              {on && <Orb size={130} from="#6F4E37" to="#3A2A20" fade style={{ right: -30, top: -40 }} />}
+              <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(247,242,234,.12)' : P.linen }}>
+                <Text style={{ fontFamily: TF.monoMed, fontSize: 13, color: on ? P.latte : P.ink }}>{CODE[i]}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: TF.displaySemi, fontSize: 20, letterSpacing: -0.4, color: on ? P.onDark : P.ink }}>{name}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: TF.accent, fontSize: 15, color: on ? P.latte : P.meta, marginTop: 2 }}>{SAMPLE[i]}</Text>
+              </View>
+              <View style={{
+                width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: on ? P.latte : 'transparent', borderWidth: on ? 0 : 1.5, borderColor: '#D8CBB9',
+              }}>
+                {on && <Icon name="check" size={15} color={P.ink} strokeWidth={2.6} />}
+              </View>
+            </>
+          );
+          const row = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, padding: 16, borderRadius: 24, overflow: 'hidden' as const };
+          return (
+            <Tap key={name} role="radio" selected={on} label={name} onPress={() => setLang(i)}
+              style={{ borderRadius: 24, boxShadow: on ? '0 18px 30px -18px rgba(46,33,26,.55)' : `0 1px 0 ${P.hairline}` }}>
+              {on
+                ? <LinearGradient colors={[P.mocha2, P.mocha3]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={row}>{body}</LinearGradient>
+                : <View style={[row, { backgroundColor: P.white }]}>{body}</View>}
+            </Tap>
+          );
+        })}
       </View>
 
-      <Btn
-        label={t('DAVOM ETISH')}
-        onPress={() => router.push('/onb')}
-        style={{ position: 'absolute', left: 24, right: 24, bottom: Math.max(ins.bottom, 16) + 24 }}
-      />
+      <View style={{ flex: 1 }} />
+      <Cta label={t('Davom etish')} onPress={() => router.push('/onb')} />
     </View>
   );
 }

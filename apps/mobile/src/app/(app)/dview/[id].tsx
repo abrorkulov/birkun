@@ -2,30 +2,27 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Linear, Radial } from '@/components/Gradients';
+import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon';
-import { Stamp } from '@/components/Paper';
-import { Header, Press, Section, Skeleton } from '@/components/kit';
-import { Btn, Status } from '@/components/ui';
-import { ImageViewer, TONE, disputeStatus, dshort, useRefresh } from '@/components/profile/shared';
-import { C, F, R } from '@/theme';
+import { disputeStatus, dshort } from '@/components/profile/shared';
+import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
+import { BAR_SPACE, BoxStamp, Crumb, Fill, GroupLabel, ImageViewer, PAD, Ring, useRefresh } from '@/components/v3/profile/kit';
+import { useNow } from '@/components/v3/work/helpers';
+import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { fmt } from '@/lib/format';
 import { K, useAct, useDispute } from '@/lib/queries';
 import type { Dispute } from '@/lib/types';
 import { useUI } from '@/store/ui';
-import { useQueryClient } from '@tanstack/react-query';
 
-/** radial-gradient(100% 80% at 80% 0%, X, #0f0b09) tint per outcome */
-const TINT = { amber: '#2a1d13', blue: '#18202e', green: '#163222', red: '#3d171a', dim: '#1d1714' } as const;
+const H24 = 86_400_000;
 
-/** Screen 45 · Soʻrov — design-ref/screens.html L346 */
+/** One dispute: outcome stamp, 24-hour promise while open, timeline, the user's words, chat / cancel. */
 export default function DView() {
   const t = useT();
-  const ins = useSafeAreaInsets();
   const qc = useQueryClient();
   const say = useUI((s) => s.say);
   const confirm = useUI((s) => s.confirm);
@@ -34,6 +31,7 @@ export default function DView() {
   const refresh = useRefresh(q.refetch);
   const cancel = useAct(api.disputes.cancel, [K.disputes]);
   const [view, setView] = useState<string | null>(null);
+  const now = useNow(30_000);
   const d = q.data;
 
   const askCancel = (x: Dispute) => confirm({
@@ -47,112 +45,131 @@ export default function DView() {
     }),
   });
 
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: 40 + ins.bottom }} showsVerticalScrollIndicator={false}>
-        <Header kicker={t('NIZO VA QAYTARISH')} title={t('Soʻrov {id}', { id })} />
+  const st = d ? disputeStatus(d.status, t) : null;
+  const bad = d?.status === 'rad' || d?.status === 'bekor';
+  const paid = d?.status === 'qaytarildi' || d?.status === 'qisman' || d?.status === 'tolandi';
 
-        {!d ? (
+  return (
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <Header right={<Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{`№ ${id.slice(-6).toUpperCase()}`}</Text>}>
+        <Crumb top={t('Soʻrovlar')} />
+      </Header>
+      <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: BAR_SPACE + (st?.open ? 60 : 10) }} showsVerticalScrollIndicator={false}>
+        {!d || !st ? (
           q.error ? <Status error={q.error} onRetry={() => q.refetch()} /> : (
-            <View style={{ padding: 22, gap: 18 }}>
-              <Skeleton h={150} r={R.md} />
-              <Skeleton w="40%" h={10} />
+            <View style={{ padding: PAD, gap: 16 }}>
+              <Skeleton w="50%" h={12} />
+              <Skeleton h={70} />
+              <Skeleton h={120} r={26} />
               <Skeleton h={60} />
               <Skeleton h={60} />
             </View>
           )
-        ) : (() => {
-          const st = disputeStatus(d.status, t);
-          const col = TONE[st.tone];
-          return (
-            <View style={{ paddingTop: 18, gap: 22 }}>
-              {/* summary */}
-              <Animated.View entering={FadeInDown.duration(260)} style={{ marginHorizontal: 22 }}>
-                <View style={{ paddingVertical: 22, paddingHorizontal: 20, gap: 8, borderRadius: R.md, borderWidth: 1, borderColor: C.hair, overflow: 'hidden' }}>
-                  <Radial cx={0.8} cy={0} rx={1} ry={0.8} stops={[[TINT[st.tone], 0], [C.bg, 1]]} />
-                  <Text style={{ fontFamily: F.sansBold, fontSize: 9, letterSpacing: 1.62, color: C.muted, paddingRight: 110 }}>{t(d.kind).toUpperCase()}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 27, lineHeight: 30, color: C.ink, paddingRight: 100 }}>{d.title}</Text>
-                  <Text style={{ fontFamily: F.monoBold, fontSize: 15, color: C.amber }}>{fmt(d.amount)} {t('soʻm')}</Text>
-                  <View style={{ flexDirection: 'row', gap: 14, paddingTop: 6 }}>
-                    <Text style={{ fontFamily: F.mono, fontSize: 11, color: C.dim }}>{t(d.orderKind === 'payment' ? 'Premium' : 'Ish kuni')}</Text>
-                    <Text style={{ fontFamily: F.mono, fontSize: 11, color: C.dim }}>{dshort(d.createdAt, t)}</Text>
-                  </View>
-                  <Stamp text={st.label} color={col} rotate={-8} size={15}
-                    style={{ position: 'absolute', top: 20, right: 14, maxWidth: 120, backgroundColor: 'rgba(15,11,9,.35)' }} />
+        ) : (<>
+          {/* title + stamp */}
+          <Animated.View entering={FadeInDown.duration(240)} style={{ marginTop: 18, marginHorizontal: PAD, gap: 10 }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1.2, color: P.meta }}>
+              {`${t(d.kind).toUpperCase()} · ${dshort(d.createdAt, t).toUpperCase()}`}
+            </Text>
+            <Text style={{ fontFamily: TF.display, fontSize: d.title.length > 26 ? 27 : 32, lineHeight: d.title.length > 26 ? 31 : 35, letterSpacing: -0.9, color: P.ink }}>{d.title}</Text>
+            <View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <BoxStamp title={st.label} sub={t(d.orderKind === 'payment' ? 'Premium' : 'Ish kuni')} color={bad ? P.danger : P.coffee} />
+              {d.amount > 0 && (
+                <View style={{ flexShrink: 1, alignItems: 'flex-end', gap: 4 }}>
+                  <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>
+                    {st.open ? t('Kutilayotgan toʻlov') : paid ? t('Qaytarilgan summa') : t('Soʻrov summasi')}
+                  </Text>
+                  <Text style={{ fontFamily: TF.displaySemi, fontSize: 22, color: bad ? P.faint : P.ink, textDecorationLine: d.status === 'rad' ? 'line-through' : 'none' }}>
+                    {`${fmt(d.amount)} ${t('soʻm')}`}
+                  </Text>
                 </View>
-              </Animated.View>
-
-              {/* timeline */}
-              <Animated.View entering={FadeInDown.delay(60).duration(260)} style={{ gap: 12 }}>
-                <Section title={t('JARAYON')} />
-                <View style={{ paddingHorizontal: 22 }}>
-                  {d.log.map((l, i) => {
-                    const last = i === d.log.length - 1;
-                    return (
-                      <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-                        <View style={{ width: 16, alignItems: 'center' }}>
-                          <View style={{
-                            width: last ? 11 : 9, height: last ? 11 : 9, marginTop: 3, borderRadius: 6, backgroundColor: last ? col : '#4d4237',
-                            boxShadow: last ? `0 0 0 4px ${col}22` : undefined,
-                          }} />
-                          {!last && <View style={{ position: 'absolute', top: 16, bottom: 0, width: 1, backgroundColor: 'rgba(241,231,216,.12)' }} />}
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0, gap: 3, paddingBottom: last ? 0 : 18 }}>
-                          <Text style={{ fontFamily: F.mono, fontSize: 10, color: C.dim }}>{l.at}</Text>
-                          <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 20.3, color: last ? C.ink : C.muted }}>{t(l.t)}</Text>
-                        </View>
-                      </View>
-                    );
-                  })}
-                  {st.open && (
-                    <View style={{ flexDirection: 'row', gap: 12, paddingTop: 18, opacity: 0.6 }}>
-                      <View style={{ width: 16, alignItems: 'center' }}>
-                        <View style={{ width: 9, height: 9, marginTop: 3, borderRadius: 5, borderWidth: 1, borderColor: C.dim }} />
-                      </View>
-                      <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.muted }}>{t('Kotibiyat qarori kutilmoqda…')}</Text>
-                    </View>
-                  )}
-                </View>
-              </Animated.View>
-
-              {/* user's words + attachment */}
-              <Animated.View entering={FadeInDown.delay(120).duration(260)} style={{ gap: 12 }}>
-                <Section title={t('ARIZANGIZ')} />
-                <View style={{ marginHorizontal: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 12, borderRadius: R.xs, overflow: 'hidden' }}>
-                  <Linear angle={170} stops={[[C.paper, 0], [C.paper2, 1]]} />
-                  <Text style={{ fontFamily: F.fellItalic, fontSize: 16, lineHeight: 23, color: C.paperInk }}>“{d.text}”</Text>
-                  {!!d.attachment && (
-                    <Press onPress={() => setView(d.attachment ?? null)} scale={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                      <View style={{ width: 64, height: 64, borderRadius: R.sm, overflow: 'hidden', borderWidth: 1, borderColor: C.paperLine }}>
-                        <Image source={{ uri: d.attachment }} style={{ width: 64, height: 64 }} contentFit="cover" />
-                      </View>
-                      <View style={{ flex: 1, gap: 3 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Icon name="paperclip" size={13} color={C.paperMuted} />
-                          <Text style={{ fontFamily: F.monoBold, fontSize: 10, letterSpacing: 1.2, color: C.paperMuted }}>{t('ILOVA')}</Text>
-                        </View>
-                        <Text style={{ fontFamily: F.fell, fontSize: 14, color: C.paperInk }}>{t('Kattalashtirish uchun bosing')}</Text>
-                      </View>
-                    </Press>
-                  )}
-                </View>
-              </Animated.View>
-
-              <View style={{ paddingHorizontal: 22, gap: 12 }}>
-                <Btn kind="outline" icon="message-circle" label={t('KOTIBIYATGA YOZISH')} onPress={() => router.push('/chat')} />
-                {st.open && (
-                  <Press onPress={() => askCancel(d)} disabled={cancel.isPending} style={{
-                    alignSelf: 'center', height: 44, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: cancel.isPending ? 0.5 : 1,
-                  }}>
-                    <Icon name="x" size={14} color={C.redPale} />
-                    <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: C.redPale }}>{t('Soʻrovni bekor qilish')}</Text>
-                  </Press>
-                )}
-              </View>
+              )}
             </View>
-          );
-        })()}
+          </Animated.View>
+
+          {/* 24h promise */}
+          {st.open && (() => {
+            const left = Math.max(0, +new Date(d.createdAt) + H24 - now);
+            const h = Math.floor(left / 3_600_000);
+            const m = Math.floor((left % 3_600_000) / 60_000);
+            return (
+              <Animated.View entering={FadeInDown.delay(60).duration(240)}
+                style={{ marginTop: 18, marginHorizontal: PAD, borderRadius: 26, overflow: 'hidden', padding: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                <Fill colors={G.premium} />
+                <Ring size={76} stroke={4} value={left / H24} color={P.latte} track="rgba(231,203,169,.18)">
+                  <Text style={{ fontFamily: TF.monoMed, fontSize: 16, color: P.onDark }}>{`${h}:${String(m).padStart(2, '0')}`}</Text>
+                  <Text style={{ fontFamily: TF.body, fontSize: 10, color: P.onDark2 }}>{t('qoldi')}</Text>
+                </Ring>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1.2, color: P.latte }}>{t('24 SOATLIK KAFOLAT')}</Text>
+                  <Text style={{ fontFamily: TF.displayMed, fontSize: 17, lineHeight: 22, color: P.onDark }}>
+                    {left ? t('Kotibiyat arizangizni 24 soat ichida koʻrib chiqadi.') : t('Muddat oʻtdi — kotibiyat tez orada javob beradi.')}
+                  </Text>
+                </View>
+              </Animated.View>
+            );
+          })()}
+
+          {/* timeline */}
+          <GroupLabel style={{ marginTop: 26 }}>{t('Jarayon')}</GroupLabel>
+          <View style={{ marginHorizontal: PAD, borderRadius: 24, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}`, paddingVertical: 16, paddingHorizontal: 16 }}>
+            {d.log.map((l, i) => {
+              const last = i === d.log.length - 1 && !st.open;
+              const end = i === d.log.length - 1;
+              return (
+                <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ width: 16, alignItems: 'center' }}>
+                    <View style={{ width: 10, height: 10, marginTop: 4, borderRadius: 5, backgroundColor: last ? (bad ? P.danger : P.coffee) : P.ink }} />
+                    {(!end || st.open) && <View style={{ position: 'absolute', top: 18, bottom: 0, width: 1, backgroundColor: P.line }} />}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2, paddingBottom: end && !st.open ? 0 : 16 }}>
+                    <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{l.at}</Text>
+                    <Text style={{ fontFamily: end ? TF.bodySemi : TF.body, fontSize: 14, lineHeight: 20, color: P.ink }}>{t(l.t)}</Text>
+                  </View>
+                </View>
+              );
+            })}
+            {st.open && (
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ width: 16, alignItems: 'center' }}>
+                  <View style={{ width: 10, height: 10, marginTop: 4, borderRadius: 5, borderWidth: 1.5, borderColor: P.terra }} />
+                </View>
+                <Text style={{ flex: 1, fontFamily: TF.accent, fontSize: 15, color: P.meta }}>{t('Kotibiyat qarori kutilmoqda…')}</Text>
+              </View>
+            )}
+          </View>
+
+          {/* the user's words */}
+          <GroupLabel style={{ marginTop: 26 }}>{t('Siz yozdingiz')}</GroupLabel>
+          <View style={{ marginHorizontal: PAD, borderRadius: 24, backgroundColor: P.linen, padding: 18, gap: 14 }}>
+            <Text style={{ fontFamily: TF.accent, fontSize: 19, lineHeight: 26, color: P.ink }}>“{d.text}”</Text>
+            {!!d.attachment && (
+              <Tap onPress={() => setView(d.attachment ?? null)} label={t('Rasmni koʻrish')} scale={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Image source={{ uri: d.attachment }} style={{ width: 64, height: 64, borderRadius: 14 }} contentFit="cover" />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Icon name="paperclip" size={13} color={P.meta} />
+                    <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 1, color: P.meta }}>{t('ILOVA')}</Text>
+                  </View>
+                  <Text style={{ fontFamily: TF.body, fontSize: 14, color: P.ink2 }}>{t('Kattalashtirish uchun bosing')}</Text>
+                </View>
+              </Tap>
+            )}
+          </View>
+        </>)}
       </ScrollView>
+      {!!d && st && (
+        <BottomBar style={{ gap: 4 }}>
+          <Btn label={t('Kotibiyatga yozish')} icon="message-circle" onPress={() => router.push('/chat')} showArrow={false} />
+          {st.open && (
+            <Tap onPress={() => askCancel(d)} disabled={cancel.isPending} label={t('Soʻrovni bekor qilish')}
+              style={{ height: 44, alignItems: 'center', justifyContent: 'center', opacity: cancel.isPending ? 0.5 : 1 }}>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.danger }}>{t('Soʻrovni bekor qilish')}</Text>
+            </Tap>
+          )}
+        </BottomBar>
+      )}
       <ImageViewer uri={view} onClose={() => setView(null)} />
     </View>
   );

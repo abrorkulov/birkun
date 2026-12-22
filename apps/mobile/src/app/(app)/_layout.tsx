@@ -1,13 +1,20 @@
-import { Redirect, Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { Redirect, router, Stack, usePathname } from 'expo-router';
+import { useMe } from '@/lib/queries';
 import { useSession } from '@/store/session';
-import { C } from '@/theme';
+import { P } from '@/theme/v3';
 
 /** Everything inside (app) requires a signed-in user. */
 export default function AppLayout() {
   const token = useSession((s) => s.token);
+  const me = useMe();
+  const path = usePathname();
+  // Left the anketa half way (closed the app): finish it before entering the club.
+  const unfinished = !!token && me.data?.onboarded === false && path === '/home';
+  useEffect(() => { if (unfinished) router.replace('/form'); }, [unfinished]);
   if (!token) return <Redirect href="/reg" />;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: P.bone }, animation: 'slide_from_right' }}>
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       <Stack.Screen name="filters" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} />
     </Stack>

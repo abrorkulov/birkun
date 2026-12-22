@@ -1,16 +1,16 @@
-import { Fragment, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import Constants from 'expo-constants';
+import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Linear } from '@/components/Gradients';
-import { Icon } from '@/components/Icon';
-import { Card, Header, IconBtn, Section, Segmented, Skeleton } from '@/components/kit';
-import { Row, Status, Toggle } from '@/components/ui';
-import { useRefresh } from '@/components/profile/shared';
-import { C, F, R } from '@/theme';
+import { Icon, type IconName } from '@/components/Icon';
+import { phoneFmt } from '@/components/profile/shared';
+import { Header, IconBtn, Segmented, Skeleton, Status, Tap, Title, Toggle } from '@/components/v3';
+import { Crumb, GroupLabel, PAD, useRefresh } from '@/components/v3/profile/kit';
+import { P, TF } from '@/theme/v3';
 import { LANGS, useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { K, useAct, useMe } from '@/lib/queries';
@@ -19,6 +19,7 @@ import { usePrefs, useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
 
 const VERSION = Constants.expoConfig?.version ?? '1.0.0';
+const CARD = { marginHorizontal: PAD, borderRadius: 24, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` } as const;
 
 /** Short club rules shown in the terms sheet. */
 const TERMS = [
@@ -30,7 +31,7 @@ const TERMS = [
   'Qoidani buzgan aʼzoning hisobi yopilishi mumkin. Savollar — kotibiyat chatida.',
 ];
 
-/** Screen 48 · Sozlamalar — design-ref/screens.html L378 */
+/** Settings: language, notification and privacy prefs (PATCH /me), help, logout and account deletion. */
 export default function Settings() {
   const t = useT();
   const ins = useSafeAreaInsets();
@@ -86,110 +87,120 @@ export default function Settings() {
     ['show', t('Profilim ustalarga koʻrinsin'), t('Faqat ism va “oʻzim haqimda”')],
   ];
 
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: 40 + ins.bottom, gap: 12 }} showsVerticalScrollIndicator={false}>
-        <Header title={t('Sozlamalar')} />
+  const links: { icon: IconName; n: string; v?: string; mono?: boolean; go: () => void }[] = u ? [
+    { icon: 'phone', n: t('Telefon'), v: phoneFmt(u.phone), mono: true, go: () => router.push('/chat') },
+    { icon: 'user', n: t('Shaxsiy maʼlumotlar'), go: () => router.push('/pedit') },
+    { icon: 'credit-card', n: t('Toʻlov usullari'), go: () => router.push('/cards') },
+    { icon: 'circle-help', n: t('Savol-javob'), go: () => router.push('/faq') },
+    { icon: 'door-open', n: t('Qanday ishlaydi'), go: () => router.push('/how') },
+    { icon: 'file-text', n: t('Foydalanish shartlari'), go: () => setTerms(true) },
+    { icon: 'message-circle', n: t('Kotibiyat chat'), go: () => router.push('/chat') },
+  ] : [];
 
+  return (
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <Header><Crumb top={t('Pasport · Sozlamalar')} /></Header>
+      <ScrollView refreshControl={refresh} contentContainerStyle={{ paddingBottom: 40 + ins.bottom }} showsVerticalScrollIndicator={false}>
+        <Title a={t('Oʻzingizga')} i={t('moslang')} size={34} style={{ marginTop: 18, marginHorizontal: PAD }} />
         {!u ? (
           me.error ? <Status error={me.error} onRetry={() => me.refetch()} /> : (
-            <View style={{ padding: 22, gap: 16 }}>
-              <Skeleton h={44} r={R.md} />
-              <Skeleton h={220} r={R.md} />
-              <Skeleton h={140} r={R.md} />
+            <View style={{ padding: PAD, gap: 16 }}>
+              <Skeleton h={40} r={20} />
+              <Skeleton h={260} r={24} />
+              <Skeleton h={150} r={24} />
             </View>
           )
         ) : (<>
           {/* language */}
-          <Animated.View entering={FadeInDown.duration(260)} style={{ gap: 10, paddingTop: 10 }}>
-            <Section title={t('TIL')} />
+          <Animated.View entering={FadeInDown.duration(240)}>
+            <GroupLabel style={{ marginTop: 26 }}>{t('Til')}</GroupLabel>
             <Segmented
-              items={[...LANGS]} value={lang} style={{ marginHorizontal: 22 }}
+              items={[...LANGS]} value={lang} style={{ marginHorizontal: PAD }}
               onChange={(i) => { setLang(i); if (u.lang !== i) patch({ lang: i }); }}
             />
           </Animated.View>
 
           {/* toggles */}
           {([
-            [t('BILDIRISHNOMALAR'), notif.map(([k, n, s]) => ({ k, n, s, on: !!u.notif?.[k], go: () => patch({ notif: { ...u.notif, [k]: !u.notif?.[k] } }) }))],
-            [t('MAXFIYLIK'), priv.map(([k, n, s]) => ({ k, n, s, on: !!u.priv?.[k], go: () => patch({ priv: { ...u.priv, [k]: !u.priv?.[k] } }) }))],
+            [t('Bildirishnomalar'), notif.map(([k, n, s]) => ({ k, n, s, on: !!u.notif?.[k], go: () => patch({ notif: { ...u.notif, [k]: !u.notif?.[k] } }) }))],
+            [t('Maxfiylik'), priv.map(([k, n, s]) => ({ k, n, s, on: !!u.priv?.[k], go: () => patch({ priv: { ...u.priv, [k]: !u.priv?.[k] } }) }))],
           ] as const).map(([title, items], gi) => (
-            <Animated.View key={title} entering={FadeInDown.delay(60 + gi * 50).duration(260)} style={{ gap: 10, paddingTop: 12 }}>
-              <Section title={title} />
-              <Card pad={0} style={{ marginHorizontal: 22, paddingHorizontal: 16 }}>
+            <Animated.View key={title} entering={FadeInDown.delay(50 + gi * 50).duration(240)}>
+              <GroupLabel style={{ marginTop: 22 }}>{title}</GroupLabel>
+              <View style={CARD}>
                 {items.map((it, i) => (
-                  <Pressable key={it.k} onPress={it.go} accessibilityRole="switch" accessibilityState={{ checked: it.on }}
-                    style={({ pressed }) => ({ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, opacity: pressed ? 0.75 : 1 })}>
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <Text style={{ fontFamily: F.sansMedium, fontSize: 15, color: C.ink }}>{it.n}</Text>
-                      <Text style={{ fontFamily: F.sans, fontSize: 12, color: C.dim }}>{it.s}</Text>
+                  <Pressable key={it.k} onPress={it.go} accessibilityRole="switch" accessibilityState={{ checked: it.on }} accessibilityLabel={it.n}
+                    style={({ pressed }) => ({ minHeight: 64, paddingVertical: 10, paddingLeft: 16, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: P.lineSoft, opacity: pressed ? 0.8 : 1 })}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={{ fontFamily: TF.bodyMed, fontSize: 15, color: P.ink }}>{it.n}</Text>
+                      <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{it.s}</Text>
                     </View>
-                    <Toggle on={it.on} onPress={it.go} />
+                    <Toggle on={it.on} onPress={it.go} label={it.n} />
                   </Pressable>
                 ))}
-              </Card>
+              </View>
             </Animated.View>
           ))}
 
-          {/* help */}
-          <Animated.View entering={FadeInDown.delay(160).duration(260)} style={{ gap: 10, paddingTop: 12 }}>
-            <Section title={t('YORDAM')} />
-            <Card pad={0} style={{ marginHorizontal: 22, paddingHorizontal: 14 }}>
-              {[
-                { icon: 'circle-help', n: t('Savol-javob'), go: () => router.push('/faq') },
-                { icon: 'door-open', n: t('Qanday ishlaydi'), go: () => router.push('/how') },
-                { icon: 'file-text', n: t('Foydalanish shartlari'), go: () => setTerms(true) },
-                { icon: 'message-circle', n: t('Kotibiyat chat'), go: () => router.push('/chat') },
-              ].map((r, i) => (
-                <Fragment key={r.n}>
-                  {i > 0 && <View style={{ height: 1, marginLeft: 50, backgroundColor: C.line }} />}
-                  <Row icon={r.icon} title={r.n} onPress={r.go} />
-                </Fragment>
+          {/* account + help */}
+          <Animated.View entering={FadeInDown.delay(150).duration(240)}>
+            <GroupLabel style={{ marginTop: 22 }}>{t('Hisob')}</GroupLabel>
+            <View style={CARD}>
+              {links.map((r, i) => (
+                <Tap key={r.n} onPress={r.go} label={r.n} scale={0.99}
+                  style={{ minHeight: 60, paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: P.lineSoft }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: P.linen }}>
+                    <Icon name={r.icon} size={18} color={P.coffee} />
+                  </View>
+                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.bodyMed, fontSize: 15, color: P.ink }}>{r.n}</Text>
+                  {!!r.v && <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: r.mono ? TF.mono : TF.body, fontSize: 12, color: P.meta }}>{r.v}</Text>}
+                  <Icon name="chevron-right" size={16} color={P.faint} />
+                </Tap>
               ))}
-            </Card>
+            </View>
           </Animated.View>
 
-          {/* account */}
-          <Animated.View entering={FadeInDown.delay(200).duration(260)} style={{ gap: 10, paddingTop: 12 }}>
-            <Section title={t('HISOB')} />
-            <Card pad={0} style={{ marginHorizontal: 22, paddingHorizontal: 14 }}>
-              <Row icon="log-out" title={t('Hisobdan chiqish')} onPress={askLogout} right={<View />} />
-              <View style={{ height: 1, marginLeft: 50, backgroundColor: C.line }} />
-              <Row icon="trash-2" title={t('Akkauntni oʻchirish')} sub={t('Qaytarib boʻlmaydi')} onPress={askDelete} right={<View />} />
-            </Card>
-          </Animated.View>
+          <Tap onPress={askLogout} label={t('Hisobdan chiqish')}
+            style={{ marginTop: 22, marginHorizontal: PAD, height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: P.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <Icon name="log-out" size={18} color={P.ink} />
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 15, color: P.ink }}>{t('Hisobdan chiqish')}</Text>
+          </Tap>
+          <Tap onPress={askDelete} label={t('Hisobni oʻchirish')} style={{ marginTop: 6, alignSelf: 'center', height: 48, paddingHorizontal: 16, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.danger }}>{t('Hisobni oʻchirish')}</Text>
+          </Tap>
 
-          <Text style={{ paddingTop: 18, textAlign: 'center', fontFamily: F.mono, fontSize: 10, letterSpacing: 1.4, color: '#4d4237' }}>
-            {`BIRKUN ${VERSION} · ${Platform.OS.toUpperCase()} · MMXXVI`}
-          </Text>
+          <View style={{ marginTop: 14, gap: 4, alignItems: 'center' }}>
+            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{`BirKun ${VERSION}`}</Text>
+            <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.faint }}>{t('Toshkentda kun almashinuvi bilan qilingan')}</Text>
+          </View>
         </>)}
       </ScrollView>
 
       {/* terms sheet */}
       {terms && (
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 10, justifyContent: 'flex-end' }}>
-          <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.6)' }}>
+          <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(46,33,26,.45)' }}>
             <Pressable style={{ flex: 1 }} onPress={() => setTerms(false)} accessibilityLabel={t('Yopish')} />
           </Animated.View>
           <Animated.View entering={SlideInDown.duration(260)} exiting={SlideOutDown.duration(180)} style={{
-            maxHeight: '82%', marginHorizontal: 10, marginBottom: Math.max(ins.bottom, 10) + 6, borderRadius: R.lg, overflow: 'hidden',
+            maxHeight: '82%', marginHorizontal: 10, marginBottom: Math.max(ins.bottom, 10) + 6, borderRadius: 28, overflow: 'hidden', backgroundColor: P.bone,
           }}>
-            <Linear stops={[[C.paper, 0], ['#eadbc0', 1]]} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 20, paddingHorizontal: 22 }}>
-              <Text style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.62, color: C.paperMuted }}>{t('KLUB QOIDALARI')}</Text>
-              <IconBtn icon="x" size={34} color={C.paperInk} onPress={() => setTerms(false)} label={t('Yopish')} style={{ backgroundColor: 'rgba(43,32,22,.06)', borderColor: C.paperLine }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 18, paddingHorizontal: PAD }}>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, letterSpacing: 1.2, color: P.meta }}>{t('KLUB QOIDALARI')}</Text>
+              <IconBtn icon="x" tone="cream" onPress={() => setTerms(false)} label={t('Yopish')} />
             </View>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24, gap: 14 }}>
-              <Text style={{ fontFamily: F.fell, fontSize: 26, lineHeight: 30, color: C.paperInk }}>{t('Foydalanish shartlari')}</Text>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 24, gap: 14 }}>
+              <Text style={{ fontFamily: TF.display, fontSize: 28, letterSpacing: -0.8, color: P.ink }}>{t('Foydalanish shartlari')}</Text>
               {TERMS.map((s, i) => (
                 <View key={s} style={{ flexDirection: 'row', gap: 12 }}>
-                  <Text style={{ width: 18, fontFamily: F.romanSemi, fontSize: 13, color: C.red }}>{['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</Text>
-                  <Text style={{ flex: 1, fontFamily: F.fell, fontSize: 15.5, lineHeight: 22, color: C.paperInk }}>{t(s)}</Text>
+                  <Text style={{ width: 22, fontFamily: TF.mono, fontSize: 12, lineHeight: 22, color: P.coffee }}>{String(i + 1).padStart(2, '0')}</Text>
+                  <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink }}>{t(s)}</Text>
                 </View>
               ))}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 }}>
-                <Icon name="shield-check" size={14} color={C.paperMuted} />
-                <Text style={{ flex: 1, fontFamily: F.fellItalic, fontSize: 13, color: C.paperMuted }}>{t('Kirish orqali siz shu qoidalarga rozilik bildirgansiz.')}</Text>
+                <Icon name="shield-check" size={14} color={P.meta} />
+                <Text style={{ flex: 1, fontFamily: TF.accent, fontSize: 15, color: P.ink2 }}>{t('Kirish orqali siz shu qoidalarga rozilik bildirgansiz.')}</Text>
               </View>
             </ScrollView>
           </Animated.View>

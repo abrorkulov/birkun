@@ -7,7 +7,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppFonts } from '@/theme/fonts';
-import { C } from '@/theme';
 import { queryClient } from '@/lib/queries';
 import { useSession } from '@/store/session';
 import { Toast } from '@/components/ui';
@@ -33,15 +32,15 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#F7F2EA' }} />;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#050403' }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#F7F2EA' }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <AppFrame>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F7F2EA' }, animation: 'fade' }} />
             <Toast />
             <ConfirmSheet />
           </AppFrame>

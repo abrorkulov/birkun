@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight, Heart, Star, Lock, Sparkles, Map, Play, Pause, Timer, Camera, Gift, Trophy, Award, Moon, Globe, LifeBuoy, Minus, List, Flame, Sunrise, Receipt, Navigation, RotateCcw, Eye, Download, QrCode,
   Briefcase, Calendar, Clock, MailOpen, Shirt,
   ArrowLeft, ArrowRight, ArrowUp, BadgePercent, Banknote, Bell, Bookmark, CalendarPlus, Check, ChefHat,
   ChevronDown, ChevronRight, CircleHelp, Coffee, Copy, CreditCard, DoorOpen, EyeOff, FileText, Fingerprint,
@@ -24,6 +25,7 @@ const MAP: Record<string, LucideIcon> = {
   'trash-2': Trash2, user: User, users: Users, utensils: Utensils, wallet: Wallet, wheat: Wheat, x: X, zap: Zap,
   send: Send, 'wifi-off': WifiOff,
   briefcase: Briefcase, calendar: Calendar, clock: Clock, 'mail-open': MailOpen, shirt: Shirt,
+  'arrow-up-right': ArrowUpRight, 'heart': Heart, 'star': Star, 'lock': Lock, 'sparkles': Sparkles, 'map': Map, 'play': Play, 'pause': Pause, 'timer': Timer, 'camera': Camera, 'gift': Gift, 'trophy': Trophy, 'award': Award, 'moon': Moon, 'globe': Globe, 'life-buoy': LifeBuoy, 'minus': Minus, 'list': List, 'flame': Flame, 'sunrise': Sunrise, 'receipt': Receipt, 'navigation': Navigation, 'rotate-ccw': RotateCcw, 'eye': Eye, 'download': Download, 'qr-code': QrCode,
 };
 
 export type IconName = keyof typeof MAP | (string & {});

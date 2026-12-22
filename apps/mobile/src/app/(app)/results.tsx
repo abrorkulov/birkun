@@ -3,231 +3,212 @@ import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 're
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { Icon } from '@/components/Icon';
-import { Empty, IconBtn, Press, SkeletonList } from '@/components/kit';
-import { PhotoSlot, Radio, Status, tap } from '@/components/ui';
-import { SaveBtn, openDoor } from '@/components/catalog/DoorCard';
-import { CITIES, SORT_NAMES, SUGGEST, useFilterCount, useRecent, useResults } from '@/components/catalog/search';
-import { C, F, R } from '@/theme';
+import { Icon, type IconName } from '@/components/Icon';
+import { Chip, Empty, IconBtn, Skeleton, Status, Tap } from '@/components/v3';
+import { tap } from '@/components/ui';
+import { CITIES, SUGGEST, useRecent } from '@/components/catalog/search';
+import { Count, Grad, Hit, Kicker, PAD, Ring, doorWords, priceShort } from '@/components/v3/discover/parts';
+import { MAX, clearAll, useDiscover, useFilterTotal, usePrice } from '@/components/v3/discover/store';
+import { weekday } from '@/components/v3/discover/dates';
 import { useT } from '@/i18n';
-import { fmt, mln } from '@/lib/format';
+import { useDoors } from '@/lib/queries';
 import type { Door } from '@/lib/types';
+import { usePrefs } from '@/store/session';
 import { useUI } from '@/store/ui';
+import { P, TF } from '@/theme/v3';
 
-/** Screen · Qidiruv natijalari — design-ref/screens.html L100 */
+/** Qidiruv — live search with recent queries, highlighted matches and quick picks. */
 export default function Results() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { query, fsort, ftype, fcity, fdate, setFilters, clearFilters } = useUI();
-  const { doors, list, days, pending } = useResults();
-  const nFilters = useFilterCount();
+  const lang = usePrefs((s) => s.lang);
+  const { query, ftype, fcity, fdate, setFilters } = useUI();
+  const { doors, list, days, pending } = useDiscover();
+  const total = useDoors();
+  const nFilters = useFilterTotal();
+  const { lo, hi, set: setPrice } = usePrice();
   const recent = useRecent();
-  const [sortOpen, setSortOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-
   const q = query.trim();
-  const searching = !!q || nFilters > 0;
+
   const remember = () => recent.push(query);
   const pick = (s: string) => { tap(); setFilters({ query: s }); recent.push(s); };
-  const open = (d: Door) => { remember(); openDoor(d); };
+  const open = (d: Door) => { remember(); router.push(doorWords(d, t).href); };
   const refresh = async () => { setRefreshing(true); await doors.refetch().catch(() => {}); setRefreshing(false); };
 
-  /** active filters as removable chips under the count line */
   const active: { k: string; label: string; clear: () => void }[] = [];
   if (ftype) active.push({ k: 'type', label: t(ftype === 1 ? 'Premium' : 'Ish kuni'), clear: () => setFilters({ ftype: 0 }) });
   if (fcity) active.push({ k: 'city', label: t(CITIES[fcity] ?? ''), clear: () => setFilters({ fcity: 0 }) });
-  if (fdate >= 0 && days[fdate]) active.push({ k: 'date', label: `${t(days[fdate].w)} ${days[fdate].d}`, clear: () => setFilters({ fdate: -1 }) });
+  if (fdate >= 0 && days[fdate]) active.push({ k: 'date', label: `${weekday(lang, days[fdate].date)}, ${days[fdate].date.getDate()}`, clear: () => setFilters({ fdate: -1 }) });
+  if (ftype !== 2 && (lo > 0 || hi < MAX)) active.push({ k: 'price', label: hi < MAX ? t('{a} – {b} mln', { a: lo, b: hi }) : t('{a} mln dan', { a: lo }), clear: () => setPrice(0, MAX) });
+
+  const random = () => {
+    const all = total.data ?? [];
+    if (all.length) open(all[Math.floor(Math.random() * all.length)]);
+  };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
-      {/* search bar */}
-      <View style={{ marginTop: 8, paddingHorizontal: 20, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <IconBtn icon="arrow-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/catalog'))} label={t('Orqaga')} />
-        <View style={{
-          flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 6,
-          borderRadius: R.md, borderWidth: 1, borderColor: C.amber, backgroundColor: 'rgba(23,17,14,.7)',
-        }}>
-          <Icon name="search" size={16} color={C.amber} />
+    <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top + 8 }}>
+      <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/catalog'))} />
+        <View style={{ flex: 1, height: 50, borderRadius: 25, borderWidth: 2, borderColor: P.ink, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, gap: 8 }}>
+          <Icon name="search" size={17} color={P.ink} />
           <TextInput
             value={query}
             onChangeText={(v) => setFilters({ query: v })}
             onSubmitEditing={remember}
             autoFocus
             placeholder={t('Kasb, usta yoki shahar')}
-            placeholderTextColor={C.dim}
-            selectionColor={C.amber}
-            cursorColor={C.amber}
+            placeholderTextColor={P.faint}
+            selectionColor={P.coffee}
+            cursorColor={P.coffee}
             returnKeyType="search"
             autoCorrect={false}
             autoCapitalize="none"
-            style={{ flex: 1, height: 44, padding: 0, fontFamily: F.sans, fontSize: 15, color: C.ink, outlineStyle: 'none' } as object}
+            accessibilityLabel={t('Qidiruv')}
+            style={{ flex: 1, minWidth: 0, height: 46, padding: 0, fontFamily: TF.bodyMed, fontSize: 16, color: P.ink, outlineStyle: 'none' } as object}
           />
           {!!query && (
-            <Press onPress={() => setFilters({ query: '' })} hitSlop={8} scale={0.85} accessibilityLabel={t('Tozalash')}
-              style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(241,231,216,.08)' }}>
-              <Icon name="x" size={14} color={C.muted} />
-            </Press>
+            <Tap onPress={() => setFilters({ query: '' })} label={t('Tozalash')} scale={0.85}
+              style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: P.linen }}>
+              <Icon name="x" size={14} color={P.ink} />
+            </Tap>
           )}
         </View>
         <View>
-          <IconBtn icon="sliders-horizontal" color={C.amber} active={nFilters > 0} onPress={() => router.push('/filters?from=results')} label={t('Filtr')} />
-          {nFilters > 0 && (
-            <View pointerEvents="none" style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: C.amber, borderWidth: 2, borderColor: C.bg }}>
-              <Text style={{ fontFamily: F.sansBold, fontSize: 9, color: C.onAmber }}>{nFilters}</Text>
-            </View>
-          )}
+          <IconBtn icon="sliders-horizontal" tone={nFilters ? 'dark' : 'light'} label={t('Filtr')} onPress={() => router.push('/filters?from=results')} />
+          <Count n={nFilters} />
         </View>
       </View>
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 30 + ins.bottom, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.amber} colors={[C.amber]} progressBackgroundColor={C.surface} />}
+        contentContainerStyle={{ paddingTop: 20, paddingBottom: 40 + ins.bottom }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        {/* empty query: recent + suggestions */}
-        {!searching && (
-          <Animated.View entering={FadeIn.duration(200)} style={{ paddingTop: 22, paddingHorizontal: 22, gap: 22 }}>
-            {recent.items.length > 0 && (
-              <View style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2, color: C.dim }}>{t('SOʻNGGI QIDIRUVLAR')}</Text>
-                  <Pressable hitSlop={8} onPress={() => { tap(); recent.clear(); }}>
-                    <Text style={{ fontFamily: F.sansMedium, fontSize: 12, color: C.amber }}>{t('Tozalash')}</Text>
+        {recent.items.length > 0 && (
+          <Animated.View entering={FadeIn.duration(200)} style={{ gap: 10, marginBottom: 22 }}>
+            <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Kicker>{t('SOʻNGGI QIDIRUVLAR')}</Kicker>
+              <Pressable hitSlop={8} onPress={() => { tap(); recent.clear(); }} accessibilityRole="button">
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink2 }}>{t('Tozalash')}</Text>
+              </Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, gap: 8 }}>
+              {recent.items.map((s) => (
+                <View key={s} style={{ height: 40, borderRadius: 20, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}`, flexDirection: 'row', alignItems: 'center' }}>
+                  <Tap onPress={() => pick(s)} label={s} style={{ height: 40, paddingLeft: 14, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Icon name="rotate-ccw" size={13} color={P.meta} />
+                    <Text style={{ fontFamily: TF.bodyMed, fontSize: 13, color: P.ink }}>{s}</Text>
+                  </Tap>
+                  <Pressable hitSlop={8} onPress={() => { tap(); recent.remove(s); }} accessibilityRole="button" accessibilityLabel={t('Oʻchirish')} style={{ paddingLeft: 4, paddingRight: 12, height: 40, justifyContent: 'center' }}>
+                    <Icon name="x" size={13} color={P.meta} />
                   </Pressable>
                 </View>
-                {recent.items.map((s) => (
-                  <Press key={s} onPress={() => pick(s)} scale={0.98}
-                    style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                    <Icon name="search" size={14} color={C.dim} />
-                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.sans, fontSize: 15, color: C.ink }}>{s}</Text>
-                    <Pressable hitSlop={10} onPress={() => { tap(); recent.remove(s); }} accessibilityLabel={t('Oʻchirish')}>
-                      <Icon name="x" size={14} color={C.dim} />
-                    </Pressable>
-                  </Press>
-                ))}
-              </View>
-            )}
-            <View style={{ gap: 12 }}>
-              <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2, color: C.dim }}>{t('TEZ QIDIRUV')}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {SUGGEST.map((s) => (
-                  <Press key={s} onPress={() => pick(s)} scale={0.95}
-                    style={{ height: 36, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, borderWidth: 1, borderColor: C.amberRing, backgroundColor: 'rgba(228,182,115,.06)' }}>
-                    <Icon name="search" size={12} color={C.amber} />
-                    <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: C.amberSoft }}>{t(s)}</Text>
-                  </Press>
-                ))}
-              </View>
-            </View>
-            <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2, color: C.dim }}>{t('BARCHA ESHIKLAR')}</Text>
+              ))}
+            </ScrollView>
           </Animated.View>
         )}
 
-        {/* count + sort */}
-        <View style={{ paddingTop: searching ? 18 : 10, paddingHorizontal: 22, paddingBottom: 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={{ fontFamily: F.serif, fontSize: 24, color: C.ink }}>
-              {doors.data ? t('{n} eshik topildi', { n: list.length }) : ' '}
-            </Text>
-            {pending && doors.data && <Text style={{ fontFamily: F.mono, fontSize: 11, color: C.dim }}>…</Text>}
-          </View>
-          <Pressable hitSlop={8} onPress={() => { tap(); setSortOpen((v) => !v); }} accessibilityLabel={t('SARALASH')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: sortOpen ? C.amber : C.amberRing }}>
-            <Text numberOfLines={1} style={{ fontFamily: F.sansMedium, fontSize: 12, color: C.amber }}>{t(SORT_NAMES[fsort] ?? SORT_NAMES[0])}</Text>
-            <View style={{ transform: [{ rotate: sortOpen ? '180deg' : '0deg' }] }}><Icon name="chevron-down" size={12} color={C.amber} /></View>
-          </Pressable>
+        <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text accessibilityRole="header" style={{ fontFamily: TF.display, fontSize: 24, letterSpacing: -0.6, color: P.ink }}>
+            {q || nFilters ? t('Natijalar') : t('Barcha eshiklar')}
+          </Text>
+          <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>
+            {doors.data ? `${pending ? '… ' : ''}${list.length} / ${total.data?.length ?? doors.data.length}` : ' '}
+          </Text>
         </View>
-
-        {sortOpen && (
-          <Animated.View entering={FadeIn.duration(160)} style={{
-            marginHorizontal: 22, marginTop: 8, paddingVertical: 4, borderRadius: R.md,
-            backgroundColor: '#1a1410', borderWidth: 1, borderColor: C.amberRing,
-          }}>
-            {SORT_NAMES.map((n, i) => (
-              <Pressable key={n} onPress={() => { tap(); setFilters({ fsort: i }); setSortOpen(false); }}
-                style={({ pressed }) => ({
-                  height: 46, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-                  borderTopWidth: i ? 1 : 0, borderTopColor: C.line, backgroundColor: pressed ? 'rgba(228,182,115,.08)' : 'transparent',
-                })}>
-                <Text style={{ fontFamily: i === fsort ? F.sansBold : F.sans, fontSize: 14, color: i === fsort ? C.amber : C.ink }}>{t(n)}</Text>
-                <Radio on={i === fsort} />
-              </Pressable>
-            ))}
-          </Animated.View>
-        )}
 
         {active.length > 0 && (
-          <View style={{ paddingHorizontal: 22, paddingTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, gap: 8, paddingTop: 12 }}>
             {active.map((a) => (
-              <Press key={a.k} onPress={a.clear} scale={0.95} accessibilityLabel={t('Oʻchirish')}
-                style={{ height: 30, paddingLeft: 12, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 15, backgroundColor: 'rgba(228,182,115,.14)', borderWidth: 1, borderColor: C.amberRing45 }}>
-                <Text style={{ fontFamily: F.sansMedium, fontSize: 12, color: C.amberSoft }}>{a.label}</Text>
-                <Icon name="x" size={12} color={C.amber} />
-              </Press>
+              <Tap key={a.k} onPress={a.clear} label={t('{f} filtrini olib tashlash', { f: a.label })}
+                style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: P.ink, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.onDark }}>{a.label}</Text>
+                <Icon name="x" size={12} color={P.latte} />
+              </Tap>
             ))}
+          </ScrollView>
+        )}
+
+        <View style={{ paddingHorizontal: PAD, paddingTop: 14 }}>
+          {doors.isLoading ? (
+            <View style={{ gap: 10 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={70} r={20} />)}</View>
+          ) : doors.error && !doors.data ? (
+            <Status error={doors.error} onRetry={() => doors.refetch()} />
+          ) : list.length ? (
+            <View style={{ borderRadius: 24, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}`, overflow: 'hidden' }}>
+              {list.map((d, i) => <ResultRow key={d.id} d={d} q={q} first={i === 0} onPress={() => open(d)} i={i} />)}
+            </View>
+          ) : (
+            <Empty icon="search" title={t('Hech narsa topilmadi')}
+              text={nFilters ? t('Filtrlar juda tor boʻlishi mumkin') : t('Boshqa soʻz bilan urinib koʻring')}
+              action={nFilters ? t('Filtrlarni tozalash') : undefined} onAction={clearAll} />
+          )}
+        </View>
+
+        {!q && !list.length && !doors.isLoading && (
+          <View style={{ paddingHorizontal: PAD, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {SUGGEST.map((s) => <Chip key={s} label={t(s)} onPress={() => pick(t(s))} />)}
           </View>
         )}
 
-        <View style={{ paddingHorizontal: 22, paddingTop: 6, flex: 1 }}>
-          {doors.isLoading && !doors.data ? (
-            <SkeletonList rows={4} style={{ paddingHorizontal: 0, paddingTop: 14 }} />
-          ) : doors.error && !doors.data ? (
-            <Status error={doors.error} onRetry={() => doors.refetch()} />
-          ) : list.length === 0 ? (
-            <Empty
-              icon="search"
-              title={t('Hech narsa topilmadi')}
-              text={q ? t('“{q}” boʻyicha eshik yoʻq. Boshqa soʻz yoki filtrni sinab koʻring.', { q }) : t('Bu filtr boʻyicha eshik yoʻq. Filtrni yumshating.')}
-              action={t('FILTRLARNI TOZALASH')}
-              onAction={() => { clearFilters(); setFilters({ query: '' }); }}
-            />
-          ) : list.map((d, i) => (
-            <Animated.View key={d.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(260)}>
-              <ResultRow d={d} onPress={() => open(d)} />
-            </Animated.View>
-          ))}
+        <Kicker style={{ paddingHorizontal: PAD, marginTop: 26, marginBottom: 10 }}>{t('TEZ TANLOV')}</Kicker>
+        <View style={{ paddingHorizontal: PAD, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Quick icon="calendar" title={t('Premium')} text={t('usta yonida bir kun')} onPress={() => setFilters({ ftype: 1 })} on={ftype === 1} />
+          <Quick icon="map-pin" title={t('Toshkentda')} text={t('yaqin atrofda')} onPress={() => setFilters({ fcity: 1 })} on={fcity === 1} />
+          <Quick icon="banknote" title={t('Ish kuni')} text={t('smena uchun maosh')} onPress={() => setFilters({ ftype: 2 })} on={ftype === 2} />
+          <Quick icon="sparkles" title={t('Tasodifiy eshik')} text={t('taqdirga ishonaman')} onPress={random} dark />
         </View>
       </ScrollView>
-
     </View>
   );
 }
 
-function ResultRow({ d, onPress }: { d: Door; onPress: () => void }) {
+function ResultRow({ d, q, first, onPress, i }: { d: Door; q: string; first: boolean; onPress: () => void; i: number }) {
   const t = useT();
-  const prem = d.type === 'premium';
-  const pc = prem ? C.amber : C.greenSoft;
-  const r1 = prem ? 36 : 4;
+  const w = doorWords(d, t);
+  const dark = d.type === 'premium';
+  const who = d.type === 'premium' ? d.master : d.master || d.place;
   return (
-    <View>
-    <Press onPress={onPress} scale={0.98} accessibilityLabel={d.title}
-      style={{ flexDirection: 'row', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line }}>
-      <View style={{
-        width: 74, height: 100, borderTopLeftRadius: r1, borderTopRightRadius: r1, borderBottomLeftRadius: prem ? 2 : 4, borderBottomRightRadius: prem ? 2 : 4,
-        overflow: 'hidden', backgroundColor: C.wood, boxShadow: `inset 0 0 0 1px ${prem ? 'rgba(228,182,115,.45)' : 'rgba(108,192,147,.5)'}`,
-      }}>
-        <PhotoSlot uri={d.imageUrl} label={d.photoLabel} radius={prem ? 32 : 2} inset={4} small door={d} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <View style={{ gap: 4, paddingRight: 38 }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: 9, letterSpacing: 1.62, color: pc }}>
-            {t(prem ? 'PREMIUM' : 'ISH KUNI')} · {d.prof}
+    <Animated.View entering={FadeInDown.delay(Math.min(i, 6) * 30).duration(220)}>
+      <Tap onPress={onPress} label={`${w.big} ${w.small}`} scale={0.99}
+        style={{ minHeight: 72, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: P.lineSoft }}>
+        <Grad dark={dark} style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
+          <Ring d={d} size={28} stroke={3.5} />
+        </Grad>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text numberOfLines={1}>
+            <Hit text={w.big} q={q} style={{ fontFamily: TF.displaySemi, fontSize: 16, color: P.ink }} />
+            <Text style={{ fontFamily: TF.accent, fontSize: 15, color: P.coffee }}>{' · '}{w.small}</Text>
           </Text>
-          <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 18, lineHeight: 20, color: C.ink }}>{d.title}</Text>
-        </View>
-        <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: 12, color: C.muted }}>{d.master}</Text>
-        <View style={{ marginTop: 'auto', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.mono, fontSize: 11, color: C.dim }}>
-            {prem ? t('{n} xat · {d}', { n: d.letters, d: d.dateLabel }) : t('{n} oʻrin boʻsh · {d}', { n: d.free, d: d.dateLabel })}
+          <Text numberOfLines={1}>
+            <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{d.dateLabel}{' · '}</Text>
+            <Hit text={who} q={q} style={{ fontFamily: TF.body, fontSize: 12, color: P.ink2 }} />
           </Text>
-          <Text numberOfLines={1} style={{ flexShrink: 0, fontFamily: F.monoBold, fontSize: 12, color: pc }}>{prem ? mln(d.amount).replace(' soʻm', '') : '+' + fmt(d.amount)}</Text>
         </View>
+        <View style={{ alignItems: 'flex-end', gap: 3 }}>
+          <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{priceShort(d, t)}</Text>
+          <Text style={{ fontFamily: TF.bodyBold, fontSize: 9.5, letterSpacing: 0.8, color: P.meta }}>{t(dark ? 'PREMIUM' : 'ISH KUNI')}</Text>
+        </View>
+      </Tap>
+    </Animated.View>
+  );
+}
+
+function Quick({ icon, title, text, onPress, dark, on }: { icon: IconName; title: string; text: string; onPress: () => void; dark?: boolean; on?: boolean }) {
+  const fg = dark ? P.onDark : P.ink;
+  return (
+    <Tap onPress={onPress} label={title} selected={on} scale={0.97}
+      style={{ width: '48.4%', minHeight: 84, borderRadius: 20, padding: 14, gap: 8, backgroundColor: dark ? P.ink : P.white, borderWidth: on ? 2 : 0, borderColor: P.ink, boxShadow: dark ? undefined : `0 1px 0 ${P.hairline}` }}>
+      <Icon name={icon} size={17} color={dark ? P.latte : P.coffee} />
+      <View>
+        <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: fg }}>{title}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 11.5, color: dark ? P.onDark3 : P.meta }}>{text}</Text>
       </View>
-    </Press>
-    <SaveBtn doorId={d.id} size={30} style={{ position: 'absolute', top: 14, right: 0 }} />
-    </View>
+    </Tap>
   );
 }

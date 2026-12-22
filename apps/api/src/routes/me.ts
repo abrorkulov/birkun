@@ -46,7 +46,7 @@ export async function publicUser(u: User) {
     .where(eq(schema.savedDoors.userId, u.id));
   const unreadNotif = (await notificationsFor(u)).filter((n) => n.unread).length;
   return {
-    id: u.id, phone: u.phone, name: u.name, surname: u.surname, city: u.city, avatar: u.avatar ?? null,
+    id: u.id, phone: u.phone, name: u.name, surname: u.surname, city: u.city, avatar: u.avatar ?? null, interests: u.interests ?? [],
     profession: u.profession, dream: u.dream, about: u.about, lang: u.lang,
     notif: u.notif, priv: u.priv, mainCardId: u.mainCardId, payoutCardId: u.payoutCardId,
     inviteCode: u.inviteCode, ownCode, onboarded: u.onboarded, createdAt: u.createdAt,
@@ -74,6 +74,7 @@ me.patch('/', async (c) => {
     payoutCardId: z.string().uuid().nullable(),
     onboarded: z.boolean(),
     avatar: imageDataUrl.nullable(),
+    interests: z.array(z.string().trim().min(1).max(30)).max(12),
   }).partial());
   const u = c.get('user');
   for (const k of ['mainCardId', 'payoutCardId'] as const) {

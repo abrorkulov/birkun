@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { C } from '@/theme';
+import { P } from '@/theme/v3';
 
 /**
  * The app is designed for a phone (375–430 pt wide). On the web a desktop window would stretch every
@@ -26,12 +26,12 @@ export function useFrame() {
 
 export function AppFrame({ children }: { children: ReactNode }) {
   const f = useFrame();
-  if (!f.framed) return <View style={{ flex: 1, backgroundColor: C.bg }}>{children}</View>;
+  if (!f.framed) return <View style={{ flex: 1, backgroundColor: P.bone }}>{children}</View>;
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050403' }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E4D8C7' }}>
       <View style={{
-        width: f.width, height: f.height, borderRadius: 36, overflow: 'hidden', backgroundColor: C.bg,
-        borderWidth: 1, borderColor: 'rgba(241,231,216,.08)', boxShadow: '0 40px 90px -20px rgba(0,0,0,.9)',
+        width: f.width, height: f.height, borderRadius: 36, overflow: 'hidden', backgroundColor: P.bone,
+        borderWidth: 1, borderColor: 'rgba(46,33,26,.10)', boxShadow: '0 40px 80px -30px rgba(46,33,26,.45)',
         // keeps position:fixed/absolute descendants (toast, modals) inside the frame on web
         transform: [{ translateX: 0 }],
       }}>

@@ -1,18 +1,18 @@
-import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
-import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Radial } from '@/components/Gradients';
-import { Flap, PaperBg, WaxSeal } from '@/components/Paper';
-import { Btn, tap } from '@/components/ui';
-import { Icon } from '@/components/Icon';
-import { C, F } from '@/theme';
+import * as Haptics from 'expo-haptics';
+import { IconBtn, Tap, Title } from '@/components/v3';
+import { Cta, Keypad, Mono } from '@/components/v3/auth/kit';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
-import { usePrefs } from '@/store/session';
+import { K, queryClient } from '@/lib/queries';
+import type { User } from '@/lib/types';
+import { usePrefs, useSession } from '@/store/session';
 import { useUI } from '@/store/ui';
-import * as Haptics from 'expo-haptics';
-import { useFrame } from '@/lib/frame';
 
 /** "904120412" → "90 412 04 12" */
 const fmtPhone = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
@@ -24,162 +24,167 @@ const digitsOf = (s: string) => {
   return d.slice(0, 9);
 };
 
-const ENV_H = 436;
-const INVITE_H = 64;
+const CODES = /^(33|50|55|77|88|90|91|93|94|95|97|98|99|20|71)/;
+/** Names for the chip only; a valid code without a name here just shows no chip. */
+const OPERATORS: Record<string, string> = {
+  '90': 'Beeline', '91': 'Beeline', '93': 'Ucell', '94': 'Ucell', '50': 'Ucell', '97': 'Mobiuz', '88': 'Mobiuz',
+  '99': 'Uzmobile', '95': 'Uzmobile', '77': 'Uzmobile', '33': 'Humans', '98': 'Perfectum',
+};
 
-const label = { fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.62, color: C.paperMuted } as const;
-const errSt = { fontFamily: F.sansMedium, fontSize: 11, color: C.red, marginTop: 2 } as const;
-
-/** Screen 06 · Registration — design-ref/screens.html L46 */
+/** Phone number — artboard Kirish.dc.html, step 1. */
 export default function Reg() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const { width: W } = useFrame();
   const say = useUI((s) => s.say);
   const draft = usePrefs();
-  const [name, setName] = useState(draft.regName);
   const [phone, setPhone] = useState(() => digitsOf(draft.regPhone));
   const [invite, setInvite] = useState(draft.regInvite);
   const [showInvite, setShowInvite] = useState(!!draft.regInvite);
+  const [typing, setTyping] = useState(false); // system keyboard is up for the invite code
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<{ name?: string; phone?: string }>({});
-  const scroll = useRef<ScrollViewInstance>(null);
-  const phoneRef = useRef<TextInputInstance>(null);
+  const [err, setErr] = useState('');
+  const inviteRef = useRef<TextInputInstance>(null);
 
-  const envW = Math.min(310, W - 40);
-  const envH = ENV_H + (showInvite ? INVITE_H : 0) + (err.name ? 16 : 0) + (err.phone ? 16 : 0);
-  const reveal = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
+  // A finished member can only get here with the back gesture from inside the app.
+  useFocusEffect(useCallback(() => {
+    if (useSession.getState().token && queryClient.getQueryData<User>(K.me)?.onboarded) router.replace('/home');
+  }, []));
+
+  const change = (d: string) => { setPhone(d); setErr(''); };
+  const press = (k: string) => {
+    if (busy) return;
+    if (k === '⌫') change(phone.slice(0, -1));
+    else if (phone.length < 9) change(phone + k);
+  };
 
   const submit = async () => {
-    const n = name.trim();
-    const e: { name?: string; phone?: string } = {};
-    if (n.length < 2) e.name = t('Ismingizni yozing');
-    if (phone.length !== 9) e.phone = t('Telefon raqam 9 ta raqamdan iborat boʻlsin');
-    else if (!/^(33|50|55|77|88|90|91|93|94|95|97|98|99|20|71)/.test(phone)) e.phone = t('Operator kodi notoʻgʻri');
+    if (busy) return;
+    const e = phone.length !== 9 ? t('Telefon raqam 9 ta raqamdan iborat boʻlsin') : !CODES.test(phone) ? t('Operator kodi notoʻgʻri') : '';
     setErr(e);
-    if (e.name || e.phone) {
+    if (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       return;
     }
     setBusy(true);
     try {
       const r = await api.auth.otp('+998' + phone);
-      draft.setReg({ regName: n, regPhone: phone, regInvite: showInvite ? invite.trim().toUpperCase() : '', regDevCode: r.devCode ?? '' });
+      draft.setReg({
+        // the name is asked on the anketa now; an old draft name only belongs to the same number
+        regName: phone === digitsOf(draft.regPhone) ? draft.regName : '',
+        regPhone: phone, regInvite: showInvite ? invite.trim().toUpperCase() : '', regDevCode: r.devCode ?? '',
+      });
       router.push('/sms');
-    } catch (e) {
-      say(t(e instanceof Error ? e.message : 'Xatolik yuz berdi'));
+    } catch (x) {
+      say(t(x instanceof Error ? x.message : 'Xatolik yuz berdi'));
     } finally {
       setBusy(false);
     }
   };
 
+  // web: physical keyboard and paste work without focusing anything
+  const live = useRef({ press, submit, change });
+  useEffect(() => { live.current = { press, submit, change }; });
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const inField = (e: Event) => (e.target as HTMLElement | null)?.tagName === 'INPUT';
+    const onKey = (e: KeyboardEvent) => {
+      if (inField(e) || e.ctrlKey || e.metaKey) return;
+      if (/^\d$/.test(e.key)) live.current.press(e.key);
+      else if (e.key === 'Backspace') live.current.press('⌫');
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const d = digitsOf(e.clipboardData?.getData('text') ?? '');
+      if (!inField(e) && d) live.current.change(d);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('paste', onPaste);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('paste', onPaste); };
+  }, []));
+
+  const badCode = phone.length >= 2 && !CODES.test(phone);
+  const ready = phone.length === 9 && !badCode;
+  const op = OPERATORS[phone.slice(0, 2)];
+  const problem = err || (badCode ? t('Operator kodi notoʻgʻri') : '');
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#170809' }}>
-      <Radial cx={0.5} cy={0.3} rx={1.2} ry={0.7} stops={[['#3d171a', 0], ['#170809', 0.75], ['#170809', 1]]} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          ref={scroll}
-          contentContainerStyle={{ flexGrow: 1, paddingTop: ins.top, paddingBottom: Math.max(12, ins.bottom - 8) }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={{ paddingTop: 24, paddingHorizontal: 28, gap: 8 }}>
-            <Text style={{ fontFamily: F.fellItalic, fontSize: 16, color: '#c9a17a' }}>{t('Eshik hamma uchun ochiq')}</Text>
-            <Text style={{ fontFamily: F.fell, fontSize: 36, lineHeight: 38, color: C.ink }}>{t('Xatingizni oling')}</Text>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: P.bone }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <StatusBar style="dark" />
+      <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Mono>1 / 2</Mono>
+      </View>
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 22, paddingBottom: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <Title a={t('Raqamingiz')} i={t('qani?')} />
+        <Text style={{ fontFamily: TF.body, fontSize: 15, lineHeight: 21, color: P.ink2, marginTop: 10 }}>{t('Eshik hamma uchun ochiq — taklif shart emas.')}</Text>
+
+        <View style={{ marginTop: 26, padding: 20, borderRadius: 26, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={{ fontFamily: TF.mono, fontSize: 20, color: P.meta }}>+998</Text>
+            {/* real input for paste / autofill / caret; our own keypad replaces the system one */}
+            <TextInput
+              value={fmtPhone(phone)}
+              onChangeText={(s) => change(digitsOf(s))}
+              inputMode="none"
+              showSoftInputOnFocus={false}
+              onSubmitEditing={submit}
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              accessibilityLabel={t('Telefon raqam')}
+              placeholder="__ ___ __ __"
+              placeholderTextColor={P.faint}
+              maxLength={17}
+              selectionColor={P.coffee}
+              style={{ flex: 1, minWidth: 0, height: 42, padding: 0, fontFamily: TF.displaySemi, fontSize: 33, letterSpacing: -0.4, color: P.ink, outlineStyle: 'none' } as object}
+            />
           </View>
-
-          {/* envelope */}
-          <View style={{
-            alignSelf: 'center', marginTop: 40, width: envW, height: envH,
-            boxShadow: '0 30px 40px -18px rgba(0,0,0,.85), inset 0 0 50px rgba(120,80,40,.12)',
-          }}>
-            <PaperBg angle={175} />
-            <Flap width={envW} height={190} />
-            <WaxSeal size={80} style={{ position: 'absolute', top: 150, left: envW / 2 - 40, boxShadow: '0 5px 10px rgba(0,0,0,.45), inset 0 0 0 6px rgba(0,0,0,.15)' }} />
-
-            <View style={{ position: 'absolute', left: 26, right: 26, top: 250, gap: 12 }}>
-              <View style={{ gap: 6 }}>
-                <Text style={label}>{t('ISMINGIZ')}</Text>
-                <TextInput
-                  value={name}
-                  onChangeText={(v) => { setName(v); if (err.name) setErr((x) => ({ ...x, name: undefined })); }}
-                  maxLength={40}
-                  onFocus={reveal}
-                  autoCapitalize="words"
-                  autoComplete="name"
-                  textContentType="givenName"
-                  returnKeyType="next"
-                  onSubmitEditing={() => phoneRef.current?.focus()}
-                  submitBehavior="submit"
-                  selectionColor={C.red}
-                  style={{ height: 34, padding: 0, fontFamily: F.fell, fontSize: 18, color: C.paperInk, borderBottomWidth: 1.5, borderBottomColor: err.name ? C.red : C.paperLine, outlineStyle: 'none' } as object}
-                />
-                {!!err.name && <Text style={errSt}>{err.name}</Text>}
+          <View style={{ marginTop: 10, minHeight: 26, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {!!op || phone.length < 2 ? (
+              <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: op ? P.ink : P.linen }}>
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: op ? P.onDark : P.ink2 }}>{op ?? t('Operator?')}</Text>
               </View>
-              <View style={{ gap: 6 }}>
-                <Text style={label}>{t('TELEFON RAQAM')}</Text>
-                <Pressable onPress={() => phoneRef.current?.focus()}
-                  style={{ height: 34, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1.5, borderBottomColor: C.red }}>
-                  <Text style={{ fontFamily: F.monoBold, fontSize: 17, color: C.paperMuted }}>+998</Text>
-                  <TextInput
-                    ref={phoneRef}
-                    value={fmtPhone(phone)}
-                    onChangeText={(s) => { setPhone(digitsOf(s)); if (err.phone) setErr((x) => ({ ...x, phone: undefined })); }}
-                    returnKeyType="done"
-                    onSubmitEditing={submit}
-                    onFocus={reveal}
-                    keyboardType="phone-pad"
-                    autoComplete="tel"
-                    textContentType="telephoneNumber"
-                    placeholder="90 412 04 12"
-                    placeholderTextColor="rgba(43,32,22,.3)"
-                    maxLength={14}
-                    selectionColor={C.red}
-                    style={{ flex: 1, height: 34, padding: 0, fontFamily: F.monoBold, fontSize: 17, color: C.paperInk, outlineStyle: 'none' } as object}
-                  />
-                  {phone.length === 9 && !err.phone && <Icon name="check" size={16} color={C.green} />}
-                </Pressable>
-                {!!err.phone && <Text style={errSt}>{err.phone}</Text>}
-              </View>
-              {showInvite ? (
-                <View style={{ gap: 6 }}>
-                  <Text style={label}>{t('TAKLIF KODI')}</Text>
-                  <TextInput
-                    value={invite}
-                    onChangeText={(s) => setInvite(s.toUpperCase())}
-                    onFocus={reveal}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    autoFocus={!invite}
-                    placeholder="DOST-…"
-                    placeholderTextColor="rgba(43,32,22,.3)"
-                    selectionColor={C.red}
-                    style={{ height: 34, padding: 0, fontFamily: F.monoBold, fontSize: 15, letterSpacing: 1.5, color: C.paperInk, borderBottomWidth: 1.5, borderBottomColor: C.paperLine, outlineStyle: 'none' } as object}
-                  />
-                </View>
-              ) : null}
-              <Text style={{ fontFamily: F.fellItalic, fontSize: 13, lineHeight: 19, color: C.paperMuted }}>
-                {t('Taklif shart emas — har kim roʻyxatdan oʻta oladi.')}
-              </Text>
-            </View>
-          </View>
-
-          <View style={{ flex: 1, minHeight: 24 }} />
-
-          <Btn kind="cream" label={t('ROʻYXATDAN OʻTISH')} loading={busy} onPress={submit} style={{ marginHorizontal: 24 }} />
-
-          <Text style={{ marginTop: 15, textAlign: 'center', fontFamily: F.fellItalic, fontSize: 13, color: '#c9a17a' }}>
-            {t('Taklif kodingiz bormi?')}{' '}
-            <Text
-              onPress={() => { tap(); setShowInvite((v) => !v); if (showInvite) setInvite(''); }}
-              style={{ textDecorationLine: 'underline' }}
-              suppressHighlighting
-            >
-              {showInvite ? t('Bekor qilish') : t('Kiritish')}
+            ) : null}
+            <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontFamily: problem ? TF.bodySemi : TF.body, fontSize: 12, lineHeight: 16, color: problem ? P.danger : P.meta }}>
+              {problem || (ready ? t('Raqam toʻgʻri') : t('{n} ta raqam qoldi', { n: 9 - phone.length }))}
             </Text>
-          </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+          </View>
+        </View>
+
+        {showInvite ? (
+          <View style={{ marginTop: 10, height: 56, paddingLeft: 20, paddingRight: 8, borderRadius: 22, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: `inset 0 0 0 1.5px ${typing ? P.coffee : P.hairline}` }}>
+            <TextInput
+              ref={inviteRef}
+              value={invite}
+              onChangeText={(s) => setInvite(s.toUpperCase())}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              onSubmitEditing={() => inviteRef.current?.blur()}
+              returnKeyType="done"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              autoFocus={!invite}
+              accessibilityLabel={t('Taklif kodi')}
+              placeholder="DOST-…"
+              placeholderTextColor={P.faint}
+              selectionColor={P.coffee}
+              style={{ flex: 1, minWidth: 0, height: 44, padding: 0, fontFamily: TF.monoMed, fontSize: 16, letterSpacing: 1, color: P.ink, outlineStyle: 'none' } as object}
+            />
+            <Tap onPress={() => { setShowInvite(false); setInvite(''); setTyping(false); }} label={t('Bekor qilish')} style={{ height: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Bekor qilish')}</Text>
+            </Tap>
+          </View>
+        ) : (
+          <Tap role="link" onPress={() => setShowInvite(true)} label={t('Taklif kodingiz bormi?')} style={{ alignSelf: 'flex-start', marginTop: 6, paddingVertical: 10, paddingHorizontal: 4 }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.coffee }}>{t('Taklif kodingiz bormi?')}</Text>
+          </Tap>
+        )}
+      </ScrollView>
+
+      <View style={{ paddingHorizontal: 22, paddingBottom: Math.max(ins.bottom, 12) + (typing ? 4 : 22) }}>
+        {/* the system keyboard needs the room while the invite code is typed */}
+        {!(typing && Platform.OS !== 'web') && <Keypad onKey={press} disabled={busy} style={{ marginBottom: 18 }} />}
+        <Cta label={t('Kod olish')} onPress={submit} ready={ready} loading={busy} arrow={false} />
+      </View>
+    </KeyboardAvoidingView>
   );
 }

@@ -1,23 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Radial } from '@/components/Gradients';
 import { Icon } from '@/components/Icon';
-import { IconBtn, Press, Skeleton } from '@/components/kit';
-import { Status, tap } from '@/components/ui';
-import { ImageViewer, KB_BEHAVIOR } from '@/components/profile/shared';
-import { C, F, R } from '@/theme';
+import { KB_BEHAVIOR } from '@/components/profile/shared';
+import { tap } from '@/components/ui';
+import { IconBtn, Skeleton, Status, Tap } from '@/components/v3';
+import { Fill, ImageViewer, PAD } from '@/components/v3/profile/kit';
+import { bigWord, shiftWindow } from '@/components/v3/work/helpers';
+import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { callPhone } from '@/lib/actions';
 import { hm } from '@/lib/format';
 import { pickPhoto } from '@/lib/photo';
-import { K, useChat, useMe } from '@/lib/queries';
-import type { ChatMessage } from '@/lib/types';
+import { K, useChat, useMe, useTickets } from '@/lib/queries';
+import type { ChatMessage, Ticket } from '@/lib/types';
 import { useUI } from '@/store/ui';
 
 const PHONE = '+998712000412';
@@ -33,6 +36,7 @@ type Pending = { id: string; text: string; image: string | null; at: Date; state
 
 /** Chat photo that keeps its own aspect ratio (clamped), tap → full screen. */
 function ChatImage({ id, uri, onOpen }: { id: string; uri?: string | null; onOpen: (uri: string) => void }) {
+  const t = useT();
   const [ar, setAr] = useState(4 / 3);
   const image = useQuery({
     queryKey: ['chat-image', id],
@@ -43,19 +47,19 @@ function ChatImage({ id, uri, onOpen }: { id: string; uri?: string | null; onOpe
   });
   const src = uri ?? image.data?.image;
   return (
-    <Press onPress={() => src && onOpen(src)} scale={0.97} style={{ width: 220, aspectRatio: src ? ar : 4 / 3, borderRadius: 10, overflow: 'hidden', backgroundColor: '#2a211b' }}>
+    <Tap onPress={() => src && onOpen(src)} label={t('Rasmni koʻrish')} style={{ width: 214, aspectRatio: src ? ar : 4 / 3, borderRadius: 17, overflow: 'hidden', backgroundColor: P.linen }}>
       {src ? <Image
           source={{ uri: src }}
-          style={{ width: 220, aspectRatio: ar }}
+          style={{ width: 214, aspectRatio: ar }}
           contentFit="cover"
           transition={160}
           onLoad={(e) => { const { width, height } = e.source; if (width && height) setAr(Math.min(1.6, Math.max(0.65, width / height))); }}
-        /> : <ActivityIndicator style={{ flex: 1 }} color={C.amber} />}
-    </Press>
+        /> : <ActivityIndicator style={{ flex: 1 }} color={P.coffee} />}
+    </Tap>
   );
 }
 
-/** Screen 42 · Kotibiyat chat — design-ref/screens.html L309 */
+/** Chat with the secretariat: 5s polling, photos, failed-message retry, topic of the nearest day. */
 export default function Chat() {
   const t = useT();
   const ins = useSafeAreaInsets();
@@ -63,6 +67,7 @@ export default function Chat() {
   const say = useUI((s) => s.say);
   const me = useMe();
   const chat = useChat();
+  const tickets = useTickets();
   const [input, setInput] = useState('');
   const [attach, setAttach] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -114,7 +119,6 @@ export default function Chat() {
   const doSend = (raw: string, image: string | null = attach) => {
     const text = raw.trim();
     if (!text && !image) return;
-    tap();
     setInput('');
     setAttach(null);
     const at = new Date(currentTime());
@@ -131,165 +135,185 @@ export default function Chat() {
 
   const attachPhoto = async () => {
     if (picking) return;
-    tap();
     setPicking(true);
     const uri = await pickPhoto().catch(() => null);
     setPicking(false);
     if (uri) setAttach(uri);
   };
 
+  // the nearest upcoming day is almost always what the question is about
+  const tlist = tickets.data;
+  const topic = useMemo(() => {
+    const at = (x: Ticket) => +(shiftWindow(x.door, x)?.start ?? new Date(x.createdAt));
+    return (tlist ?? []).filter((x) => x.status === 'active').sort((a, b) => at(a) - at(b))[0];
+  }, [tlist]);
+
   const canSend = !!input.trim() || !!attach;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
         {/* header */}
-        <View style={{
-          paddingTop: ins.top + 8, paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12,
-          borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: 'rgba(15,11,9,.96)',
-        }}>
+        <View style={{ paddingTop: ins.top + 8, paddingHorizontal: PAD, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: P.hairline }}>
           <IconBtn icon="arrow-left" label={t('Orqaga')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
-          <View style={{ width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            <Radial cx={0.35} cy={0.3} rx={0.8} ry={0.8} stops={[[C.wax, 0], [C.waxDark, 0.6], [C.waxDeep, 1]]} />
-            <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 20, borderWidth: 3, borderColor: 'rgba(0,0,0,.15)' }} />
-            <Text style={{ fontFamily: F.romanSemi, fontSize: 12, color: '#f3d6b0' }}>BK</Text>
+          <View style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            <Fill colors={G.premium} />
+            <Text style={{ fontFamily: TF.accent, fontSize: 22, lineHeight: 26, color: P.latte }}>b.</Text>
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text style={{ fontFamily: F.serifSemi, fontSize: 20, lineHeight: 22, color: C.ink }}>{t('Kotibiyat')}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.greenSoft }} />
-              <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: 11, color: C.greenSoft }}>{t('Onlayn · odatda 5 daqiqada')}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: TF.bodySemi, fontSize: 16, color: P.ink }}>{t('Kotibiyat')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 3 }}>
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: P.coffee, boxShadow: `0 0 0 3px ${P.latte}` }} />
+              <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.body, fontSize: 12, color: P.ink2 }}>{t('Onlayn · odatda 5 daqiqada')}</Text>
             </View>
           </View>
-          <IconBtn icon="phone" color={C.amber} label={t('Qoʻngʻiroq qilish')} onPress={() => callPhone(PHONE)} />
+          <IconBtn icon="phone" label={t('Qoʻngʻiroq qilish')} onPress={() => callPhone(PHONE)} />
         </View>
 
+        {/* what the talk is about */}
+        {!!topic && (
+          <View style={{ marginTop: 10, marginHorizontal: PAD, height: 48, borderRadius: 24, backgroundColor: P.linen, paddingLeft: 14, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="ticket" size={16} color={P.coffee} />
+            <Text numberOfLines={1} style={{ flex: 1, fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>
+              <Text style={{ fontFamily: TF.bodySemi, color: P.ink }}>{t('Mavzu:')}</Text>
+              {` ${t('Chipta № {n}', { n: topic.serial.replace(/\D/g, '').slice(-4) || topic.serial })} · ${t(bigWord(topic.door))} · ${topic.dateLabel}`}
+            </Text>
+            <Tap onPress={() => router.push(`/${topic.kind === 'premium' ? 'pticket' : 'jticket'}/${topic.id}`)} label={t('Ochish')} style={{ height: 32, borderRadius: 16, paddingHorizontal: 13, justifyContent: 'center', backgroundColor: P.white }}>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{t('Ochish')}</Text>
+            </Tap>
+          </View>
+        )}
+
         {/* messages */}
-        <ScrollView
-          ref={scroll}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: 14, paddingHorizontal: 14, paddingBottom: 10, gap: 10 }}
-          onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-          showsVerticalScrollIndicator={false}
-        >
-          {chat.isLoading ? (
-            <View style={{ gap: 14 }}>
-              <Skeleton w="62%" h={64} r={14} />
-              <Skeleton w="48%" h={44} r={14} style={{ alignSelf: 'flex-end' }} />
-              <Skeleton w="70%" h={56} r={14} />
-            </View>
-          ) : chat.error && !chat.data ? (
-            <Status error={chat.error} onRetry={() => chat.refetch()} />
-          ) : bubbles.map((m, i) => {
-            const prev = bubbles[i - 1];
-            const sep = !prev || dayKey(prev.at) !== dayKey(m.at);
-            const mine = m.from === 'user';
-            const grouped = !sep && prev && prev.from === m.from && m.at.getTime() - prev.at.getTime() < 5 * 60e3;
-            return (
-              <Animated.View key={m.id} entering={i > bubbles.length - 4 ? FadeInUp.duration(220) : undefined} style={{ gap: 10, marginTop: grouped ? -6 : 0 }}>
-                {sep && (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
-                    <View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
-                    <Text style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: 1.4, color: C.dim }}>{dayLabel(m.at)}</Text>
-                    <View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
-                  </View>
-                )}
-                {m.from === 'system' ? (
-                  <View style={{ alignSelf: 'center', maxWidth: '88%', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, gap: 3 }}>
-                    <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: C.muted, textAlign: 'center' }}>{t(m.text)}</Text>
-                    <Text style={{ fontFamily: F.mono, fontSize: 9, color: C.dim, textAlign: 'center' }}>{hm(m.at)} · {t('avtomatik javob')}</Text>
-                  </View>
-                ) : (
-                  <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '84%', alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
-                    <View style={[{
-                      borderRadius: 16, overflow: 'hidden', gap: 6,
-                      padding: m.hasImage || m.image ? 4 : 0, paddingBottom: (m.hasImage || m.image) && m.text ? 0 : (m.hasImage || m.image) ? 4 : 0,
-                    }, mine
-                      ? { backgroundColor: 'rgba(228,182,115,.16)', borderWidth: 1, borderColor: 'rgba(228,182,115,.28)', borderBottomRightRadius: grouped ? 16 : 4 }
-                      : { backgroundColor: C.paper, borderBottomLeftRadius: grouped ? 16 : 4 },
-                    m.state === 'failed' && { borderColor: C.redPale }]}>
-                      {(!!m.image || m.hasImage) && <ChatImage id={m.id} uri={m.image} onOpen={setView} />}
-                      {(!!m.text || (!m.image && !m.hasImage)) && (
-                        <View style={{ paddingTop: m.image || m.hasImage ? 2 : 10, paddingBottom: 8, paddingHorizontal: 13, gap: 3 }}>
-                          {!!m.text && <Text style={{ fontFamily: F.sans, fontSize: 14.5, lineHeight: 21, color: mine ? C.ink : C.paperInk }}>{m.text}</Text>}
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' }}>
-                            <Text style={{ fontFamily: F.mono, fontSize: 9.5, color: mine ? C.dim : C.paperMuted }}>{hm(m.at)}</Text>
-                            {mine && (m.state === 'sending'
-                              ? <Icon name="hourglass" size={10} color={C.dim} />
-                              : m.state !== 'failed' && <Icon name="check" size={11} color={C.amber} />)}
-                          </View>
+        <View style={{ flex: 1 }}>
+          <ScrollView
+            ref={scroll}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: 22, paddingHorizontal: PAD, paddingBottom: 10, gap: 8 }}
+            onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            showsVerticalScrollIndicator={false}
+          >
+            {chat.isLoading ? (
+              <View style={{ gap: 12 }}>
+                <Skeleton w="62%" h={64} r={22} />
+                <Skeleton w="48%" h={44} r={22} style={{ alignSelf: 'flex-end' }} />
+                <Skeleton w="70%" h={56} r={22} />
+              </View>
+            ) : chat.error && !chat.data ? (
+              <Status error={chat.error} onRetry={() => chat.refetch()} />
+            ) : bubbles.map((m, i) => {
+              const prev = bubbles[i - 1];
+              const next = bubbles[i + 1];
+              const near = (a: Bubble, b?: Bubble) => !!b && dayKey(a.at) === dayKey(b.at) && a.from === b.from && Math.abs(a.at.getTime() - b.at.getTime()) < 5 * 60e3;
+              const sep = !prev || dayKey(prev.at) !== dayKey(m.at);
+              const mine = m.from === 'user';
+              const last = !near(m, next); // time only under the last bubble of a run
+              const pic = !!m.image || !!m.hasImage;
+              return (
+                <Animated.View key={m.id} entering={i > bubbles.length - 4 ? FadeInUp.duration(220) : undefined} style={{ gap: 8, marginTop: near(m, prev) ? -4 : 0 }}>
+                  {sep && (
+                    <View style={{ alignSelf: 'center', height: 26, borderRadius: 13, paddingHorizontal: 12, marginVertical: 6, justifyContent: 'center', backgroundColor: P.linen }}>
+                      <Text style={{ fontFamily: TF.bodySemi, fontSize: 11, letterSpacing: 0.6, color: P.ink2 }}>{dayLabel(m.at)}</Text>
+                    </View>
+                  )}
+                  {m.from === 'system' ? (
+                    <View style={{ marginVertical: 6, marginHorizontal: 24, gap: 3 }}>
+                      <Text style={{ fontFamily: TF.accent, fontSize: 16, lineHeight: 21, color: P.ink2, textAlign: 'center' }}>{t(m.text)}</Text>
+                      <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.meta, textAlign: 'center' }}>{hm(m.at)} · {t('avtomatik javob')}</Text>
+                    </View>
+                  ) : (
+                    <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
+                      <View style={{
+                        borderRadius: 22, overflow: 'hidden', padding: pic ? 6 : 0, backgroundColor: mine ? P.ink : P.white,
+                        borderBottomRightRadius: mine && last ? 6 : 22, borderBottomLeftRadius: !mine && last ? 6 : 22,
+                        borderWidth: m.state === 'failed' ? 1.5 : 0, borderColor: P.danger,
+                        boxShadow: mine ? undefined : `0 1px 0 ${P.hairline}`, opacity: m.state === 'sending' ? 0.75 : 1,
+                      }}>
+                        {pic && <ChatImage id={m.id} uri={m.image} onOpen={setView} />}
+                        {!!m.text && (
+                          <Text style={{ maxWidth: pic ? 214 : undefined, paddingTop: pic ? 9 : 11, paddingBottom: pic ? 7 : 11, paddingHorizontal: pic ? 9 : 14, fontFamily: TF.body, fontSize: 15, lineHeight: 21, color: mine ? P.onDark : P.ink }}>{m.text}</Text>
+                        )}
+                      </View>
+                      {m.state === 'failed' ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                          <Pressable hitSlop={10} onPress={() => retry(m.id)} accessibilityRole="button">
+                            <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.danger }}>{t('Yuborilmadi · qayta urinish')}</Text>
+                          </Pressable>
+                          <Pressable hitSlop={10} onPress={() => drop(m.id)} accessibilityRole="button" accessibilityLabel={t('Olib tashlash')}>
+                            <Icon name="x" size={14} color={P.meta} />
+                          </Pressable>
+                        </View>
+                      ) : last && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 }}>
+                          <Text style={{ fontFamily: TF.mono, fontSize: 10, color: P.meta }}>{mine ? hm(m.at) : `${t('Kotibiyat')} · ${hm(m.at)}`}</Text>
+                          {mine && <Icon name={m.state === 'sending' ? 'hourglass' : 'check'} size={11} color={m.state === 'sending' ? P.meta : P.coffee} />}
                         </View>
                       )}
                     </View>
-                    {m.state === 'failed' && (
-                      <View style={{ flexDirection: 'row', gap: 14 }}>
-                        <Pressable hitSlop={8} onPress={() => retry(m.id)}>
-                          <Text style={{ fontFamily: F.sansBold, fontSize: 11, color: C.redPale }}>{t('Yuborilmadi · qayta urinish')}</Text>
-                        </Pressable>
-                        <Pressable hitSlop={8} onPress={() => drop(m.id)}>
-                          <Icon name="x" size={14} color={C.dim} />
-                        </Pressable>
-                      </View>
-                    )}
-                  </View>
-                )}
-              </Animated.View>
-            );
-          })}
-        </ScrollView>
+                  )}
+                </Animated.View>
+              );
+            })}
+          </ScrollView>
+          <LinearGradient pointerEvents="none" colors={[P.bone, 'rgba(247,242,234,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 28 }} />
+        </View>
 
         {/* quick replies */}
         {!attach && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-            style={{ flexGrow: 0 }} contentContainerStyle={{ paddingTop: 6, paddingHorizontal: 14, gap: 6 }}>
+            style={{ flexGrow: 0 }} contentContainerStyle={{ paddingTop: 6, paddingHorizontal: PAD, gap: 8 }}>
             {[t('Xatim qayerda?'), t('Pulni qaytarish'), t('Sanani koʻchirish'), t('Ish haqi kelmadi')].map((q) => (
-              <Press key={q} onPress={() => doSend(q, null)} scale={0.95}
-                style={{ height: 32, paddingHorizontal: 13, justifyContent: 'center', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(228,182,115,.35)', backgroundColor: 'rgba(228,182,115,.05)' }}>
-                <Text style={{ fontFamily: F.sansMedium, fontSize: 12, color: C.amber }}>{q}</Text>
-              </Press>
+              <Tap key={q} onPress={() => doSend(q, null)} label={q} scale={0.95}
+                style={{ height: 38, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 19, borderWidth: 1, borderColor: P.line, backgroundColor: P.white }}>
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{q}</Text>
+              </Tap>
             ))}
           </ScrollView>
         )}
 
         {/* attachment preview */}
         {!!attach && (
-          <Animated.View entering={FadeInDown.duration(200)} style={{ marginHorizontal: 14, marginTop: 6, padding: 8, gap: 10, flexDirection: 'row', alignItems: 'center', borderRadius: R.md, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.hair }}>
-            <Press onPress={() => setView(attach)} style={{ width: 52, height: 52, borderRadius: 8, overflow: 'hidden' }}>
+          <Animated.View entering={FadeInDown.duration(200)} style={{ marginHorizontal: PAD, marginTop: 6, padding: 8, gap: 12, flexDirection: 'row', alignItems: 'center', borderRadius: 22, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` }}>
+            <Tap onPress={() => setView(attach)} label={t('Rasmni koʻrish')} style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden' }}>
               <Image source={{ uri: attach }} style={{ width: 52, height: 52 }} contentFit="cover" />
-            </Press>
+            </Tap>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: C.ink }}>{t('Rasm biriktirildi')}</Text>
-              <Text style={{ fontFamily: F.sans, fontSize: 11, color: C.dim }}>{t('Izoh yozing yoki shunchaki yuboring')}</Text>
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Rasm biriktirildi')}</Text>
+              <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Izoh yozing yoki shunchaki yuboring')}</Text>
             </View>
-            <IconBtn icon="x" size={32} label={t('Olib tashlash')} onPress={() => setAttach(null)} />
+            <IconBtn icon="x" tone="cream" label={t('Olib tashlash')} onPress={() => setAttach(null)} />
           </Animated.View>
         )}
 
         {/* composer */}
-        <View style={{ paddingTop: 10, paddingHorizontal: 12, paddingBottom: Math.max(ins.bottom, 12) + 4, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-          <IconBtn icon="paperclip" size={44} color={attach ? C.amber : C.muted} active={!!attach} label={t('Surat yoki chek biriktirish')} onPress={attachPhoto} />
+        <View style={{ paddingTop: 10, paddingHorizontal: PAD, paddingBottom: Math.max(ins.bottom, 12) + 8, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <Tap onPress={attachPhoto} label={t('Surat yoki chek biriktirish')} scale={0.92} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: attach ? P.coffee : P.line, alignItems: 'center', justifyContent: 'center' }}>
+            {picking ? <ActivityIndicator color={P.coffee} /> : <Icon name="paperclip" size={19} color={P.ink} />}
+          </Tap>
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder={t('Xabar yozing…')}
-            placeholderTextColor={C.dim}
+            placeholder={t('Kotibiyatga yozing…')}
+            placeholderTextColor="#9C8775"
+            accessibilityLabel={t('Xabar yozing…')}
             multiline
             submitBehavior={Platform.OS === 'web' ? 'submit' : 'newline'}
             onSubmitEditing={Platform.OS === 'web' ? () => doSend(input) : undefined}
             maxLength={1000}
             {...(Platform.OS === 'web' ? ({ rows: 1 } as object) : null)}
             style={{
-              flex: 1, minWidth: 0, minHeight: 44, maxHeight: 120, paddingTop: 12, paddingBottom: 12, paddingHorizontal: 16, borderRadius: 22,
-              backgroundColor: C.surface2, borderWidth: 1, borderColor: C.hair, color: C.ink, fontFamily: F.sans, fontSize: 14, lineHeight: 19,
+              flex: 1, minWidth: 0, minHeight: 48, maxHeight: 124, paddingTop: 14, paddingBottom: 14, paddingHorizontal: 18, borderRadius: 24,
+              backgroundColor: P.white, color: P.ink, fontFamily: TF.body, fontSize: 15, lineHeight: 20,
               ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
             }}
           />
-          <Press onPress={() => doSend(input)} disabled={!canSend} scale={0.9} accessibilityLabel={t('Yuborish')}
-            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: canSend ? C.amber : C.card }}>
-            <Icon name="arrow-up" size={19} color={canSend ? C.onAmber : C.dim} />
-          </Press>
+          <Tap onPress={() => doSend(input)} disabled={!canSend} scale={0.9} label={t('Yuborish')}
+            style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: canSend ? P.ink : P.onDark3 }}>
+            <Icon name="arrow-up" size={20} color={P.onDark} />
+          </Tap>
         </View>
       </KeyboardAvoidingView>
       <ImageViewer uri={view} onClose={() => setView(null)} />

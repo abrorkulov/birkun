@@ -1,113 +1,149 @@
 import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Empty, IconBtn, Press, Segmented } from '@/components/kit';
-import { TicketCard, TicketSkeleton } from '@/components/job/TicketCard';
 import { Icon } from '@/components/Icon';
-import { Status } from '@/components/ui';
-import { C, F } from '@/theme';
+import { Btn, Empty, IconBtn, Segmented, Skeleton, Status, Tap, FitText } from '@/components/v3';
+import { bigWord, hoursText, memoriesOf, MONTHS, phaseOf, shiftWindow, toCatalog, uzParts, useNow, cityName } from '@/components/v3/work/helpers';
+import { Dash, PassCard, WeekStrip } from '@/components/v3/work/parts';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
+import { fmt } from '@/lib/format';
 import { useTickets } from '@/lib/queries';
-import { useUI } from '@/store/ui';
+import type { Ticket } from '@/lib/types';
 
-const PAD = 22;
+const openTicket = (tk: Ticket) => router.push(tk.kind === 'premium' ? `/pticket/${tk.id}` : `/jticket/${tk.id}`);
 
-/** Tab · Chiptalar — the user's tickets: active ones first as tear-off tickets, past ones under "Oʻtgan". */
+/** Tab · Chiptalar — passes with a countdown stub, the next ten days, and past days with their memories. */
 export default function Tickets() {
   const t = useT();
   const ins = useSafeAreaInsets();
-  const tickets = useTickets();
+  const q = useTickets();
+  const now = useNow(60_000);
   const [tab, setTab] = useState(0);
 
   const { active, past } = useMemo(() => {
-    const all = [...(tickets.data ?? [])];
-    const by = (a: { createdAt: string }, b: { createdAt: string }) => +new Date(b.createdAt) - +new Date(a.createdAt);
+    const all = q.data ?? [];
+    // soonest day first for what is coming, newest first for what is over
+    const at = (x: Ticket) => +(shiftWindow(x.door, x)?.start ?? new Date(x.createdAt));
     return {
-      active: all.filter((x) => x.status === 'active').sort(by),
-      past: all.filter((x) => x.status !== 'active').sort(by),
+      active: all.filter((x) => x.status === 'active').sort((a, b) => at(a) - at(b)),
+      past: all.filter((x) => x.status !== 'active').sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
     };
-  }, [tickets.data]);
-  const list = tab === 0 ? active : past;
-  const toCatalog = (cat = 0) => { useUI.getState().setCat(cat); router.navigate('/catalog'); };
+  }, [q.data]);
+  const memories = useMemo(() => new Set(memoriesOf(past).map((x) => x.id)), [past]);
+
+  const m = uzParts(now);
+  const [head, tail] = t('Chipta|lar').split('|'); // the second half of the word is set in the italic
+  // the live-mode row opens the running shift, otherwise the next one
+  const nextJob = active.find((x) => {
+    const w = x.kind === 'job' ? shiftWindow(x.door, x, new Date(now)) : null;
+    return !!w && phaseOf(w, now) !== 'after';
+  });
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
-      <View style={{ paddingTop: 8, paddingHorizontal: PAD, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View style={{ gap: 4 }}>
-          <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2.2, color: C.amber }}>{t('SIZNING KIRISHLARINGIZ')}</Text>
-          <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 35, color: C.ink }}>{t('Chiptalar')}</Text>
-        </View>
-        <IconBtn icon="circle-help" onPress={() => router.push('/how')} label={t('Qanday ishlaydi')} />
+    <View style={{ flex: 1, backgroundColor: P.bone, paddingTop: ins.top }}>
+      <StatusBar style="dark" />
+      <View style={{ paddingTop: 8, paddingHorizontal: 22, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: TF.display, fontSize: 34, lineHeight: 40, letterSpacing: -1.2, color: P.ink }}>
+          {head}<Text style={{ fontFamily: TF.accent, fontSize: 35, letterSpacing: 0, color: P.coffee }}>{tail}</Text>
+        </Text>
+        <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{t(MONTHS[m.m])} {m.y}</Text>
+        <IconBtn icon="circle-help" size={38} onPress={() => router.push('/how')} label={t('Qanday ishlaydi')} />
       </View>
-
       <Segmented
-        items={[`${t('Faol')}${active.length ? ` · ${active.length}` : ''}`, `${t('Oʻtgan')}${past.length ? ` · ${past.length}` : ''}`]}
-        value={tab}
-        onChange={setTab}
-        style={{ marginTop: 16, marginHorizontal: PAD }}
+        items={[`${t('Faol')}${active.length ? ` ${active.length}` : ''}`, `${t('Oʻtgan')}${past.length ? ` ${past.length}` : ''}`]}
+        value={tab} onChange={setTab} style={{ marginTop: 12, marginHorizontal: 22 }}
       />
-
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: 18, paddingBottom: 30, gap: 14, flexGrow: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 18, paddingBottom: 110 + ins.bottom, gap: 12, flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={tickets.isRefetching} onRefresh={() => { tickets.refetch(); }} tintColor={C.amber} colors={[C.amber]} />}
+        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={P.coffee} colors={[P.coffee]} />}
       >
-        {tickets.isLoading ? (
-          <View style={{ gap: 14 }}>{[0, 1, 2].map((i) => <TicketSkeleton key={i} />)}</View>
-        ) : tickets.error ? (
-          <Status error={tickets.error} onRetry={() => tickets.refetch()} />
-        ) : list.length === 0 ? (
-          tab === 0 ? (
-            <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 30 }}>
+        {q.isLoading ? (<>
+          <Skeleton h={114} r={24} />
+          <Skeleton h={140} r={26} />
+          <Skeleton h={140} r={26} />
+        </>) : q.error && !q.data ? (
+          <Status error={q.error} onRetry={() => q.refetch()} />
+        ) : tab === 0 ? (<>
+          <WeekStrip tickets={active} now={now} onOpen={openTicket} />
+          {active.length === 0 ? (
+            <View>
               <Empty
-                icon="ticket"
-                title={t('Hali faol chipta yoʻq')}
+                icon="ticket" title={t('Hali faol chipta yoʻq')}
                 text={t('Premium eshikda usta xatingizni qabul qilsa yoki ish kuniga yozilsangiz — chipta shu yerda paydo boʻladi.')}
-                action={t('KATALOGGA')}
-                onAction={() => toCatalog(0)}
+                style={{ paddingVertical: 24 }}
               />
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-                <Shortcut icon="door-open" label={t('Premium eshiklar')} color={C.amber} onPress={() => toCatalog(1)} />
-                <Shortcut icon="wheat" label={t('Ish kunlari')} color={C.greenSoft} onPress={() => toCatalog(2)} />
+              <View style={{ gap: 10 }}>
+                <Btn label={t('Ish kunlari')} icon="wheat" onPress={() => toCatalog(2)} />
+                <Btn kind="outline" label={t('Premium eshiklar')} icon="door-open" onPress={() => toCatalog(1)} />
               </View>
             </View>
-          ) : (
-            <Empty
-              icon="ticket-check"
-              title={t('Oʻtgan chiptalar yoʻq')}
-              text={t('Ishlatilgan va bekor qilingan chiptalar shu yerda saqlanadi.')}
-              style={{ flex: 1, justifyContent: 'center' }}
-            />
-          )
-        ) : (<>
-          {list.map((tk, i) => (
+          ) : active.map((tk, i) => (
             <Animated.View key={tk.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(260)}>
-              <TicketCard tk={tk} />
+              <PassCard tk={tk} now={now} onPress={() => openTicket(tk)} />
             </Animated.View>
           ))}
-          <View style={{ flexDirection: 'row', gap: 8, paddingTop: 6, paddingHorizontal: 2 }}>
-            <Icon name="info" size={13} color={C.dim} />
-            <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, lineHeight: 18, color: C.dim }}>
-              {tab === 0 ? t('Faol chiptani bosing — darvozada koʻrsatasiz.') : t('Chiptani bosing — tafsilotlar va ish haqi varaqasi.')}
-            </Text>
-          </View>
-        </>)}
+          {nextJob && (
+            <Tap onPress={() => router.push(`/shift/${nextJob.id}`)} label={t('Kuni kelganda — jonli rejim')} style={{ borderRadius: 24, backgroundColor: P.linen, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="timer" size={18} color={P.latte} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Kuni kelganda — jonli rejim')}</Text>
+                <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.ink2 }}>{t('Taymer, vazifalar va maosh hisoblagichi')}</Text>
+              </View>
+              <Icon name="chevron-right" size={16} color={P.ink2} />
+            </Tap>
+          )}
+        </>) : past.length === 0 ? (
+          <Empty icon="ticket-check" title={t('Oʻtgan chiptalar yoʻq')} text={t('Ishlatilgan va bekor qilingan chiptalar shu yerda saqlanadi.')} style={{ flex: 1, justifyContent: 'center' }} />
+        ) : past.map((tk, i) => (
+          <Animated.View key={tk.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(260)}>
+            <PastCard tk={tk} memory={memories.has(tk.id)} />
+          </Animated.View>
+        ))}
       </ScrollView>
     </View>
   );
 }
 
-function Shortcut({ icon, label, color, onPress }: { icon: string; label: string; color: string; onPress: () => void }) {
+function PastCard({ tk, memory }: { tk: Ticket; memory: boolean }) {
+  const t = useT();
+  const d = tk.door;
+  const off = tk.status === 'cancelled';
+  const pill = off ? t('Bekor qilingan') : tk.kind === 'premium' ? 'Premium' : `+${fmt(d.amount)}`;
   return (
-    <Press onPress={onPress} style={{ flex: 1 }}>
-      <View style={{ height: 64, borderRadius: 8, borderWidth: 1, borderColor: C.hair, backgroundColor: 'rgba(23,17,14,.6)', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
-        <Icon name={icon} size={18} color={color} />
-        <Text style={{ flex: 1, fontFamily: F.sansMedium, fontSize: 13, color: C.ink }}>{label}</Text>
-        <Icon name="chevron-right" size={14} color={C.dim} />
-      </View>
-    </Press>
+    <View style={{ backgroundColor: P.linen, borderRadius: 24, overflow: 'hidden' }}>
+      <Tap onPress={() => openTicket(tk)} label={d.title} scale={0.985} style={{ padding: 16, paddingBottom: 12, flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 11, letterSpacing: 0.9, color: P.ink2 }}>{d.prof}</Text>
+          <FitText style={{ fontFamily: TF.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.9, color: off ? P.meta : P.ink }}>{bigWord(d)}</FitText>
+          <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{[d.master, cityName(d.city)].filter(Boolean).join(' · ')}</Text>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 8 }}>
+          <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{(tk.dateLabel || d.dateLabel).replace(/^[^,]*,\s*/, '')}</Text>
+          <View style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, borderWidth: 1, borderColor: P.caramelB, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 12, color: P.ink }}>{pill}</Text>
+          </View>
+        </View>
+      </Tap>
+      <Dash color={P.caramelB} style={{ marginHorizontal: 16 }} />
+      <Tap
+        onPress={() => (memory ? router.push(`/recap/${tk.id}`) : openTicket(tk))}
+        label={memory ? t('Kun xotirasi') : t('Tafsilotlar')}
+        style={{ minHeight: 48, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+      >
+        <Text style={{ flexShrink: 1, fontFamily: TF.body, fontSize: 13, color: P.ink2 }}>{t('{n} soat', { n: hoursText(d.hours) })} · {t('{n} bosqich', { n: d.plan.length })}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.walnut }}>{memory ? t('Kun xotirasi') : t('Tafsilotlar')}</Text>
+          <Icon name="arrow-right" size={15} color={P.walnut} />
+        </View>
+      </Tap>
+    </View>
   );
 }

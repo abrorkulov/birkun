@@ -1,62 +1,75 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useQueryClient } from '@tanstack/react-query';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, Polygon, RadialGradient, Stop } from 'react-native-svg';
-import { Linear, Radial } from '@/components/Gradients';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
-import { Btn, Status } from '@/components/ui';
-import { Header, IconBtn, Skeleton } from '@/components/kit';
-import { BottomBar, ROM } from '@/components/premium/kit';
-import { C, F } from '@/theme';
+import { BottomBar, Btn, IconBtn, Skeleton, Status, Tap, Toggle } from '@/components/v3';
+import { Grad, InfoTile, NoFace, Stamp, YesFace } from '@/components/v3/premium/parts';
+import { dateOf, profName, useDates, useMoney } from '@/components/v3/premium/helpers';
+import { doorWords } from '@/components/v3/auth/words';
+import { MON, dRom, hhmm } from '@/components/premium/kit';
+import { G, P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/format';
-import { K, isDecided, useLetter, useMe, useTickets } from '@/lib/queries';
+import { K, isDecided, useDoors, useLetter, useLetters, useMe, useSaveToggle, useTickets } from '@/lib/queries';
+import type { Door } from '@/lib/types';
 import { useUI } from '@/store/ui';
 
-/** Broken wax seal on the envelope flap. */
-function BrokenSeal() {
+/** Three doors like the one that said no, by profession tag first. */
+function Similar({ door }: { door: Door }) {
+  const t = useT();
+  const D = useDates();
+  const money = useMoney();
+  const all = useDoors();
+  const mine = useLetters();
+  const wrote = new Set((mine.data ?? []).map((l) => l.doorId));
+  const list = (all.data ?? [])
+    .filter((d) => d.id !== door.id && !wrote.has(d.id))
+    .map((d) => ({ d, s: (d.type === door.type ? 2 : 0) + d.tags.filter((x) => door.tags.includes(x)).length }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 3)
+    .map((x) => x.d);
+  if (all.isLoading) return <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={112} r={22} style={{ flex: 1 }} />)}</View>;
+  if (!list.length) return null;
   return (
-    <Svg width={30} height={30}>
-      <Defs>
-        <RadialGradient id="bseal" cx="35%" cy="30%" r="80%" fx="35%" fy="30%">
-          <Stop offset="0" stopColor="#a8342a" />
-          <Stop offset="1" stopColor="#5a0f0f" />
-        </RadialGradient>
-        <ClipPath id="bclip"><Circle cx={15} cy={15} r={15} /></ClipPath>
-      </Defs>
-      <Polygon points="0,0 13.5,0 18,12 12,16.5 16.5,30 0,30" fill="url(#bseal)" clipPath="url(#bclip)" />
-    </Svg>
-  );
-}
-
-/** Double-ruled verdict stamp. */
-function VerdictStamp({ top, bottom, foot, color }: { top: string; bottom: string; foot: string; color: string }) {
-  return (
-    <View style={{ transform: [{ rotate: '-12deg' }], borderWidth: 3, borderColor: color, padding: 3, opacity: 0.9 }}>
-      <View style={{ borderWidth: 1.5, borderColor: color, paddingTop: 3, paddingHorizontal: 8, paddingBottom: 2, alignItems: 'center', gap: 1 }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.block, fontSize: 36, lineHeight: 38, letterSpacing: 2.4, color }}>{top}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.block, fontSize: 13, lineHeight: 15, letterSpacing: 3.6, color }}>{bottom}</Text>
-        <Text style={{ fontFamily: F.monoBold, fontSize: 8, letterSpacing: 1.2, marginTop: 2, color }}>{foot}</Text>
-      </View>
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+      {list.map((d, i) => {
+        const job = d.type === 'job';
+        const ink = job ? P.ink : P.onDark;
+        const first = d.dates[0];
+        return (
+          <Tap key={d.id} onPress={() => router.push(job ? `/job/${d.id}` : `/exp/${d.id}`)} label={d.title}
+            style={{ flex: 1, height: 112, borderRadius: 22, padding: 12, overflow: 'hidden', backgroundColor: i === 1 && !job ? P.walnut : P.mocha3 }}>
+            {(job || i !== 1) && <Grad colors={job ? G.coffee : G.premium} />}
+            <Text numberOfLines={1} style={{ fontFamily: TF.bodyBold, fontSize: 9, letterSpacing: 1, color: job ? P.ink2 : P.latte }}>{profName(t, d.prof).toUpperCase()}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 6, fontFamily: TF.display, fontSize: 21, letterSpacing: -0.6, color: ink }}>{doorWords(d, t).big}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 11, color: job ? P.ink2 : P.onDark3 }}>{first ? D.day(first) : d.dateLabel}</Text>
+            <View style={{ flex: 1 }} />
+            <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 14, color: ink }}>{money.mlnShort(d.amount)}</Text>
+          </Tap>
+        );
+      })}
     </View>
   );
 }
 
-/** Screen 46 · Verdict letter (accepted / rejected) — design-ref/screens.html L237 */
+/** Verdict: accepted = the reply card plus the way to pay; rejected = "not yet" letter. */
 export default function Verdict() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
+  const D = useDates();
+  const money = useMoney();
   const qc = useQueryClient();
   const say = useUI((s) => s.say);
   const q = useLetter(id);
   const me = useMe();
   const tickets = useTickets();
-  const [barH, setBarH] = useState(130);
   const marked = useRef(false);
   const L = q.data;
+  const [saved, toggleSaved] = useSaveToggle(L?.doorId ?? '');
 
   // landing here directly (push / deep link): mark the envelope as opened; undecided → tracking
   useEffect(() => {
@@ -69,15 +82,20 @@ export default function Verdict() {
   }, [L, qc]);
 
   const toMail = () => router.navigate('/mail');
+  const top = (date?: string) => (
+    <View style={{ paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <IconBtn icon="x" label={t('Yopish')} onPress={toMail} />
+      {!!date && <Text style={{ fontFamily: TF.mono, fontSize: 12, color: P.meta }}>{date}</Text>}
+    </View>
+  );
 
   if (!L) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#120809' }}>
-        <Header back={false} right={<IconBtn icon="x" label={t('Yopish')} onPress={toMail} />} />
+      <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <StatusBar style="dark" />
+        <SafeTop>{top()}</SafeTop>
         {q.isLoading ? (
-          <View style={{ padding: 24, gap: 14 }}>
-            <Skeleton h={420} r={2} />
-          </View>
+          <View style={{ padding: 22, gap: 14 }}><Skeleton w={200} h={40} /><Skeleton h={380} r={30} /></View>
         ) : (
           <Status error={q.error ?? new Error('Xat topilmadi')} onRetry={() => q.refetch()} style={{ flex: 1, justifyContent: 'center' }} />
         )}
@@ -85,19 +103,13 @@ export default function Verdict() {
     );
   }
 
-  const D = L.door;
+  const S = L.door;
   const ok = L.status === 'accepted';
   const at = new Date(L.decidedAt ?? L.createdAt);
-  const rDate = `${at.getDate()}.${ROM[at.getMonth()]}.${at.getFullYear()}`;
-  const rShort = `${at.getDate()}.${ROM[at.getMonth()]}.${String(at.getFullYear()).slice(2)}`;
-  const addressee = me.data ? `${me.data.name}${me.data.surname ? ` ${me.data.surname}` : ''}` : '';
+  const name = me.data?.name ?? '';
+  const full = me.data ? `${me.data.name}${me.data.surname ? ` ${me.data.surname}` : ''}` : '';
   const ticket = (tickets.data ?? []).find((x) => x.letterId === L.id);
-  const dt = D.dates[Math.min(L.dateIdx, D.dates.length - 1)];
-  const dateLine = dt ? `${t(dt.w)}, ${+dt.d}-${dt.m.toLowerCase()} · ${D.startTime}` : `${D.dateLabel} · ${D.startTime}`;
-  const sc = ok ? C.green : C.redSoft;
-  const bgTop = ok ? '#163222' : '#3d171a';
-  const bgBot = ok ? '#0c100d' : '#120809';
-
+  const date = dateOf(L);
   const go = () => {
     if (!ok) return router.navigate('/catalog');
     if (!L.paid) return router.push(`/pay/${L.id}`);
@@ -105,95 +117,97 @@ export default function Verdict() {
     tickets.refetch();
     say(t('Chipta yuklanmoqda, qayta urinib koʻring'));
   };
+  const refresh = <RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); tickets.refetch(); }} tintColor={P.coffee} />;
 
-  return (
-    <View style={{ flex: 1, backgroundColor: bgBot }}>
-      <Radial cx={0.5} cy={0.25} rx={1} ry={0.5} stops={[[bgTop, 0], [bgBot, 0.75], [bgBot, 1]]} />
-      <ScrollView contentContainerStyle={{ paddingBottom: barH + 12 }} showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); tickets.refetch(); }} tintColor={C.amber} />}>
-        <Header back={false} right={<IconBtn icon="x" label={t('Yopish')} onPress={toMail} />}
-          style={{ marginBottom: 6 }} />
-
-        {/* the letter, sliding out of its envelope */}
-        <View style={{ marginHorizontal: 18 }}>
-          <Animated.View entering={FadeIn.duration(380)} style={{
-            marginHorizontal: 6, transform: [{ rotate: '-1deg' }], boxShadow: '0 16px 30px -12px rgba(0,0,0,.7)', overflow: 'hidden',
-            paddingTop: 24, paddingHorizontal: 24, paddingBottom: 92, gap: 12,
-          }}>
-            <Linear stops={[['#f6eddb', 0], ['#eadbc0', 1]]} />
-            <Text numberOfLines={1} style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 1.4, color: C.paperMuted }}>
-              {t('BIRKUN · USTA JAVOBI')} · {rDate}
+  if (ok) {
+    return (
+      <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <StatusBar style="dark" />
+        <ScrollView contentContainerStyle={{ paddingBottom: 170 }} refreshControl={refresh}>
+          <SafeTop>{top(`${dRom(at)} · ${hhmm(at)}`)}</SafeTop>
+          <Animated.View entering={FadeIn.duration(300)} style={{ paddingHorizontal: 22, marginTop: 18 }}>
+            <Text style={{ fontFamily: TF.display, fontSize: 36, letterSpacing: -1.4, color: P.ink }}>
+              {t('Javob')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('keldi')}</Text>
             </Text>
-            <Text style={{ fontFamily: F.fellItalic, fontSize: 22, color: C.paperInk }}>{t('Hurmatli {n},', { n: me.data?.name ?? '' })}</Text>
-            <Text selectable style={{ fontFamily: F.fell, fontSize: 16, lineHeight: 25.6, color: C.paperInk }}>
-              {L.verdictBody || (ok ? t('Xatingiz menga yoqdi. Sizni shu kuni kutaman.') : t('Xatingiz uchun rahmat. Bu safar boshqa nomzodni tanladim.'))}
-            </Text>
-            {/* signature + stamp side by side: the stamp never covers the text */}
-            <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
-              <View style={{ flexShrink: 1, gap: 2 }}>
-                <Text style={{ fontFamily: F.fellItalic, fontSize: 26, color: C.paperInk }}>{D.sign}</Text>
-                <Text style={{ fontFamily: F.mono, fontSize: 9, color: C.paperMuted }}>{D.signSub}</Text>
-              </View>
-              <Animated.View entering={ZoomIn.delay(350).duration(260)}>
-                <VerdictStamp color={sc} top={ok ? t('QABUL') : t('RAD')} bottom={ok ? t('QILINDI') : t('ETILDI')} foot={`BIRKUN · ${rShort}`} />
-              </Animated.View>
-            </View>
+            <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: TF.body, fontSize: 15, color: P.ink2 }}>{t('{m}dan', { m: S.master })}</Text>
           </Animated.View>
-
-          {/* envelope pocket */}
-          <View style={{ marginTop: -74, height: 96, overflow: 'hidden', boxShadow: '0 -10px 20px -10px rgba(0,0,0,.5)' }}>
-            <Linear angle={170} stops={[['#f0e4cb', 0], ['#ddcaa6', 1]]} />
-            <Svg width="100%" height={40} viewBox="0 0 100 40" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
-              <Polygon points="0,0 50,30 100,0" fill="rgba(211,191,153,.55)" />
-            </Svg>
-            <View style={{ position: 'absolute', left: 18, right: 16, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.fellItalic, fontSize: 14, color: '#3a2a1c' }}>{t('{m}ga', { m: addressee })}</Text>
-              <BrokenSeal />
-            </View>
+          <View style={{ paddingHorizontal: 22, marginTop: 20 }}>
+            <YesFace l={L} name={full} style={{ minHeight: 360 }} />
+            <Animated.View entering={FadeInDown.delay(150).duration(320)} style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
+              <InfoTile top={date ? D.short(date) : S.dateLabel} bottom={`${S.startTime}–${S.endTime} · ${S.place}`} />
+              <InfoTile top={money.mln(S.amount)} bottom={L.paid ? t('Toʻlangan. Chiptangiz tayyor.') : t('Pul seyfda turadi, kun oʻtgach ustaga oʻtadi')} />
+            </Animated.View>
           </View>
+        </ScrollView>
+        <BottomBar style={{ gap: 8 }}>
+          <Btn label={L.paid ? t('Chiptani koʻrish') : t('Toʻlovga oʻtish')} icon={L.paid ? 'ticket' : 'credit-card'} showArrow onPress={go} />
+          <Text style={{ textAlign: 'center', fontFamily: TF.body, fontSize: 12, color: P.meta }}>
+            {L.paid ? t('Chipta va kalendar eslatmasi tayyor') : t('Chipta toʻlovdan soʻng beriladi. Pul kun oʻtgach ustaga oʻtadi.')}
+          </Text>
+        </BottomBar>
+      </View>
+    );
+  }
+
+  // rejected — "Hali emas"
+  const season = `${t(MON[at.getMonth()]).toUpperCase()} ${at.getFullYear()}`;
+  return (
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
+      <ScrollView contentContainerStyle={{ paddingBottom: 150 }} refreshControl={refresh}>
+        <SafeTop>{top(`${dRom(at)} · ${hhmm(at)}`)}</SafeTop>
+        <View style={{ paddingHorizontal: 22, marginTop: 18 }}>
+          <Text style={{ fontFamily: TF.display, fontSize: 36, letterSpacing: -1.4, color: P.ink }}>
+            {t('Hali')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('emas')}</Text>
+          </Text>
+          <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: TF.body, fontSize: 15, color: P.ink2 }}>{t('{m}dan', { m: S.master })}</Text>
         </View>
 
-        {/* what happens next */}
-        <Animated.View entering={FadeIn.delay(300).duration(300)} style={{
-          marginTop: 20, marginHorizontal: 22, padding: 16, gap: 12, borderRadius: 8,
-          borderWidth: 1, borderColor: ok ? C.greenRing : 'rgba(224,122,110,.35)', backgroundColor: 'rgba(15,11,9,.55)',
-        }}>
-          <Text style={{ fontFamily: F.sansBold, fontSize: 10, letterSpacing: 2, color: ok ? C.greenSoft : C.redPale }}>
-            {ok ? (L.paid ? t('CHIPTANGIZ TAYYOR') : t('KEYINGI QADAM')) : t('BU SAFAR EMAS')}
+        <View style={{ marginHorizontal: 22, marginTop: 22 }}>
+          <View style={{ position: 'absolute', left: 14, right: 14, top: 8, bottom: -8, borderRadius: 30, overflow: 'hidden', transform: [{ rotate: '-2deg' }] }}>
+            <Grad />
+          </View>
+          <View>
+            <NoFace l={L} name={name} style={{ minHeight: 300 }} />
+            <Stamp ring={`${t('HALI EMAS')} · ${season} · BIRKUN ·`} mid={t(MON[at.getMonth()])} sub={String(at.getFullYear())} style={{ position: 'absolute', right: 16, top: 14 }} />
+          </View>
+        </View>
+        <View style={{ marginHorizontal: 22, marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 14, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: P.line }}>
+          <Icon name="shield-check" size={17} color={P.coffee} />
+          <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 13, lineHeight: 18, color: P.ink2 }}>
+            <Text style={{ fontFamily: TF.bodySemi, color: P.ink }}>{t('0 soʻm yechildi.')}</Text> {t('Pul faqat qabulda olinadi.')}
           </Text>
-          {ok ? (<>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <Icon name="calendar-plus" size={16} color={C.greenSoft} />
-              <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, color: C.ink }}>{dateLine}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <Icon name="map-pin" size={16} color={C.greenSoft} />
-              <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, color: C.ink }}>{D.place}</Text>
-            </View>
-            {!L.paid && (
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <Icon name="credit-card" size={16} color={C.greenSoft} />
-                <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, color: C.ink }}>{fmt(D.amount)} {t('soʻm')}</Text>
-              </View>
-            )}
-            <Text style={{ fontFamily: F.sans, fontSize: 12, lineHeight: 18, color: C.muted }}>
-              {L.paid ? t('Toʻlangan. Chiptangiz tayyor.') : t('Chipta toʻlovdan soʻng beriladi. Pul kun oʻtgach ustaga oʻtadi.')}
-            </Text>
-          </>) : (
-            <Text style={{ fontFamily: F.sans, fontSize: 13, lineHeight: 20, color: C.muted }}>
-              {t('Rad javobi — bu yopilgan eshik emas. Hech narsa toʻlamaysiz, keyingi xatingizga esa ustuvorlik muhri qoʻyiladi.')}
-            </Text>
-          )}
-        </Animated.View>
-      </ScrollView>
+        </View>
 
-      <BottomBar bg={bgBot} onHeight={setBarH}>
-        {ok ? (
-          <Btn kind="green" label={L.paid ? t('CHIPTANI KOʻRISH') : t('TOʻLOVGA OʻTISH')} iconRight="arrow-right" onPress={go} textStyle={{ letterSpacing: 2.4, color: '#f1f7f2' }} />
-        ) : (
-          <Btn kind="outline" label={t('BOSHQA ESHIKLAR')} iconRight="arrow-right" onPress={go} textStyle={{ letterSpacing: 2.4 }} />
-        )}
+        <Tap onPress={toggleSaved} role="switch" selected={saved} label={t('Eshik qayta ochilsa, xabar bering')}
+          style={{ marginHorizontal: 22, marginTop: 16, minHeight: 60, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: P.white, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: `0 1px 0 ${P.hairline}` }}>
+          <Icon name="bell" size={18} color={P.coffee} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontFamily: TF.bodySemi, fontSize: 14, color: P.ink }}>{t('Eshik qayta ochilsa, xabar bering')}</Text>
+            <Text style={{ fontFamily: TF.body, fontSize: 12, lineHeight: 16, color: P.meta }}>
+              {saved ? t('Eshik saqlanganlarda — yangi sanalar chiqsa koʻrasiz') : t('Eshikni saqlanganlarga qoʻshadi')}
+            </Text>
+          </View>
+          <Toggle on={saved} onPress={toggleSaved} label={t('Eshik qayta ochilsa, xabar bering')} />
+        </Tap>
+
+        <View style={{ marginHorizontal: 22, marginTop: 26, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text style={{ fontFamily: TF.display, fontSize: 20, letterSpacing: -0.6, color: P.ink }}>
+            {t('Sizga oʻxshash')} <Text style={{ fontFamily: TF.accent, letterSpacing: 0, color: P.coffee }}>{t('eshiklar')}</Text>
+          </Text>
+          <Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('xatingiz asosida')}</Text>
+        </View>
+        <View style={{ paddingHorizontal: 22 }}><Similar door={S} /></View>
+      </ScrollView>
+      <BottomBar>
+        <Btn label={t('Boshqa eshiklarni koʻrish')} showArrow onPress={go} />
       </BottomBar>
     </View>
   );
+}
+
+/** Top inset spacer so the close row sits below the status bar. */
+function SafeTop({ children }: { children: ReactNode }) {
+  const ins = useSafeAreaInsets();
+  return <View style={{ paddingTop: ins.top + 8 }}>{children}</View>;
 }

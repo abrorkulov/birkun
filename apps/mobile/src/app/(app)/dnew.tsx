@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Stamp } from '@/components/Paper';
-import { Header, Skeleton } from '@/components/kit';
-import { Btn, Radio, Status, tap } from '@/components/ui';
-import {
-  AttachSlot, FADEBAR_SPACE, FadeBar, ImageViewer, KB_BEHAVIOR, PaperChip, PaperSheet, PLABEL, REASONS, Ruled, memberNo,
-} from '@/components/profile/shared';
-import { C, F, R } from '@/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KB_BEHAVIOR, REASONS, memberNo } from '@/components/profile/shared';
+import { BottomBar, Btn, Header, Skeleton, Status, Tap } from '@/components/v3';
+import { AttachSlot, BAR_SPACE, Crumb, ImageViewer, PAD, Ring } from '@/components/v3/profile/kit';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { fmt } from '@/lib/format';
@@ -17,10 +16,25 @@ import { K, useAct, useDisputes, useMe, useOrders } from '@/lib/queries';
 import { useUI } from '@/store/ui';
 
 const MIN_TEXT = 4;
+const WEB_INPUT = Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null;
+const CARD = { marginHorizontal: PAD, borderRadius: 24, backgroundColor: P.white, boxShadow: `0 1px 0 ${P.hairline}` } as const;
 
-/** Screen 44 · Yangi soʻrov (ariza) — design-ref/screens.html L330 */
+function Step({ n, title, done, right }: { n: number; title: string; done: boolean; right?: React.ReactNode }) {
+  return (
+    <View style={{ marginTop: 24, marginBottom: 10, marginHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? P.ink : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: P.line }}>
+        <Text style={{ fontFamily: TF.monoMed, fontSize: 11, color: done ? P.latte : P.meta }}>{n}</Text>
+      </View>
+      <Text style={{ flex: 1, fontFamily: TF.displaySemi, fontSize: 18, letterSpacing: -0.3, color: P.ink }}>{title}</Text>
+      {right}
+    </View>
+  );
+}
+
+/** New dispute request in four steps: which order, what happened, details, proof. */
 export default function DNew() {
   const t = useT();
+  const ins = useSafeAreaInsets();
   const say = useUI((s) => s.say);
   const p = useLocalSearchParams<{ orderId?: string; kind?: string }>();
   const me = useMe();
@@ -28,8 +42,8 @@ export default function DNew() {
   const disputes = useDisputes();
   const create = useAct(api.disputes.create, [K.disputes]);
   const scroll = useRef<ScrollViewInstance>(null);
-
   const list = orders.data ?? [];
+
   const [picked, setPicked] = useState<string | undefined>(p.orderId);
   const [reason, setReason] = useState(p.kind === 'booking' ? 2 : 0);
   const [text, setText] = useState('');
@@ -42,6 +56,7 @@ export default function DNew() {
   const textOk = text.trim().length >= MIN_TEXT;
   const canSend = !!order && textOk;
   const no = `${memberNo(me.data?.phone)}-${String((disputes.data?.length ?? 0) + 1).padStart(2, '0')}`;
+  const done = [!!order, true, textOk, !!attachment].filter(Boolean).length;
 
   const attach = async () => {
     if (picking) return;
@@ -69,114 +84,111 @@ export default function DNew() {
     );
   };
 
+  const label = !order ? t('Buyurtmani tanlang') : !textOk ? t('Nima boʻlganini yozing') : t('Soʻrovni yuborish');
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: P.bone }}>
+      <StatusBar style="dark" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KB_BEHAVIOR}>
-        <Header title={t('Yangi soʻrov')} />
-        <ScrollView
-          ref={scroll}
-          contentContainerStyle={{ paddingTop: 18, paddingHorizontal: 16, paddingBottom: (list.length ? FADEBAR_SPACE : 30) + 20 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+        <Header right={list.length ? (
+          <Ring size={48} stroke={3} value={done / 4} color={P.ink} track={P.line}>
+            <Text style={{ fontFamily: TF.monoMed, fontSize: 12, color: P.ink }}>{`${done}/4`}</Text>
+          </Ring>
+        ) : undefined}>
+          <Crumb top={t('Nizo va qaytarish')} title={t('Yangi soʻrov')} />
+        </Header>
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: (list.length ? BAR_SPACE : 40) + ins.bottom }}>
           {orders.isLoading ? (
-            <Skeleton h={460} r={R.xs} />
+            <View style={{ padding: PAD, gap: 12 }}>
+              <Skeleton h={26} w={200} />
+              <Skeleton h={150} r={24} />
+              <Skeleton h={90} r={24} />
+            </View>
           ) : orders.error && !orders.data ? (
             <Status error={orders.error} onRetry={() => orders.refetch()} />
+          ) : list.length === 0 ? (
+            <Animated.View entering={FadeInDown.duration(240)} style={[CARD, { marginTop: 18, padding: 20, gap: 12 }]}>
+              <Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('KOTIBIYATGA · № {n}', { n: no })}</Text>
+              <Text style={{ fontFamily: TF.displayMed, fontSize: 20, lineHeight: 26, color: P.ink }}>
+                {t('Sizda hali toʻlov yoki smena yoʻq. Ariza faqat aniq buyurtma boʻyicha yoziladi.')}
+              </Text>
+              <Text style={{ fontFamily: TF.accent, fontSize: 15, lineHeight: 21, color: P.meta }}>{t('Savolingiz boʻlsa — kotibiyatga yozing.')}</Text>
+              <View style={{ marginTop: 4, flexDirection: 'row', gap: 10 }}>
+                <Btn kind="outline" label={t('Chat')} icon="message-circle" onPress={() => router.push('/chat')} style={{ flex: 1 }} showArrow={false} height={48} />
+                <Btn label={t('Katalogga')} onPress={() => router.navigate('/catalog')} style={{ flex: 1 }} height={48} />
+              </View>
+            </Animated.View>
           ) : (
-            <Animated.View entering={FadeInDown.duration(260)}>
-              <PaperSheet>
-                <Stamp text={t('ARIZA')} color={C.red} rotate={6} size={13} style={{ position: 'absolute', top: 16, right: 16 }} />
-                <Text style={PLABEL}>{t('KOTIBIYATGA · № {n}', { n: no })}</Text>
+            <Animated.View entering={FadeInDown.duration(240)}>
+              <Text style={{ marginTop: 10, marginHorizontal: PAD, fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{t('KOTIBIYATGA · № {n}', { n: no })}</Text>
 
-                {list.length === 0 ? (
-                  <View style={{ gap: 14 }}>
-                    <Text style={{ fontFamily: F.fell, fontSize: 17, lineHeight: 24, color: C.paperInk, paddingRight: 60 }}>
-                      {t('Sizda hali toʻlov yoki smena yoʻq. Ariza faqat aniq buyurtma boʻyicha yoziladi.')}
-                    </Text>
-                    <Text style={{ fontFamily: F.fellItalic, fontSize: 13, lineHeight: 19.5, color: C.paperMuted }}>
-                      {t('Savolingiz boʻlsa — kotibiyatga yozing.')}
-                    </Text>
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
-                      <Pressable onPress={() => { tap(); router.push('/chat'); }}
-                        style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.paperLine, borderRadius: R.xs }}>
-                        <Text style={{ fontFamily: F.sansBold, fontSize: 11, letterSpacing: 1.54, color: C.paperInk }}>{t('CHAT')}</Text>
-                      </Pressable>
-                      <Pressable onPress={() => { tap(); router.navigate('/catalog'); }}
-                        style={{ flex: 1.4, height: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: C.paperInk, borderRadius: R.xs }}>
-                        <Text style={{ fontFamily: F.sansBold, fontSize: 11, letterSpacing: 1.54, color: C.paper }}>{t('KATALOGGA')}</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                ) : (<>
-                  {/* 1 · order */}
-                  <View>
-                    <Text style={[PLABEL, { paddingBottom: 4 }]}>{t('1 · QAYSI BUYURTMA')}</Text>
-                    {list.map((o, i) => {
-                      const on = o.id === order?.id;
-                      return (
-                        <Pressable key={o.id} onPress={() => { tap(); setPicked(o.id); setReason(o.kind === 'payment' ? 0 : 2); }}
-                          accessibilityRole="radio" accessibilityState={{ checked: on }}
-                          style={({ pressed }) => ({
-                            flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11,
-                            borderBottomWidth: i < list.length - 1 ? 1 : 0, borderBottomColor: '#d3c19f', opacity: pressed ? 0.7 : 1,
-                          })}>
-                          <Radio on={on} color={C.red} />
-                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                            <Text numberOfLines={2} style={{ fontFamily: F.fell, fontSize: 17, lineHeight: 21, color: C.paperInk }}>{o.title}</Text>
-                            <Text style={{ fontFamily: F.mono, fontSize: 11, color: C.paperMuted }}>
-                              {t(o.kind === 'payment' ? 'Premium' : 'Ish kuni')} · {o.sub.split(' · ')[1] ?? ''} · {fmt(o.amount)} {t('soʻm')}
-                            </Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+              {/* 1 · order */}
+              <Step n={1} title={t('Qaysi kun haqida?')} done={!!order} />
+              <View style={CARD}>
+                {list.map((o, i) => {
+                  const on = o.id === order?.id;
+                  return (
+                    <Tap key={o.id} onPress={() => { setPicked(o.id); setReason(o.kind === 'payment' ? 0 : 2); }} role="radio" selected={on} label={o.title} scale={0.99}
+                      style={{ minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: P.lineSoft }}>
+                      <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 1.5, borderColor: on ? P.ink : P.faint }} />
+                      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                        <Text numberOfLines={2} style={{ fontFamily: on ? TF.bodySemi : TF.bodyMed, fontSize: 15, lineHeight: 19, color: P.ink }}>{o.title}</Text>
+                        <Text numberOfLines={1} style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>
+                          {`${t(o.kind === 'payment' ? 'Premium' : 'Ish kuni')} · ${o.sub.split(' · ')[1] ?? ''} · ${fmt(o.amount)} ${t('soʻm')}`}
+                        </Text>
+                      </View>
+                    </Tap>
+                  );
+                })}
+              </View>
 
-                  {/* 2 · reason */}
-                  <View style={{ gap: 8 }}>
-                    <Text style={PLABEL}>{t('2 · SABAB')}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                      {REASONS.map((r, i) => <PaperChip key={r} label={t(r)} on={i === reason} onPress={() => setReason(i)} />)}
-                    </View>
-                  </View>
+              {/* 2 · reason */}
+              <Step n={2} title={t('Nima boʻldi?')} done />
+              <View style={{ marginHorizontal: PAD, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {REASONS.map((r, i) => {
+                  const on = i === reason;
+                  return (
+                    <Tap key={r} onPress={() => setReason(i)} role="radio" selected={on} label={t(r)}
+                      style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? P.ink : P.white, borderWidth: on ? 0 : 1, borderColor: P.line }}>
+                      <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: on ? P.onDark : P.ink }}>{t(r)}</Text>
+                    </Tap>
+                  );
+                })}
+              </View>
 
-                  {/* 3 · text */}
-                  <View style={{ gap: 6 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={PLABEL}>{t('3 · NIMA BOʻLDI?')}</Text>
-                      <Text style={{ fontFamily: F.mono, fontSize: 10, color: C.paperMuted }}>{text.length}/1000</Text>
-                    </View>
-                    <Ruled value={text} onChange={setText} rows={4}
-                      onFocus={() => setTimeout(() => scroll.current?.scrollTo({ y: 260, animated: true }), 250)}
-                      placeholder={t('Qisqa va aniq yozing: qachon, nima, qancha…')} />
-                    {tried && !textOk && (
-                      <Text style={{ fontFamily: F.sansMedium, fontSize: 12, color: C.red }}>{t('Kamida 4 ta belgi yozing')}</Text>
-                    )}
-                  </View>
+              {/* 3 · text */}
+              <Step n={3} title={t('Batafsil yozing')} done={textOk}
+                right={<Text style={{ fontFamily: TF.mono, fontSize: 11, color: P.meta }}>{`${text.length}/1000`}</Text>} />
+              <View style={[CARD, { padding: 16, borderWidth: tried && !textOk ? 1.5 : 0, borderColor: P.terra }]}>
+                <TextInput value={text} onChangeText={setText} multiline maxLength={1000} textAlignVertical="top"
+                  placeholder={t('Qisqa va aniq yozing: qachon, nima, qancha…')} placeholderTextColor={P.faint}
+                  accessibilityLabel={t('Batafsil yozing')}
+                  onFocus={() => setTimeout(() => scroll.current?.scrollTo({ y: 360, animated: true }), 250)}
+                  style={{ minHeight: 110, padding: 0, fontFamily: TF.body, fontSize: 15, lineHeight: 22, color: P.ink, ...WEB_INPUT }} />
+              </View>
+              {tried && !textOk && (
+                <Text style={{ marginTop: 8, marginHorizontal: PAD + 4, fontFamily: TF.bodyMed, fontSize: 12, color: P.terra }}>{t('Kamida 4 ta belgi yozing')}</Text>
+              )}
 
-                  {/* 4 · attachment */}
-                  <View style={{ gap: 8 }}>
-                    <Text style={PLABEL}>{t('4 · ILOVA (IXTIYORIY)')}</Text>
-                    <AttachSlot
-                      uri={attachment} busy={picking} label={t('Chek yoki surat')}
-                      onPick={attach} onRemove={() => setAttachment(null)} onView={() => setView(attachment)}
-                    />
-                  </View>
+              {/* 4 · proof */}
+              <Step n={4} title={t('Isbot')} done={!!attachment}
+                right={<Text style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('ixtiyoriy')}</Text>} />
+              <View style={{ marginHorizontal: PAD }}>
+                <AttachSlot uri={attachment} busy={picking} label={t('Chek yoki surat')}
+                  onPick={attach} onRemove={() => setAttachment(null)} onView={() => setView(attachment)} />
+              </View>
 
-                  <Text style={{ fontFamily: F.fellItalic, fontSize: 13, lineHeight: 19.5, color: C.paperMuted }}>
-                    {t('Pul qaytarilsa, 1–3 bank kunida kartangizga tushadi. Qaror shu yerda va chatda koʻrinadi.')}
-                  </Text>
-                </>)}
-              </PaperSheet>
+              <Text style={{ marginTop: 18, marginHorizontal: PAD + 4, fontFamily: TF.accent, fontSize: 14, lineHeight: 20, color: P.meta }}>
+                {t('Pul qaytarilsa, 1–3 bank kunida kartangizga tushadi. Qaror shu yerda va chatda koʻrinadi.')}
+              </Text>
             </Animated.View>
           )}
         </ScrollView>
-
         {list.length > 0 && (
-          <FadeBar>
-            <Btn label={t('SOʻROVNI YUBORISH')} icon="send" onPress={submit} loading={create.isPending} disabled={!canSend && tried} />
-          </FadeBar>
+          <BottomBar>
+            <Btn label={label} icon="send" onPress={submit} loading={create.isPending} disabled={!canSend && tried} showArrow={false} />
+          </BottomBar>
         )}
       </KeyboardAvoidingView>
       <ImageViewer uri={view} onClose={() => setView(null)} />

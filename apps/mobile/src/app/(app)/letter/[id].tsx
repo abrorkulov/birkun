@@ -1,34 +1,24 @@
-import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { Linear, Radial } from '@/components/Gradients';
 import { Icon } from '@/components/Icon';
-import { Status } from '@/components/ui';
-import { Empty, Header, Press, Skeleton } from '@/components/kit';
-import { MasterQuote, isConflict } from '@/components/premium/kit';
-import { C, F } from '@/theme';
+import { BottomBar, Btn, Empty, Header, Skeleton, Status, Tap } from '@/components/v3';
+import { Meter, Quote } from '@/components/v3/premium/parts';
+import { checkLetter, flexLine, useDates, usePremium } from '@/components/v3/premium/helpers';
+import { isConflict } from '@/components/premium/kit';
+import { P, TF } from '@/theme/v3';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { K, useDoor, useLetters } from '@/lib/queries';
 import { useUI } from '@/store/ui';
-import { useFrame } from '@/lib/frame';
 
 const MAX = 1200;
 const MIN = 40;
-/** Ruled paper geometry: every text line (greeting + body) is LH tall; rules sit on the baseline. */
-const LH = 28;
-const PAD_TOP = 22;
-/** baseline offset inside a 28px line box for IM Fell 17–20px (measured on web + iOS) */
-const BASE = 19;
-const FOOT = 18;
-
-/** Prototype's sample letter (dc_script LETTER) — shown as the placeholder hint. */
+/** The design's sample letter, shown as the placeholder hint. */
 const SAMPLE = 'yigirma yil davomida boshqalar taqdiri haqida qaror qabul qildim. Bolaligimda esa boshqa hayotni orzu qilardim. Sizdan bir narsa soʻrayman: menga bir kun qaror qabul qilish emas, unga ishonishni oʻrgating.';
-
 /** Writing prompts: tapping one adds its opening words to the letter. */
 const TIPS: [string, string][] = [
   ['Savolga javob', 'Savolingizga javobim: '],
@@ -37,25 +27,35 @@ const TIPS: [string, string][] = [
   ['Nimani oʻrganmoqchiman', 'Shu bir kunda oʻrganmoqchi boʻlganim — '],
 ];
 
-const ASeal = Animated.View;
+function Check({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessible accessibilityLabel={label} accessibilityState={{ checked: ok }}>
+      <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? P.coffee : 'transparent', borderWidth: ok ? 0 : 1.5, borderColor: P.line }}>
+        {ok && <Icon name="check" size={13} color={P.onDark} />}
+      </View>
+      <Text style={{ flex: 1, fontFamily: ok ? TF.bodySemi : TF.body, fontSize: 13, color: ok ? P.ink : P.meta }}>{label}</Text>
+    </View>
+  );
+}
 
-/** Screen 42 · Letter to the master — design-ref/screens.html L187 */
+/** Letter to the master: date, prompts, sincerity meter, seal and send. */
 export default function LetterScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const t = useT();
-  const ins = useSafeAreaInsets();
-  const { height: H } = useFrame();
+  const D = useDates();
   const qc = useQueryClient();
   const door = useDoor(id);
   const letters = useLetters();
   const body = useUI((s) => s.draftLetter[id] ?? '');
   const dateIdx = useUI((s) => s.draftDate[id] ?? 0);
   const setDraftLetter = useUI((s) => s.setDraftLetter);
+  const setDraftDate = useUI((s) => s.setDraftDate);
   const say = useUI((s) => s.say);
-  const [contentRows, setContentRows] = useState(0);
+  const flex = usePremium((s) => !!s.flex[id]);
+  const toggleFlex = usePremium((s) => s.toggleFlex);
   const sealS = useSharedValue(1);
-  const sealR = useSharedValue(0);
-  const sealStyle = useAnimatedStyle(() => ({ transform: [{ scale: sealS.value }, { rotate: `${sealR.value}deg` }] }));
+  const sealX = useSharedValue(0);
+  const sealStyle = useAnimatedStyle(() => ({ transform: [{ scale: sealS.value }, { translateX: sealX.value }] }));
 
   const send = useMutation({
     mutationFn: api.letters.send,
@@ -66,7 +66,7 @@ export default function LetterScreen() {
       router.replace(`/sealed/${l.id}`);
     },
     onError: async (e) => {
-      sealS.value = withSpring(1);
+      sealS.set(withSpring(1));
       if (isConflict(e)) {
         // already wrote to this master: show that letter instead of a duplicate
         const all = await qc.fetchQuery({ queryKey: K.letters, queryFn: api.letters.list }).catch(() => []);
@@ -82,18 +82,19 @@ export default function LetterScreen() {
 
   const S = door.data;
   const sent = (letters.data ?? []).find((l) => l.doorId === id);
-
   if (!S || sent) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <Header kicker={t('2-QADAM · XAT')} />
+      <View style={{ flex: 1, backgroundColor: P.bone }}>
+        <StatusBar style="dark" />
+        <Header />
         {sent ? (
           <Empty icon="mail" title={t('Bu ustaga xatingiz allaqachon yuborilgan')} text={t('Har bir ustaga faqat bitta xat yoziladi. Xatingiz holatini kuzating.')}
-            action={t('XATINGIZNI KOʻRISH')} onAction={() => router.replace(`/sealed/${sent.id}`)} style={{ flex: 1, justifyContent: 'center' }} />
+            action={t('Xatni koʻrish')} onAction={() => router.replace(`/sealed/${sent.id}`)} style={{ flex: 1, justifyContent: 'center' }} />
         ) : door.isLoading ? (
           <View style={{ padding: 22, gap: 14 }}>
-            <Skeleton h={90} r={2} />
-            <Skeleton h={360} r={2} />
+            <Skeleton h={40} r={20} />
+            <Skeleton h={110} r={24} />
+            <Skeleton h={320} r={28} />
           </View>
         ) : (
           <Status error={door.error ?? new Error('Eshik topilmadi')} onRetry={() => door.refetch()} style={{ flex: 1, justifyContent: 'center' }} />
@@ -102,136 +103,109 @@ export default function LetterScreen() {
     );
   }
 
-  const len = body.trim().length;
-  const minRows = Math.max(7, Math.min(14, Math.floor((H - ins.top - ins.bottom - 520) / LH)));
-  const rows = Math.max(minRows, contentRows);
-  const paperH = PAD_TOP + (rows + 1) * LH + FOOT;
-  const short = len < MIN;
-  const near = body.length > MAX - 100;
-
+  const di = Math.min(dateIdx, Math.max(0, S.dates.length - 1));
+  const date = S.dates[di];
+  const c = checkLetter(body, S.quote);
+  const short = c.len < MIN;
+  const ps = flex ? flexLine(S, di) : '';
   const addTip = (s: string) => {
     const cur = body.replace(/\s+$/, '');
     const next = (cur ? `${cur}${/[.!?:]$/.test(cur) ? ' ' : '. '}` : '') + t(s);
     setDraftLetter(id, next.slice(0, MAX));
   };
-
   const seal = () => {
     if (send.isPending) return;
     if (short) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-      sealR.value = withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(0, { duration: 60 }));
+      sealX.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(0, { duration: 60 })));
       say(t('Xat kamida 40 belgidan iborat boʻlsin'));
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-    // press the wax: squash, stamp, settle — then send
-    sealS.value = withSequence(
-      withTiming(0.7, { duration: 120, easing: Easing.out(Easing.quad) }),
-      withTiming(1.25, { duration: 160 }),
-      withSpring(1, { damping: 8 }),
-    );
-    sealR.value = withSequence(withTiming(-25, { duration: 120 }), withTiming(0, { duration: 260 }));
-    setTimeout(() => send.mutate({ doorId: S.id, dateIdx, body: body.trim() }), 280);
+    sealS.set(withSequence(withTiming(0.94, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 8 })));
+    const text = body.trim();
+    const full = ps && text.length + ps.length + 2 <= MAX ? `${text}\n\n${ps}` : text;
+    setTimeout(() => send.mutate({ doorId: S.id, dateIdx: di, body: full }), 280);
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Header kicker={t('2-QADAM · XAT')} right={
-          <View style={{ height: 40, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: F.mono, fontSize: 11, color: C.dim }}>{S.dates[dateIdx] ? `${S.dates[dateIdx].ws}, ${+S.dates[dateIdx].d}-${S.dates[dateIdx].m.toLowerCase()}` : ''}</Text>
-          </View>
-        } />
-        <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 22, marginTop: 14 }}>
-          <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.amber }} />
-          <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.amber }} />
-        </View>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: P.bone }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <StatusBar style="dark" />
+      <Header right={
+        <Meter value={c.score / 100} size={52} stroke={5}>
+          <Text style={{ fontFamily: TF.display, fontSize: 15, color: P.ink }} accessibilityLabel={t('Samimiylik: {n} ball', { n: c.score })}>{c.score}</Text>
+        </Meter>
+      }>
+        <Text numberOfLines={1} style={{ fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('{m}ga', { m: S.masterShort || S.master })}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: TF.bodySemi, fontSize: 16, color: P.ink }}>{t('Xat')}{date ? ` · ${D.short(date)}` : ''}</Text>
+      </Header>
 
-        {/* master's question */}
-        {!!S.quote && <MasterQuote quote={S.quote} label={t('USTA SAVOLI')} sign={S.sign} style={{ marginTop: 16, marginHorizontal: 22 }} />}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 14, paddingBottom: 150 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {S.dates.length > 1 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 22, gap: 8 }}>
+            {S.dates.map((d, i) => {
+              const on = i === di;
+              return (
+                <Tap key={d.iso || i} onPress={() => setDraftDate(id, i)} role="radio" selected={on} label={D.full(d)}
+                  style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: on ? P.ink : P.white, boxShadow: on ? undefined : `0 1px 0 ${P.hairline}` }}>
+                  <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: on ? P.onDark : P.ink }}>{D.short(d)}</Text>
+                </Tap>
+              );
+            })}
+          </ScrollView>
+        )}
 
-        {/* writing prompts */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 14, gap: 8 }}>
-          {TIPS.map(([label, start]) => (
-            <Press key={label} onPress={() => addTip(start)} scale={0.95}
-              style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.amberRing }}>
-              <Icon name="plus" size={12} color={C.amber} />
-              <Text style={{ fontFamily: F.sansMedium, fontSize: 12, color: C.amberSoft }}>{t(label)}</Text>
-            </Press>
+        {!!S.quote && <Quote label={t('Usta savoli')} quote={S.quote} style={{ marginTop: 14, marginHorizontal: 22 }} />}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 22, gap: 8, paddingTop: 12 }}>
+          {TIPS.map(([label, stem]) => (
+            <Tap key={label} onPress={() => addTip(stem)} label={t(label)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: P.linen }}>
+              <Icon name="plus" size={13} color={P.coffee} />
+              <Text style={{ fontFamily: TF.bodySemi, fontSize: 13, color: P.ink }}>{t(label)}</Text>
+            </Tap>
           ))}
         </ScrollView>
 
-        {/* lined letter paper — rules computed from the same line height as the text */}
-        <View style={{ marginTop: 14, marginHorizontal: 14, height: paperH, paddingTop: PAD_TOP, paddingRight: 20, paddingLeft: 36, boxShadow: '0 20px 30px -14px rgba(0,0,0,.8)' }}>
-          <Linear stops={[[C.paper, 0], ['#eadbc0', 1]]} />
-          {Array.from({ length: rows + 1 }, (_, i) => (
-            <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: PAD_TOP + i * LH + BASE, height: 1, backgroundColor: 'rgba(120,90,50,.2)' }} />
-          ))}
-          <View pointerEvents="none" style={{ position: 'absolute', left: 26, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(142,27,23,.35)' }} />
-          <Text numberOfLines={1} style={{ height: LH, fontFamily: F.fellItalic, fontSize: 20, lineHeight: LH, color: C.paperInk }}>
-            {t('Hurmatli {m},', { m: S.master })}
-          </Text>
+        <View style={{ marginTop: 12, marginHorizontal: 22, borderRadius: 28, backgroundColor: P.white, padding: 18, boxShadow: `0 1px 0 ${P.hairline}` }}>
+          <Text style={{ fontFamily: TF.accent, fontSize: 24, lineHeight: 28, color: P.ink }}>{t('Hurmatli {m},', { m: S.master })}</Text>
           <TextInput
             value={body}
-            onChangeText={(v) => setDraftLetter(S.id, v)}
-            onContentSizeChange={(e) => setContentRows(Math.ceil((e.nativeEvent.contentSize.height - 2) / LH))}
+            onChangeText={(v) => setDraftLetter(id, v)}
             multiline
-            scrollEnabled={false}
             maxLength={MAX}
             placeholder={t(SAMPLE)}
-            placeholderTextColor="rgba(43,32,22,.3)"
-            textAlignVertical="top"
-            selectionColor={C.red}
-            cursorColor={C.red}
+            placeholderTextColor={P.faint}
             accessibilityLabel={t('Xat matni')}
-            style={{
-              height: rows * LH, margin: 0, padding: 0, paddingTop: 0, paddingBottom: 0, borderWidth: 0,
-              fontFamily: F.fell, fontSize: 17, lineHeight: LH, color: C.paperInk,
-              ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never, resize: 'none' as never } : null),
-            }}
+            textAlignVertical="top"
+            style={[{ marginTop: 8, minHeight: 236, fontFamily: TF.body, fontSize: 15, lineHeight: 23, color: P.ink, padding: 0 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
           />
+          {!!ps && (
+            <Tap onPress={() => toggleFlex(id)} label={t('P.S. qatorini olib tashlash')} style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: P.bone }}>
+              <Text style={{ flex: 1, fontFamily: TF.accent, fontSize: 16, lineHeight: 20, color: P.ink2 }}>{ps}</Text>
+              <Icon name="x" size={14} color={P.meta} />
+            </Tap>
+          )}
+          <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: P.lineSoft, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="eye-off" size={14} color={P.meta} />
+            <Text style={{ flex: 1, fontFamily: TF.body, fontSize: 12, color: P.meta }}>{t('Ismingiz usta tanlaguncha yashirin')}</Text>
+            <Text style={{ fontFamily: TF.mono, fontSize: 12, color: body.length > MAX - 100 ? P.terra : P.meta }}>{body.length}/{MAX}</Text>
+          </View>
         </View>
 
-        <View style={{ marginTop: 14, marginHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name="eye-off" size={14} color={C.amber} />
-          <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, color: C.muted }}>{t('Usta tanlamaguncha ismingiz yashirin')}</Text>
+        <View style={{ marginTop: 16, marginHorizontal: 22, gap: 10 }}>
+          <Check ok={c.answered} label={t('Usta savoliga javob berdingiz')} />
+          <Check ok={c.why} label={t('Nega aynan siz — sabab bor')} />
+          <Check ok={!short} label={short ? t('Kamida 40 belgi · yana {n}', { n: MIN - c.len }) : t('Kamida 40 belgi')} />
         </View>
-        <View style={{ marginTop: 8, marginHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name="pencil" size={14} color={C.amber} />
-          <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, color: C.muted }}>{t('Qoralama saqlanadi — keyinroq davom ettirishingiz mumkin')}</Text>
-        </View>
+        <Text style={{ marginTop: 14, marginHorizontal: 22, fontFamily: TF.body, fontSize: 12, lineHeight: 17, color: P.meta }}>{t('Qoralama saqlanadi — keyinroq davom ettirishingiz mumkin')}</Text>
       </ScrollView>
 
-      {/* seal CTA */}
-      <View style={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: Math.max(ins.bottom, 14) + 12, backgroundColor: C.bg }}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -30, height: 30 }}>
-          <Linear stops={[['rgba(15,11,9,0)', 0], [C.bg, 1]]} />
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.line16, overflow: 'hidden' }}>
-            <View style={{ width: `${Math.min(100, (len / MIN) * 100)}%`, height: 3, backgroundColor: short ? C.amber : C.greenSoft }} />
-          </View>
-          <Text style={{ fontFamily: F.sans, fontSize: 11, color: short ? C.amber : C.greenSoft }}>
-            {short ? t('Yana {n} belgi', { n: MIN - len }) : t('Muhrlashga tayyor')}
-          </Text>
-          <Text style={{ fontFamily: F.mono, fontSize: 11, color: near ? C.redPale : C.dim }}>{body.length}/{MAX}</Text>
-        </View>
-        <Pressable onPress={seal} accessibilityRole="button" accessibilityState={{ disabled: short, busy: send.isPending }}
-          style={({ pressed }) => ({
-            height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 2, overflow: 'hidden',
-            opacity: pressed ? 0.9 : short ? 0.55 : 1,
-          })}>
-          <Linear stops={[['#a3231e', 0], ['#7d1713', 1]]} />
-          {send.isPending ? <ActivityIndicator color="#f3d6b0" /> : (<>
-            <ASeal style={[{ width: 26, height: 26, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px rgba(243,214,176,.35), 0 2px 4px rgba(0,0,0,.4)' }, sealStyle]}>
-              <Radial cx={0.35} cy={0.3} rx={0.95} ry={0.95} stops={[['#e0574a', 0], [C.waxDark, 1]]} />
-              <Text style={{ fontFamily: F.romanSemi, fontSize: 8, color: '#f3d6b0' }}>BK</Text>
-            </ASeal>
-            <Text style={{ fontFamily: F.sansBold, fontSize: 12, letterSpacing: 2.4, color: '#f3d6b0' }}>{t('MUHRLASH VA YUBORISH')}</Text>
-          </>)}
-        </Pressable>
-      </View>
+      <BottomBar>
+        <Animated.View style={sealStyle}>
+          <Btn label={send.isPending ? t('Muhrlanmoqda…') : t('Muhrlab yuborish')} icon="send" showArrow={false} loading={send.isPending}
+            onPress={seal} style={short ? { backgroundColor: P.faint } : undefined} />
+        </Animated.View>
+      </BottomBar>
     </KeyboardAvoidingView>
   );
 }

@@ -254,23 +254,23 @@ export function ConfirmSheet() {
   if (!ask) return null;
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, justifyContent: 'flex-end' }}>
-      <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.6)' }}>
+      <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(46,33,26,.45)' }}>
         <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel={t('Bekor qilish')} />
       </Animated.View>
       <Animated.View entering={SlideInDown.duration(240)} exiting={SlideOutDown.duration(180)} style={{
-        marginHorizontal: 10, marginBottom: Math.max(ins.bottom, 10) + 6, borderRadius: R.lg, padding: 22, gap: 10,
-        backgroundColor: '#1a1410', borderWidth: 1, borderColor: C.amberRing,
+        marginHorizontal: 10, marginBottom: Math.max(ins.bottom, 10) + 6, borderRadius: 30, padding: 24, gap: 10,
+        backgroundColor: '#FFFFFF', boxShadow: '0 30px 60px -20px rgba(46,33,26,.45)',
       }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 30, color: C.ink }}>{ask.title}</Text>
-        {!!ask.body && <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 21, color: C.muted }}>{ask.body}</Text>}
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Press onPress={close} style={{ flex: 1, height: 50, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line16 }}>
-            <Text style={{ fontFamily: F.sansBold, fontSize: 12, letterSpacing: 1.6, color: C.ink }}>{ask.cancel ?? t('BEKOR QILISH')}</Text>
+        <Text style={{ fontFamily: 'Bricolage_700', fontSize: 24, lineHeight: 28, letterSpacing: -0.6, color: '#2E211A' }}>{ask.title}</Text>
+        {!!ask.body && <Text style={{ fontFamily: 'Inter_400', fontSize: 15, lineHeight: 22, color: '#6B5748' }}>{ask.body}</Text>}
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          <Press onPress={close} style={{ flex: 1, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E2D6C6' }}>
+            <Text style={{ fontFamily: 'Inter_600', fontSize: 15, color: '#2E211A' }}>{ask.cancel ?? t('Bekor qilish')}</Text>
           </Press>
           <Press onPress={() => { close(); ask.onOk(); }} style={{
-            flex: 1, height: 50, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: ask.danger ? C.redSoft : C.amber,
+            flex: 1, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: ask.danger ? '#8B3A2B' : '#2E211A',
           }}>
-            <Text style={{ fontFamily: F.sansBold, fontSize: 12, letterSpacing: 1.6, color: ask.danger ? '#fff' : C.onAmber }}>{ask.ok}</Text>
+            <Text style={{ fontFamily: 'Inter_600', fontSize: 15, color: '#F7F2EA' }}>{ask.ok}</Text>
           </Press>
         </View>
       </Animated.View>

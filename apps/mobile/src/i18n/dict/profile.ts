@@ -5,7 +5,7 @@ const pack: Pack = {
   ru: {
     // profile
     'PROFIL': 'ПРОФИЛЬ',
-    'AʼZO': 'УЧАСТНИК',
+    'AʼZO': 'С НАМИ',
     'AʼZO № {n} · {city}': 'УЧАСТНИК № {n} · {city}',
     'XAT': 'ПИСЬМА',
     'CHIPTA': 'БИЛЕТЫ',
@@ -55,7 +55,7 @@ const pack: Pack = {
     'Telefon va lavozim faqat kotibiyatga koʻrinadi. Ustaga faqat ismingiz va xatingiz boradi.':
       'Телефон и должность видит только секретариат. Мастер получает только ваше имя и письмо.',
     'SAQLASH': 'СОХРАНИТЬ',
-    'Ismingizni yozing': 'Введите имя',
+    'Ismingizni yozing': 'Введите ваше имя',
     'Maʼlumotlar saqlandi': 'Данные сохранены',
     'Yangi raqamga 4 raqamli kod yuboriladi': 'На новый номер придёт 4-значный код',
 
@@ -267,7 +267,7 @@ const pack: Pack = {
     'Kotibiyat bu ariza boʻyicha ishni toʻxtatadi. Kerak boʻlsa, keyin yangisini yozasiz.': 'Секретариат прекратит работу по заявлению. Если нужно, позже напишете новое.',
     'Kotibiyat chat': 'Чат с секретариатом',
     'Kotibiyat odatda 5 daqiqada javob beradi.': 'Секретариат обычно отвечает за 5 минут.',
-    'Kotibiyat orqali': 'Через секретариат',
+    'Kotibiyat orqali': 'Через чат',
     'Kotibiyat qarori kutilmoqda…': 'Ждём решения секретариата…',
     'MAXFIYLIK': 'КОНФИДЕНЦИАЛЬНОСТЬ',
     'Masalan: muhandis, talaba': 'Например: инженер, студент',
@@ -391,7 +391,7 @@ const pack: Pack = {
     'Telefon va lavozim faqat kotibiyatga koʻrinadi. Ustaga faqat ismingiz va xatingiz boradi.':
       'Only the secretariat sees your phone and position. The master gets just your name and letter.',
     'SAQLASH': 'SAVE',
-    'Ismingizni yozing': 'Enter your name',
+    'Ismingizni yozing': 'Please enter your name',
     'Maʼlumotlar saqlandi': 'Details saved',
     'Yangi raqamga 4 raqamli kod yuboriladi': 'A 4-digit code will be sent to the new number',
 
@@ -603,7 +603,7 @@ const pack: Pack = {
     'Kotibiyat bu ariza boʻyicha ishni toʻxtatadi. Kerak boʻlsa, keyin yangisini yozasiz.': 'The secretariat will stop working on it. You can file a new one later.',
     'Kotibiyat chat': 'Secretariat chat',
     'Kotibiyat odatda 5 daqiqada javob beradi.': 'The secretariat usually replies within 5 minutes.',
-    'Kotibiyat orqali': 'Via the secretariat',
+    'Kotibiyat orqali': 'Via chat',
     'Kotibiyat qarori kutilmoqda…': 'Awaiting the secretariat\'s decision…',
     'MAXFIYLIK': 'PRIVACY',
     'Masalan: muhandis, talaba': 'E.g. engineer, student',

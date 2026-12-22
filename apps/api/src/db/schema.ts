@@ -44,6 +44,8 @@ export const users = pgTable('users', {
   notifSeenAt: timestamp('notif_seen_at', { withTimezone: true }),
   /** Small profile photo as a data: URL (JPEG, ≤ ~150 KB after client-side resize) */
   avatar: text('avatar'),
+  /** Interests picked in onboarding (Osmon, Oshxona, Musiqa…): personalise the home deck and new-door alerts */
+  interests: jsonb('interests').$type<string[]>().notNull().default([]),
   onboarded: boolean('onboarded').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
